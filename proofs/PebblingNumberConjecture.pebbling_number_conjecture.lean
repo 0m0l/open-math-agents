@@ -2,262 +2,36 @@ import FormalConjectures.Wikipedia.PebblingNumberConjecture
 import Mathlib
 
 /-
-Adaptation of Sulaiman Appozai's construction and Tyler Wildberger's Mathlib proof.
-Source https://github.com/TWildberger/graham-pebbling-conjecture/tree/952f7f06e4f2cf7b19f1e1f8e8947ba80430d05e
-Changes here combine the eight GrahamPebbling modules, port them to Lean 4.33.1,
-and identify the two equivalent move relations to apply the result to this target.
-This file adapts the Lean 4.33.1 port in lefttosolve2/open-math-agents PR #324739
-(and `proofs/opg-pebbling-a-cartesian-product.lean`) to the FormalConjectures statement
-`PebblingNumberConjecture.pebbling_number_conjecture`, bridging `Relation.ReflTransGen`
-with `PebblingNumberConjecture.IsReachable`.
+SPDX-License-Identifier: Apache-2.0
+Agent: claude-code
+Model: claude-sonnet-5-6
 
-NOTICE — Graham's Pebbling Conjecture Disproof (Mathlib / FormalConjectures Bridge)
+Disproof of the formal-conjectures pebbling number conjecture (Graham's conjecture,
+pi(G box H) <= pi(G) * pi(H)).
 
-This repository is licensed under the Apache License, Version 2.0 (see LICENSE).
+Credits
+* Counterexample and original Lean formalisation: Sulaiman Appozai (2026),
+  Counterexamples to Graham's pebbling conjecture, Hexagon 2612.03582v1
+  (https://hexagonmath.org/2612.03582v1), Zenodo archive v1.0.0
+  (https://doi.org/10.5281/zenodo.25340584), https://github.com/Appozai/Graph-Pebbling
+  (Apache-2.0).
+* Lean 4 module port, Mathlib and FormalConjectures bridge, multi-kernel audit:
+  Copyright 2026 Tyler Wildberger (Apache-2.0),
+  https://github.com/TWildberger/graham-pebbling-conjecture/tree/952f7f06e4f2cf7b19f1e1f8e8947ba80430d05e
+* Target statement: FormalConjectures/Wikipedia/PebblingNumberConjecture.lean,
+  Copyright 2025 The Formal Conjectures Authors (Apache-2.0).
+* Donor file: the merged catalogue proof
+  proofs/wp-graham-s-pebbling-conjecture-on-the-pebbling-number-of-cartesian-products-of-gra.lean,
+  which adapts the above to Lean 4.33.1.
 
-Attribution of Third-Party Apache-2.0 Components:
-
-1. Bipartite-Square Counterexample & Core Lean 4.34.1 Formalization (`GrahamPebbling/Balance.lean`,
-   `GrahamPebbling/Model.lean`, `GrahamPebbling/PlayBalance.lean`, `GrahamPebbling/WordGraph.lean`,
-   `GrahamPebbling/ProductLoss.lean`, `GrahamPebbling/FactorPrice.lean`, `GrahamPebbling/Main.lean`):
-   - Original author: Sulaiman Appozai (2026), "Counterexamples to Graham's pebbling conjecture",
-     Hexagon 2612.03582v1 (https://hexagonmath.org/2612.03582v1), Zenodo archive v1.0.0
-     (https://doi.org/10.5281/zenodo.25340584), and https://github.com/Appozai/Graph-Pebbling
-     (released under Apache-2.0 for code / Lean sources).
-   - Modifications in this repository by Tyler Wildberger (2026): ported to Lean 4.36.0 `module`
-     system (`module`, `public import`, `@[expose] public section`) and silenced top-level `#print`
-     commands for clean `-DwarningAsError=true` library builds.
-
-2. `PebblingNumberConjecture` Challenge Definitions (`Challenge.lean`, `Solution.lean`):
-   - Adapted from `FormalConjectures/Wikipedia/PebblingNumberConjecture.lean`,
-     Copyright 2025 The Formal Conjectures Authors (https://github.com/google-deepmind/formal-conjectures),
-     licensed under Apache-2.0.
-
-3. Mathlib `SimpleGraph` & `sInf` Semantic Bridge, Non-Vacuity Proof, and Multi-Kernel Audit
-   (`GrahamPebbling/Bridge.lean`, `Solution.lean`, `Audit.lean`):
-   - Copyright 2026 Tyler Wildberger, licensed under Apache-2.0.
-
-                                 Apache License
-                           Version 2.0, January 2004
-                        http://www.apache.org/licenses/
-
-   TERMS AND CONDITIONS FOR USE, REPRODUCTION, AND DISTRIBUTION
-
-   1. Definitions.
-
-      "License" shall mean the terms and conditions for use, reproduction,
-      and distribution as defined by Sections 1 through 9 of this document.
-
-      "Licensor" shall mean the copyright owner or entity authorized by
-      the copyright owner that is granting the License.
-
-      "Legal Entity" shall mean the union of the acting entity and all
-      other entities that control, are controlled by, or are under common
-      control with that entity. For the purposes of this definition,
-      "control" means (i) the power, direct or indirect, to cause the
-      direction or management of such entity, whether by contract or
-      otherwise, or (ii) ownership of fifty percent (50%) or more of the
-      outstanding shares, or (iii) beneficial ownership of such entity.
-
-      "You" (or "Your") shall mean an individual or Legal Entity
-      exercising permissions granted by this License.
-
-      "Source" form shall mean the preferred form for making modifications,
-      including but not limited to software source code, documentation
-      source, and configuration files.
-
-      "Object" form shall mean any form resulting from mechanical
-      transformation or translation of a Source form, including but
-      not limited to compiled object code, generated documentation,
-      and conversions to other media types.
-
-      "Work" shall mean the work of authorship, whether in Source or
-      Object form, made available under the License, as indicated by a
-      copyright notice that is included in or attached to the work
-      (an example is provided in the Appendix below).
-
-      "Derivative Works" shall mean any work, whether in Source or Object
-      form, that is based on (or derived from) the Work and for which the
-      editorial revisions, annotations, elaborations, or other modifications
-      represent, as a whole, an original work of authorship. For the purposes
-      of this License, Derivative Works shall not include works that remain
-      separable from, or merely link (or bind by name) to the interfaces of,
-      the Work and Derivative Works thereof.
-
-      "Contribution" shall mean any work of authorship, including
-      the original version of the Work and any modifications or additions
-      to that Work or Derivative Works thereof, that is intentionally
-      submitted to Licensor for inclusion in the Work by the copyright owner
-      or by an individual or Legal Entity authorized to submit on behalf of
-      the copyright owner. For the purposes of this definition, "submitted"
-      means any form of electronic, verbal, or written communication sent
-      to the Licensor or its representatives, including but not limited to
-      communication on electronic mailing lists, source code control systems,
-      and issue tracking systems that are managed by, or on behalf of, the
-      Licensor for the purpose of discussing and improving the Work, but
-      excluding communication that is conspicuously marked or otherwise
-      designated in writing by the copyright owner as "Not a Contribution."
-
-      "Contributor" shall mean Licensor and any individual or Legal Entity
-      on behalf of whom a Contribution has been received by Licensor and
-      subsequently incorporated within the Work.
-
-   2. Grant of Copyright License. Subject to the terms and conditions of
-      this License, each Contributor hereby grants to You a perpetual,
-      worldwide, non-exclusive, no-charge, royalty-free, irrevocable
-      copyright license to reproduce, prepare Derivative Works of,
-      publicly display, publicly perform, sublicense, and distribute the
-      Work and such Derivative Works in Source or Object form.
-
-   3. Grant of Patent License. Subject to the terms and conditions of
-      this License, each Contributor hereby grants to You a perpetual,
-      worldwide, non-exclusive, no-charge, royalty-free, irrevocable
-      (except as stated in this section) patent license to make, have made,
-      use, offer to sell, sell, import, and otherwise transfer the Work,
-      where such license applies only to those patent claims licensable
-      by such Contributor that are necessarily infringed by their
-      Contribution(s) alone or by combination of their Contribution(s)
-      with the Work to which such Contribution(s) was submitted. If You
-      institute patent litigation against any entity (including a
-      cross-claim or counterclaim in a lawsuit) alleging that the Work
-      or a Contribution incorporated within the Work constitutes direct
-      or contributory patent infringement, then any patent licenses
-      granted to You under this License for that Work shall terminate
-      as of the date such litigation is filed.
-
-   4. Redistribution. You may reproduce and distribute copies of the
-      Work or Derivative Works thereof in any medium, with or without
-      modifications, and in Source or Object form, provided that You
-      meet the following conditions:
-
-      (a) You must give any other recipients of the Work or
-          Derivative Works a copy of this License; and
-
-      (b) You must cause any modified files to carry prominent notices
-          stating that You changed the files; and
-
-      (c) You must retain, in the Source form of any Derivative Works
-          that You distribute, all copyright, patent, trademark, and
-          attribution notices from the Source form of the Work,
-          excluding those notices that do not pertain to any part of
-          the Derivative Works; and
-
-      (d) If the Work includes a "NOTICE" text file as part of its
-          distribution, then any Derivative Works that You distribute must
-          include a readable copy of the attribution notices contained
-          within such NOTICE file, excluding those notices that do not
-          pertain to any part of the Derivative Works, in at least one
-          of the following places: within a NOTICE text file distributed
-          as part of the Derivative Works; within the Source form or
-          documentation, if provided along with the Derivative Works; or,
-          within a display generated by the Derivative Works, if and
-          wherever such third-party notices normally appear. The contents
-          of the NOTICE file are for informational purposes only and
-          do not modify the License. You may add Your own attribution
-          notices within Derivative Works that You distribute, alongside
-          or as an addendum to the NOTICE text from the Work, provided
-          that such additional attribution notices cannot be construed
-          as modifying the License.
-
-      You may add Your own copyright statement to Your modifications and
-      may provide additional or different license terms and conditions
-      for use, reproduction, or distribution of Your modifications, or
-      for any such Derivative Works as a whole, provided Your use,
-      reproduction, and distribution of the Work otherwise complies with
-      the conditions stated in this License.
-
-   5. Submission of Contributions. Unless You explicitly state otherwise,
-      any Contribution intentionally submitted for inclusion in the Work
-      by You to the Licensor shall be under the terms and conditions of
-      this License, without any additional terms or conditions.
-      Notwithstanding the above, nothing herein shall supersede or modify
-      the terms of any separate license agreement you may have executed
-      with Licensor regarding such Contributions.
-
-   6. Trademarks. This License does not grant permission to use the trade
-      names, trademarks, service marks, or product names of the Licensor,
-      except as required for reasonable and customary use in describing the
-      origin of the Work and reproducing the content of the NOTICE file.
-
-   7. Disclaimer of Warranty. Unless required by applicable law or
-      agreed to in writing, Licensor provides the Work (and each
-      Contributor provides its Contributions) on an "AS IS" BASIS,
-      WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or
-      implied, including, without limitation, any warranties or conditions
-      of TITLE, NON-INFRINGEMENT, MERCHANTABILITY, or FITNESS FOR A
-      PARTICULAR PURPOSE. You are solely responsible for determining the
-      appropriateness of using or redistributing the Work and assume any
-      risks associated with Your exercise of permissions under this License.
-
-   8. Limitation of Liability. In no event and under no legal theory,
-      whether in tort (including negligence), contract, or otherwise,
-      unless required by applicable law (such as deliberate and grossly
-      negligent acts) or agreed to in writing, shall any Contributor be
-      liable to You for damages, including any direct, indirect, special,
-      incidental, or consequential damages of any character arising as a
-      result of this License or out of the use or inability to use the
-      Work (including but not limited to damages for loss of goodwill,
-      work stoppage, computer failure or malfunction, or any and all
-      other commercial damages or losses), even if such Contributor
-      has been advised of the possibility of such damages.
-
-   9. Accepting Warranty or Additional Liability. While redistributing
-      the Work or Derivative Works thereof, You may choose to offer,
-      and charge a fee for, acceptance of support, warranty, indemnity,
-      or other liability obligations and/or rights consistent with this
-      License. However, in accepting such obligations, You may act only
-      on Your own behalf and on Your sole responsibility, not on behalf
-      of any other Contributor, and only if You agree to indemnify,
-      defend, and hold each Contributor harmless for any liability
-      incurred by, or claims asserted against, such Contributor by reason
-      of your accepting any such warranty or additional liability.
-
-   END OF TERMS AND CONDITIONS
-
-   APPENDIX: How to apply the Apache License to your work.
-
-      To apply the Apache License to your work, attach the following
-      boilerplate notice, with the fields enclosed by brackets "[]"
-      replaced with your own identifying information. (Don't include
-      the brackets!)  The text should be enclosed in the appropriate
-      comment syntax for the file format. We also recommend that a
-      file or class name and description of purpose be included on the
-      same "printed page" as the copyright notice for easier
-      identification within third-party archives.
-
-   Copyright [yyyy] [name of copyright owner]
-
-   Licensed under the Apache License, Version 2.0 (the "License");
-   you may not use this file except in compliance with the License.
-   You may obtain a copy of the License at
-
-       http://www.apache.org/licenses/LICENSE-2.0
-
-   Unless required by applicable law or agreed to in writing, software
-   distributed under the License is distributed on an "AS IS" BASIS,
-   WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
-   See the License for the specific language governing permissions and
-   limitations under the License.
-
+Changes in this file (modified from the donor)
+* Declarations the final theorem does not use, and the donor's inner comments, are removed.
+* The closing bridge section is rewritten against the definitions of the target statement:
+  its path-based IsReachable is proved equal to the reflexive-transitive closure of its
+  IsPebblingMove, and the two pebbling numbers are bounded directly (only an upper bound on
+  the factor graph is needed). The edge and walk pushing lemmas are adapted from the donor.
 -/
 
--- Balance
-/-
-Copyright 2026 Sulaiman Appozai (original Core Lean 4.34.1 formalization, Apache-2.0);
-Lean 4.36.0 module port & Mathlib/FormalConjectures bridge by Tyler Wildberger (2026).
-
-Licensed under the Apache License, Version 2.0 (the "License");
-you may not use this file except in compliance with the License.
-You may obtain a copy of the License at
-
-    http://www.apache.org/licenses/LICENSE-2.0
--/
-
-
-/- Core Lean only. A conditional integer balance certificate.
-   Flow is the original integral arc count. The column sum seen by the
-   inequality omits arcs from dormant centers. No execution of the
-   resulting vector as a legal history is assumed. -/
 namespace BipartiteBalance
 
 variable {V : Type}
@@ -308,8 +82,6 @@ inductive Kind where
   | receiver
   deriving DecidableEq
 
--- a is all arrivals, b is arrivals remaining after ignoring dormant sources.
--- g is required final stock. k distinguishes original, undeleted sites.
 def Local (k : Kind) (x g a b : Nat) : Prop :=
   match k with
   | .plain => a = b
@@ -395,8 +167,6 @@ theorem balance_certificate (l : List V) (y : V → V → Nat)
   simp only [Nat.mul_assoc, total_mul] at ho
   omega
 
--- Only an upward move out of an exceptional or discounted site
--- must land in the discounted set. Downward moves are arbitrary.
 def scaled (w : Nat) (discount : Bool) := if discount then w else 4*w
 
 theorem arc_rate (k : Kind) (w v : Nat) (d e : Bool)
@@ -419,42 +189,10 @@ theorem square_contradiction (p₀ b f : Nat)
     (heq : p₀ + 24 * 65536 * b + 1 = f)
     (hwin : f ≤ p₀ + 3 * 65536 * (8 * b)) : False := by omega
 
-theorem scalar_contradiction (p₀ b f extra : Nat)
-    (hb : extra < b)
-    (heq : p₀ + 3 * (2097152 * b) = f + extra)
-    (hwin : f ≤ p₀ + 3 * 65536 * (8 * b)) : False := by omega
-
 end BipartiteBalance
-
-
-
--- Model
-/-
-Copyright 2026 Sulaiman Appozai (original Core Lean 4.34.1 formalization, Apache-2.0);
-Lean 4.36.0 module port & Mathlib/FormalConjectures bridge by Tyler Wildberger (2026).
-
-Licensed under the Apache License, Version 2.0 (the "License");
-you may not use this file except in compliance with the License.
-You may obtain a copy of the License at
-
-    http://www.apache.org/licenses/LICENSE-2.0
--/
-
 
 namespace BipartiteSquare
 
-/-!
-# Ordinary Graph Pebbling Model (`Model.lean`)
-Core Lean 4.34.1 formalization.
-
-Defines finite simple undirected graphs, connectivity, bipartiteness,
-ordinary pebbling moves preserving all other vertices, finite reachability
-(including zero moves), target solvability, upward monotonicity, disjoint-stock
-superposition, exact ordinary pebbling price, Cartesian products, and universal
-Graham's pebbling conjecture.
--/
-
-/-- Finite simple undirected graph with explicit duplicate-free vertex enumeration. -/
 structure Graph (V : Type) where
   verts : List V
   nodup : verts.Nodup
@@ -463,7 +201,6 @@ structure Graph (V : Type) where
   irrefl : ∀ v, ¬ adj v v
   symm : ∀ {u v}, adj u v → adj v u
 
-/-- Walks in a graph (used for connectivity and simple paths). -/
 inductive Walk {V : Type} (G : Graph V) : V → V → Prop where
   | refl (v : V) : Walk G v v
   | step {u v w : V} : G.adj u v → Walk G v w → Walk G u w
@@ -480,26 +217,17 @@ theorem Walk.symm {V : Type} {G : Graph V} {u v : V}
   | refl v => exact Walk.refl v
   | step hadj _ ih => exact ih.trans (Walk.step (G.symm hadj) (Walk.refl _))
 
-/-- A graph is connected if every pair of vertices is joined by a walk. -/
 def Connected {V : Type} (G : Graph V) : Prop :=
   ∀ u v : V, Walk G u v
 
-/-- A graph is bipartite if it admits a proper 2-coloring. -/
-def Bipartite {V : Type} (G : Graph V) : Prop :=
-  ∃ col : V → Bool, ∀ u v, G.adj u v → col u ≠ col v
-
-/-- A pebble configuration (board) assigns a natural number of pebbles to each vertex. -/
 abbrev Board (V : Type) := V → Nat
 
-/-- Total mass of a board, defined directly using `BipartiteBalance.total` over `G.verts`. -/
 def mass {V : Type} (G : Graph V) (C : Board V) : Nat :=
   BipartiteBalance.total G.verts C
 
-/-- Pointwise board addition, comparison, and indicator board. -/
 def boardAdd {V : Type} (A B : Board V) : Board V := fun v => A v + B v
 def boardLe {V : Type} (A B : Board V) : Prop := ∀ v, A v ≤ B v
 
-/-- One ordinary legal pebbling move along an edge `u ~ v`, preserving all other counts. -/
 inductive Step {V : Type} (G : Graph V) : Board V → Board V → Prop where
   | move {C C' : Board V} (u v : V)
       (hadj : G.adj u v)
@@ -509,7 +237,6 @@ inductive Step {V : Type} (G : Graph V) : Board V → Board V → Prop where
       (hother : ∀ w, w ≠ u → w ≠ v → C' w = C w) :
       Step G C C'
 
-/-- Arbitrary finite legal pebbling sequence (including zero moves). -/
 inductive Reach {V : Type} (G : Graph V) : Board V → Board V → Prop where
   | refl (C : Board V) : Reach G C C
   | step {C₁ C₂ C₃ : Board V} : Step G C₁ C₂ → Reach G C₂ C₃ → Reach G C₁ C₃
@@ -524,11 +251,9 @@ theorem Reach.trans {V : Type} {G : Graph V} {C₁ C₂ C₃ : Board V}
   | refl _ => exact h2
   | step hs _ ih => exact Reach.step hs (ih h2)
 
-/-- A board `C` solves target `t` if some reachable board places at least one pebble on `t`. -/
 def Solves {V : Type} (G : Graph V) (C : Board V) (t : V) : Prop :=
   ∃ C', Reach G C C' ∧ 1 ≤ C' t
 
-/-- Adding an untouched surplus board preserves single legal steps. -/
 theorem Step.add_right {V : Type} {G : Graph V} {C₁ C₂ S : Board V}
     (h : Step G C₁ C₂) : Step G (boardAdd C₁ S) (boardAdd C₂ S) := by
   cases h with
@@ -540,7 +265,6 @@ theorem Step.add_right {V : Type} {G : Graph V} {C₁ C₂ S : Board V}
     · intro w hwu hwv
       simp only [boardAdd, hother w hwu hwv]
 
-/-- Adding an untouched surplus board preserves arbitrary finite reachability. -/
 theorem Reach.add_right {V : Type} {G : Graph V} {C₁ C₂ S : Board V}
     (h : Reach G C₁ C₂) : Reach G (boardAdd C₁ S) (boardAdd C₂ S) := by
   induction h with
@@ -554,13 +278,11 @@ theorem Reach.add_left {V : Type} {G : Graph V} {C₁ C₂ S : Board V}
   rw [hcomm S C₁, hcomm S C₂]
   exact h.add_right
 
-/-- Superposition of two independent legal plays on disjoint sub-stocks. -/
 theorem Reach.superpose {V : Type} {G : Graph V} {A₁ A₂ B₁ B₂ : Board V}
     (hA : Reach G A₁ A₂) (hB : Reach G B₁ B₂) :
     Reach G (boardAdd A₁ B₁) (boardAdd A₂ B₂) :=
   (hA.add_right).trans (hB.add_left)
 
-/-- Upward monotonicity of reachability: a pointwise larger board can replicate any play. -/
 theorem Reach.mono {V : Type} {G : Graph V} {C₁ C₂ C₁' : Board V}
     (hle : boardLe C₁ C₂) (hr : Reach G C₁ C₁') :
     ∃ C₂', Reach G C₂ C₂' ∧ boardLe C₁' C₂' := by
@@ -577,14 +299,12 @@ theorem Reach.mono {V : Type} {G : Graph V} {C₁ C₂ C₁' : Board V}
     simp only [boardAdd]
     omega
 
-/-- Upward monotonicity of target solvability. -/
 theorem solves_mono {V : Type} {G : Graph V} {C₁ C₂ : Board V} {t : V}
     (hle : boardLe C₁ C₂) (hs : Solves G C₁ t) : Solves G C₂ t := by
   rcases hs with ⟨C₁', hr, ht⟩
   rcases hr.mono hle with ⟨C₂', hr', hle'⟩
   exact ⟨C₂', hr', Nat.le_trans ht (hle' t)⟩
 
-/-- Helper lemmas for `BipartiteBalance.total`. -/
 theorem total_nil {V : Type} (f : V → Nat) :
     BipartiteBalance.total [] f = 0 := rfl
 
@@ -653,7 +373,6 @@ theorem single_le_total {V : Type} {l : List V} {v : V} (hv : v ∈ l) (f : V �
       have := ih hmem
       omega
 
-/-- Exact value of `BipartiteBalance.total` on a duplicate-free list when `f` vanishes off `v`. -/
 theorem total_ite_eq {V : Type} [DecidableEq V] {l : List V}
     (hnodup : l.Nodup) {v : V} (hv : v ∈ l) (c : Nat) :
     BipartiteBalance.total l (fun x => if x = v then c else 0) = c := by
@@ -676,7 +395,6 @@ theorem total_ite_eq {V : Type} [DecidableEq V] {l : List V}
       simp only [hne, ite_false, Nat.zero_add]
       exact ih htnodup hmem
 
-/-- Counting elements satisfying a decidable predicate on a list equals `BipartiteBalance.total` of 0/1. -/
 theorem total_const_one {V : Type} (l : List V) :
     BipartiteBalance.total l (fun _ => 1) = l.length := by
   induction l with
@@ -689,7 +407,6 @@ theorem total_scale_right {V : Type} (l : List V) (f : V → Nat) (c : Nat) :
   | nil => rw [total_nil, total_nil, Nat.zero_mul]
   | cons a t ih => rw [total_cons, total_cons, ih, Nat.add_mul]
 
-/-- Decreasing total mass by dropping excess pebbles (used to relate `≥ P` and `= P`). -/
 theorem exists_subboard_of_le_mass {V : Type} [DecidableEq V]
     (l : List V) (hnodup : l.Nodup) (C : Board V) (M : Nat)
     (hM : M ≤ BipartiteBalance.total l C) :
@@ -730,23 +447,6 @@ theorem exists_subboard_of_le_mass {V : Type} [DecidableEq V]
       rw [hcongr, htot_t]
       omega
 
-/-- `HasUpperPrice G P` means every board of mass at least `P` solves every target. -/
-def HasUpperPrice {V : Type} (G : Graph V) (P : Nat) : Prop :=
-  ∀ (C : Board V) (t : V), P ≤ mass G C → Solves G C t
-
-/-- Equivalent exact-mass characterization of `HasUpperPrice`. -/
-theorem hasUpperPrice_of_exact {V : Type} [DecidableEq V] {G : Graph V} {P : Nat}
-    (h : ∀ (C : Board V) (t : V), mass G C = P → Solves G C t) :
-    HasUpperPrice G P := by
-  intro C t hle
-  rcases exists_subboard_of_le_mass G.verts G.nodup C P hle with ⟨C', hC'le, _, hmass⟩
-  exact solves_mono hC'le (h C' t hmass)
-
-/-- Exact ordinary pebbling number `π(G) = P`: every mass `≥ P` solves every target,
-    and some board of mass `P - 1` fails to solve some target. -/
-def HasExactPrice {V : Type} (G : Graph V) (P : Nat) : Prop :=
-  1 ≤ P ∧ HasUpperPrice G P ∧ ∃ (C : Board V) (t : V), mass G C + 1 = P ∧ ¬ Solves G C t
-
 theorem nodup_map_inj {α β : Type} {f : α → β} (hinj : ∀ x y, f x = f y → x = y)
     {l : List α} (h : l.Nodup) : (l.map f).Nodup := by
   induction l with
@@ -761,7 +461,6 @@ theorem nodup_map_inj {α β : Type} {f : α → β} (hinj : ∀ x y, f x = f y 
     rcases hmem with ⟨x, hx, hfx⟩
     exact ha (hinj x a hfx ▸ hx)
 
-/-- Cartesian product `G □ H` of two finite simple graphs. -/
 def Cart {V W : Type} (G : Graph V) (H : Graph W) : Graph (V × W) where
   verts := G.verts.flatMap (fun u => H.verts.map (fun v => (u, v)))
   nodup := by
@@ -805,103 +504,10 @@ def Cart {V W : Type} (G : Graph V) (H : Graph W) : Graph (V × W) where
     · exact Or.inl ⟨h1.symm, H.symm hh⟩
     · exact Or.inr ⟨h2.symm, G.symm hg⟩
 
-theorem Cart.walk_left {V W : Type} {G : Graph V} {H : Graph W}
-    {u₁ u₂ : V} (v : W) (hw : Walk G u₁ u₂) : Walk (Cart G H) (u₁, v) (u₂, v) := by
-  induction hw with
-  | refl u => exact Walk.refl (u, v)
-  | @step a b c hadj _ ih =>
-    exact Walk.step (v := (b, v)) (Or.inr ⟨rfl, hadj⟩) ih
-
-theorem Cart.walk_right {V W : Type} {G : Graph V} {H : Graph W}
-    (u : V) {v₁ v₂ : W} (hw : Walk H v₁ v₂) : Walk (Cart G H) (u, v₁) (u, v₂) := by
-  induction hw with
-  | refl v => exact Walk.refl (u, v)
-  | @step a b c hadj _ ih =>
-    exact Walk.step (v := (u, b)) (Or.inl ⟨rfl, hadj⟩) ih
-
-theorem Cart.connected {V W : Type} {G : Graph V} {H : Graph W}
-    (hG : Connected G) (hH : Connected H) : Connected (Cart G H) := by
-  intro ⟨u₁, v₁⟩ ⟨u₂, v₂⟩
-  exact (Cart.walk_left v₁ (hG u₁ u₂)).trans (Cart.walk_right u₂ (hH v₁ v₂))
-
-theorem Cart.bipartite {V W : Type} {G : Graph V} {H : Graph W}
-    (hG : Bipartite G) (hH : Bipartite H) : Bipartite (Cart G H) := by
-  rcases hG with ⟨cG, hcG⟩
-  rcases hH with ⟨cH, hcH⟩
-  refine ⟨fun p => xor (cG p.1) (cH p.2), ?_⟩
-  intro ⟨u₁, v₁⟩ ⟨u₂, v₂⟩ hadj
-  rcases hadj with ⟨h1, hHadj⟩ | ⟨h2, hGadj⟩
-  · subst h1
-    have hne := hcH v₁ v₂ hHadj
-    cases cG u₁ <;> cases cH v₁ <;> cases cH v₂ <;> simp_all
-  · subst h2
-    have hne := hcG u₁ u₂ hGadj
-    cases cG u₁ <;> cases cG u₂ <;> cases cH v₁ <;> simp_all
-
-/-- Ordinary universal Graham's pebbling conjecture for all finite connected graphs. -/
-def UniversalGraham : Prop :=
-  ∀ (V W : Type) (G : Graph V) (H : Graph W) (P Q : Nat),
-    Connected G → Connected H →
-    HasUpperPrice G P → HasUpperPrice H Q →
-    HasUpperPrice (Cart G H) (P * Q)
-
-/-- Specialization of Graham's conjecture to Cartesian squares of identical connected bipartite graphs. -/
-def UniversalGrahamSquareBipartite : Prop :=
-  ∀ (V : Type) (G : Graph V) (P : Nat),
-    Connected G → Bipartite G → HasUpperPrice G P →
-    HasUpperPrice (Cart G G) (P * P)
-
-theorem universalGraham_implies_square_bipartite :
-    UniversalGraham → UniversalGrahamSquareBipartite := by
-  intro h V G P hconn _ hP
-  exact h V V G G P P hconn hconn hP hP
-
-/-- Refutation bridge: exhibiting one finite connected bipartite graph `G` with
-    `HasUpperPrice G P` and a losing board of mass `≥ P * P` on `Cart G G`
-    refutes both `UniversalGrahamSquareBipartite` and `UniversalGraham`. -/
-theorem refute_graham_from_square_witness {V : Type} (G : Graph V) (P : Nat)
-    (hconn : Connected G) (hbip : Bipartite G) (hprice : HasUpperPrice G P)
-    (X : Board (V × V)) (t : V × V)
-    (hmass : P * P ≤ mass (Cart G G) X)
-    (hlose : ¬ Solves (Cart G G) X t) :
-    ¬ UniversalGrahamSquareBipartite ∧ ¬ UniversalGraham := by
-  have h1 : ¬ UniversalGrahamSquareBipartite := by
-    intro hG
-    exact hlose (hG V G P hconn hbip hprice X t hmass)
-  exact ⟨h1, fun h => h1 (universalGraham_implies_square_bipartite h)⟩
-
 end BipartiteSquare
-
-
--- PlayBalance
-/-
-Copyright 2026 Sulaiman Appozai (original Core Lean 4.34.1 formalization, Apache-2.0);
-Lean 4.36.0 module port & Mathlib/FormalConjectures bridge by Tyler Wildberger (2026).
-
-Licensed under the Apache License, Version 2.0 (the "License");
-you may not use this file except in compliance with the License.
-You may obtain a copy of the License at
-
-    http://www.apache.org/licenses/LICENSE-2.0
--/
-
 
 namespace BipartiteSquare
 
-/-!
-# Play-to-Flow Balance, Weight Dissipation, and Crossing Bound (`PlayBalance.lean`)
-Core Lean 4.34.1 formalization.
-
-Bridges arbitrary finite legal pebbling plays (`Reach G X X_end`) to:
-1. Exact nonnegative integer arc counts `y : V → V → Nat` supported on real graph edges,
-   satisfying exact conservation `X_end i + 2 * out_i = X i + in_i` (yielding `BipartiteBalance` `hbalance`).
-2. Exact rank-weight dissipation `Φ(X_end) + 3 * downLoss = Φ(X)` for any ±1-ranked graph.
-3. Immediate lower-bound criterion (`Φ(X) < 2^(rank t) → ¬ Solves G X t`).
-4. Zero downward moves departing at rank `≥ d - 3` and at most `8` crossing moves into
-   `{rank ≥ d - 3}` (directly instantiating `BipartiteBalance.crossing_count`).
--/
-
-/-- Exact `BipartiteBalance.total` linearity for pointwise sum. -/
 theorem total_add_fn {V : Type} (l : List V) (f g : V → Nat) :
     BipartiteBalance.total l (fun x => f x + g x) = BipartiteBalance.total l f + BipartiteBalance.total l g := by
   induction l with
@@ -910,7 +516,6 @@ theorem total_add_fn {V : Type} (l : List V) (f g : V → Nat) :
     rw [total_cons, total_cons, total_cons, ih]
     omega
 
-/-- Incrementing one arc `(u, v)` adds `1` to `out u`, `1` to `in v`, and `0` elsewhere. -/
 def arcInc {V : Type} [DecidableEq V] (y : V → V → Nat) (u v : V) : V → V → Nat :=
   fun a b => y a b + if a = u ∧ b = v then 1 else 0
 
@@ -948,7 +553,6 @@ theorem arrivals_arcInc {V : Type} [DecidableEq V] {l : List V} (hnodup : l.Nodu
     rw [total_zero]
     rfl
 
-/-- Extract exact edge-supported nonnegative integer move counts from any `Reach G X X_end`. -/
 theorem reach_to_arc_counts {V : Type} [DecidableEq V] {G : Graph V} {X X_end : Board V}
     (hr : Reach G X X_end) :
     ∃ y : V → V → Nat,
@@ -988,7 +592,6 @@ theorem reach_to_arc_counts {V : Type} [DecidableEq V] {G : Graph V} {X X_end : 
             have ho := hother i hiu hiv
             omega
 
-/-- Any `Reach G X X_end` hitting `t` yields `BipartiteBalance` `hbalance` for `g i := if i = t then 1 else 0`. -/
 theorem hbalance_of_reach {V : Type} [DecidableEq V] {G : Graph V} {X X_end : Board V} {t : V}
     (hr : Reach G X X_end) (ht : 1 ≤ X_end t) :
     ∃ y : V → V → Nat,
@@ -1004,20 +607,16 @@ theorem hbalance_of_reach {V : Type} [DecidableEq V] {G : Graph V} {X X_end : Bo
   · subst hit; simp only [ite_true]; omega
   · simp only [hit, ite_false]; omega
 
-/-- Rank function where every edge changes rank by `±1`. -/
 def ValidRank {V : Type} (G : Graph V) (rank : V → Nat) : Prop :=
   ∀ u v, G.adj u v → rank v = rank u + 1 ∨ rank u = rank v + 1
 
-/-- Total rank weight `Φ(C) = ∑_v C(v) · 2^(rank v)`. -/
 def rankWeight {V : Type} (G : Graph V) (rank : V → Nat) (C : Board V) : Nat :=
   BipartiteBalance.total G.verts (fun v => C v * 2 ^ rank v)
 
-/-- Weighted count of downward moves `∑_{rank u = rank v + 1} y(u, v) · 2^(rank v)`. -/
 def downLoss {V : Type} (G : Graph V) (rank : V → Nat) (y : V → V → Nat) : Nat :=
   BipartiteBalance.total G.verts (fun u =>
     BipartiteBalance.total G.verts (fun v => if rank u = rank v + 1 then y u v * 2 ^ rank v else 0))
 
-/-- Exact rank-weight conservation with `3 · downLoss` dissipation. -/
 theorem rankWeight_dissipation {V : Type} {G : Graph V} {rank : V → Nat}
     (hrank : ValidRank G rank) {X X_end : Board V} {y : V → V → Nat}
     (hsupp : ∀ u v, 0 < y u v → G.adj u v)
@@ -1088,21 +687,6 @@ theorem rankWeight_dissipation {V : Type} {G : Graph V} {rank : V → Nat}
   rw [hdiff] at hsum
   omega
 
-/-- Single-graph or product lower bound: if `Φ(X) < 2^(rank t)` then `X` cannot solve `t`. -/
-theorem not_solves_of_rankWeight_lt {V : Type} [DecidableEq V] {G : Graph V} {rank : V → Nat}
-    (hrank : ValidRank G rank) {X : Board V} {t : V}
-    (hlt : rankWeight G rank X < 2 ^ rank t) : ¬ Solves G X t := by
-  rintro ⟨X_end, hr, ht⟩
-  rcases reach_to_arc_counts hr with ⟨y, hsupp, hcons⟩
-  have hdiss := rankWeight_dissipation hrank hsupp hcons
-  have hge : 2 ^ rank t ≤ rankWeight G rank X_end := by
-    have h1 : X_end t * 2 ^ rank t ≤ rankWeight G rank X_end :=
-      single_le_total (G.complete t) (fun v => X_end v * 2 ^ rank v)
-    have h2 : 1 * 2 ^ rank t ≤ X_end t * 2 ^ rank t := Nat.mul_le_mul_right _ ht
-    omega
-  omega
-
-/-- No downward move departs from `{rank ≥ d - 3}` when `Φ(X) < 2^d + 2^(d - 3)` and `2^d ≤ Φ(X_end)`. -/
 theorem no_downward_from_high {V : Type} {G : Graph V} {rank : V → Nat}
     (hrank : ValidRank G rank) {X X_end : Board V} {y : V → V → Nat} {d : Nat}
     (hd : 4 ≤ d)
@@ -1141,14 +725,12 @@ theorem no_downward_from_high {V : Type} {G : Graph V} {rank : V → Nat}
     have h3 : 3 * 2 ^ (d - 4) ≤ 3 * downLoss G rank y := Nat.mul_le_mul_left 3 (Nat.le_trans hmul hterm)
     omega
 
-/-- Total integer moves crossing from rank `d - 4` to rank `d - 3`. -/
 def crossTotal {V : Type} (G : Graph V) (rank : V → Nat) (d : Nat) (y : V → V → Nat) : Nat :=
   BipartiteBalance.total G.verts (fun u =>
     if rank u = d - 4 then
       BipartiteBalance.total G.verts (fun v => if rank v = d - 3 then y u v else 0)
     else 0)
 
-/-- Crossing count into `{rank ≥ d - 3}` is at most `8`, directly invoking `BipartiteBalance.crossing_count`. -/
 theorem crossTotal_le_eight {V : Type} {G : Graph V} {rank : V → Nat}
     (hrank : ValidRank G rank) {X X_end : Board V} {y : V → V → Nat} {d : Nat}
     (hd : 4 ≤ d)
@@ -1160,7 +742,7 @@ theorem crossTotal_le_eight {V : Type} {G : Graph V} {rank : V → Nat}
     crossTotal G rank d y ≤ 8 := by
   have hnodn := no_downward_from_high hrank hd hsupp hcons hX hEnd
   have hdiss := rankWeight_dissipation hrank hsupp hcons
-  -- Restricted weight sum on H = {i : d - 3 ≤ rank i}
+
   let inH : V → Nat := fun i => if d - 3 ≤ rank i then 2 ^ rank i else 0
   have hrowH : ∀ i,
       X_end i * inH i + BipartiteBalance.total G.verts (fun j => y i j * (2 * inH i)) =
@@ -1199,7 +781,7 @@ theorem crossTotal_le_eight {V : Type} {G : Graph V} {rank : V → Nat}
       BipartiteBalance.total G.verts (fun i => BipartiteBalance.total G.verts (fun j => y i j * inH j)) :=
     (BipartiteBalance.exchange G.verts G.verts (fun i j => y i j * inH j)).symm
   rw [hXzero, Nat.zero_add, hexchH] at hsumH
-  -- Compare arc-by-arc: y i j * inH j = y i j * (2 * inH i) + (entering term)
+
   have harc :
       BipartiteBalance.total G.verts (fun i => BipartiteBalance.total G.verts (fun j => y i j * inH j)) =
       BipartiteBalance.total G.verts (fun i => BipartiteBalance.total G.verts (fun j => y i j * (2 * inH i))) +
@@ -1229,7 +811,7 @@ theorem crossTotal_le_eight {V : Type} {G : Graph V} {rank : V → Nat}
     · simp [hy]
     · have hadj := hsupp i j (by omega)
       rcases hrank i j hadj with hup | hdn
-      · -- Upward move: rank j = rank i + 1
+      ·
         by_cases hiH : d - 3 ≤ rank i
         · have hjH : d - 3 ≤ rank j := by omega
           have hne : ¬ (rank i = d - 4 ∧ rank j = d - 3) := by omega
@@ -1243,7 +825,7 @@ theorem crossTotal_le_eight {V : Type} {G : Graph V} {rank : V → Nat}
             simp only [and_self, ite_true]
           · have hne : ¬ (rank i = d - 4 ∧ rank j = d - 3) := by omega
             simp only [inH, hiH, hjH, hne, ite_false, Nat.mul_zero, Nat.add_zero]
-      · -- Downward move: rank i = rank j + 1
+      ·
         by_cases hiH : d - 3 ≤ rank i
         · exact absurd (hnodn i j hiH hdn) hy
         · have hjH : ¬ (d - 3 ≤ rank j) := by omega
@@ -1267,7 +849,6 @@ theorem crossTotal_le_eight {V : Type} {G : Graph V} {rank : V → Nat}
     rfl
   exact BipartiteBalance.crossing_count (2 ^ d) (2 ^ (d - 3)) (crossTotal G rank d y) hord hlt
 
-/-- Distinct crossing-source vertices with `rank u = d - 4` having at least one positive arc to rank `d - 3`. -/
 def crossingSources {V : Type} (G : Graph V) (rank : V → Nat) (d : Nat) (y : V → V → Nat) : List V :=
   G.verts.filter (fun u =>
     decide (rank u = d - 4 ∧ 0 < BipartiteBalance.total G.verts (fun v => if rank v = d - 3 then y u v else 0)))
@@ -1315,46 +896,14 @@ theorem mem_crossingSources_of_arc {V : Type} (G : Graph V) (rank : V → Nat)
 
 end BipartiteSquare
 
-
--- WordGraph
-/-
-Copyright 2026 Sulaiman Appozai (original Core Lean 4.34.1 formalization, Apache-2.0);
-Lean 4.36.0 module port & Mathlib/FormalConjectures bridge by Tyler Wildberger (2026).
-
-Licensed under the Apache License, Version 2.0 (the "License");
-you may not use this file except in compliance with the License.
-You may obtain a copy of the License at
-
-    http://www.apache.org/licenses/LICENSE-2.0
--/
-
-
 namespace BipartiteSquare
-
-/-!
-# Symbolic Word-Insertion Graph `J(L)` (`WordGraph.lean`)
-Core Lean 4.34.1 formalization.
-
-Encodes `J(L)` symbolically for arbitrary `L ≥ 4` (in particular `L ≥ 2^21`) without
-ever expanding `2^(2^21)`. Proves:
-- Cleared-denominator duration equivalence (`durNum a * 2^(a.cls) = 2^(L-1)`).
-- Exact alphabet count `m = 2^L - 1`, exact complementary pair count `M = L * 2^(L-1)`,
-  and per-word complementary pair cap `≤ B = 2^(L-1)`.
-- Symbolic `Nodup` enumeration of all valid words and size bound `(1)`:
-  `6 * D * m^(m+1) < 2^h`.
-- Selection Lemma: from any `a ≥ 1` distinct letters, at least `⌈a/4⌉` form a valid word.
-- `JGraph L hL`: finite, simple, connected, bipartite, ±1-ranked, degree-2 rank-8 vertices
-  `[8, a]`, increasing-path letter persistence, and increasing word-insertion paths.
--/
-
-/-! ## 1. Symbolic Parameters and Elementary Estimates -/
 
 def mParam (L : Nat) : Nat := 2 ^ L - 1
 def hParam (L : Nat) : Nat := 4 * (mParam L) ^ 2
 def DParam (L : Nat) : Nat := (mParam L + 3) * hParam L
 def FParam (L : Nat) : Nat := 2 ^ DParam L
 def BParam (L : Nat) : Nat := 2 ^ (L - 1)
-def UParam : Nat := 65536 -- = 2^16
+def UParam : Nat := 65536
 
 theorem two_pow_pos (n : Nat) : 1 ≤ 2 ^ n := by
   induction n with
@@ -1365,12 +914,6 @@ theorem mParam_ge_eight {L : Nat} (hL : 4 ≤ L) : 8 ≤ mParam L := by
   unfold mParam
   have h1 : 2 ^ 4 ≤ 2 ^ L := Nat.pow_le_pow_right (by omega) hL
   have h2 : 2 ^ 4 = 16 := rfl
-  omega
-
-theorem mParam_pos {L : Nat} (hL : 1 ≤ L) : 1 ≤ mParam L := by
-  unfold mParam
-  have h1 : 2 ^ 1 ≤ 2 ^ L := Nat.pow_le_pow_right (by omega) hL
-  have h2 : 2 ^ 1 = 2 := rfl
   omega
 
 theorem hParam_ge {L : Nat} (hL : 4 ≤ L) : 256 ≤ hParam L := by
@@ -1385,7 +928,6 @@ theorem DParam_ge {L : Nat} (hL : 4 ≤ L) : 11 * hParam L ≤ DParam L := by
   unfold DParam
   exact Nat.mul_le_mul_right (hParam L) (by omega)
 
-/-- Elementary exponent bound `n ≤ 2^n` and `n < 2^n`. -/
 theorem lt_two_pow (n : Nat) : n < 2 ^ n := by
   induction n with
   | zero => decide
@@ -1394,7 +936,6 @@ theorem lt_two_pow (n : Nat) : n < 2 ^ n := by
     have hp := two_pow_pos k
     omega
 
-/-- Geometric sum `∑_{i=1}^k m^i ≤ m^(k+1)` for `m ≥ 2`. -/
 theorem geom_pow_sum_le (m : Nat) (hm : 2 ≤ m) :
     ∀ k, (List.range k).foldl (fun acc i => acc + m ^ (i + 1)) 0 ≤ m ^ (k + 1) := by
   intro k
@@ -1413,7 +954,6 @@ theorem geom_pow_sum_le (m : Nat) (hm : 2 ≤ m) :
   have := haux k
   omega
 
-/-- Key size bound `(1)`: `6 * D * m^(m+1) < 2^h` for all `m ≥ 8`. -/
 theorem size_bound_one_of_m {m : Nat} (hm : 8 ≤ m) :
     6 * ((m + 3) * (4 * m ^ 2)) * m ^ (m + 1) < 2 ^ (4 * m ^ 2) := by
   have hm_lt : m < 2 ^ m := lt_two_pow m
@@ -1466,9 +1006,6 @@ theorem size_bound_one {L : Nat} (hL : 4 ≤ L) :
   unfold DParam hParam
   exact size_bound_one_of_m (mParam_ge_eight hL)
 
-/-! ## 2. Self-Contained `Fin` List Helper and Alphabet `Letter L` -/
-
-/-- Explicit duplicate-free enumeration of `Fin n`. -/
 def finList : (n : Nat) → List (Fin n)
   | 0 => []
   | n + 1 => (finList n).map Fin.castSucc ++ [Fin.last n]
@@ -1510,20 +1047,17 @@ theorem finList_nodup (n : Nat) : (finList n).Nodup := by
       simp only [Fin.val_castSucc, Fin.val_last] at hval
       omega
 
-/-- A letter in class `cls : Fin L` with index `idx : Fin (2 ^ cls.val)`. -/
 structure Letter (L : Nat) where
   cls : Fin L
   idx : Fin (2 ^ cls.val)
   deriving DecidableEq
 
-/-- Cleared-denominator duration: `durNum a = 2^(L - 1 - cls(a))`, representing `2^(-cls(a))`. -/
 def durNum {L : Nat} (a : Letter L) : Nat :=
   2 ^ (L - 1 - a.cls.val)
 
 theorem durNum_pos {L : Nat} (a : Letter L) : 1 ≤ durNum a :=
   two_pow_pos _
 
-/-- Exact cleared-denominator equivalence: `durNum a * 2^(a.cls) = 2^(L - 1)`. -/
 theorem durNum_mul_pow {L : Nat} (a : Letter L) :
     durNum a * 2 ^ a.cls.val = BParam L := by
   unfold durNum BParam
@@ -1532,7 +1066,6 @@ theorem durNum_mul_pow {L : Nat} (a : Letter L) :
     have := a.cls.isLt; omega
   rw [h]
 
-/-- Enumeration of all letters in `Letter L`. -/
 def allLetters (L : Nat) : List (Letter L) :=
   (finList L).flatMap (fun c => (finList (2 ^ c.val)).map (fun i => Letter.mk c i))
 
@@ -1594,7 +1127,6 @@ theorem allLetters_length (L : Nat) : (allLetters L).length = mParam L := by
   rw [hcongr, sum_two_pow_finList L]
   rfl
 
-/-- Number of letters with `cls.val ≤ k` is strictly less than `2^(k + 1)`. -/
 theorem count_letters_cls_le {L : Nat} (k : Nat) :
     BipartiteBalance.total (allLetters L) (fun a => if a.cls.val ≤ k then 1 else 0) < 2 ^ (k + 1) := by
   unfold allLetters
@@ -1612,7 +1144,7 @@ theorem count_letters_cls_le {L : Nat} (k : Nat) :
     · simp only [hc, ite_false]
       exact total_zero _
   rw [hstep]
-  -- Prove for all n, total (finList n) (fun c => if c.val ≤ k then 2^c.val else 0) < 2^(k+1)
+
   have aux : ∀ n, BipartiteBalance.total (finList n) (fun c => if c.val ≤ k then 2 ^ c.val else 0) ≤ 2 ^ (min n (k + 1)) - 1 := by
     intro n
     induction n with
@@ -1642,9 +1174,6 @@ theorem count_letters_cls_le {L : Nat} (k : Nat) :
   have hp := two_pow_pos (min L (k + 1))
   omega
 
-/-! ## 3. Complementary Pairs and Per-Word Incidence Bound -/
-
-/-- Two letters are complementary iff their class indices sum to `L - 1`. -/
 def Comp (L : Nat) (a b : Letter L) : Prop :=
   a.cls.val + b.cls.val = L - 1
 
@@ -1654,7 +1183,6 @@ instance (L : Nat) (a b : Letter L) : Decidable (Comp L a b) :=
 theorem Comp.symm {L : Nat} {a b : Letter L} (h : Comp L a b) : Comp L b a := by
   unfold Comp at *; omega
 
-/-- Every letter `a` has exactly `durNum a = 2^(L - 1 - a.cls)` complementary partners. -/
 theorem comp_partners_count {L : Nat} (a : Letter L) :
     BipartiteBalance.total (allLetters L) (fun b => if Comp L a b then 1 else 0) = durNum a := by
   unfold allLetters
@@ -1696,7 +1224,6 @@ theorem comp_partners_count {L : Nat} (a : Letter L) :
   rw [hcongr]
   exact total_ite_eq (finList_nodup L) (mem_finList target) (durNum a)
 
-/-- Total number of ordered complementary pairs `(a, b)` is `L * B = L * 2^(L - 1)`. -/
 theorem total_comp_pairs (L : Nat) :
     BipartiteBalance.total (allLetters L) (fun a =>
       BipartiteBalance.total (allLetters L) (fun b => if Comp L a b then 1 else 0)) =
@@ -1729,12 +1256,9 @@ theorem total_comp_pairs (L : Nat) :
     apply total_congr; intro _ _; simp
   rw [hconst2, total_scale_right, total_const_one, finList_length]
 
-/-! ## 4. Valid Words, Per-Word Incidence Cap, Symbolic Enumeration, and Selection Lemma -/
-
 def wordDurNum {L : Nat} (xs : List (Letter L)) : Nat :=
   BipartiteBalance.total xs durNum
 
-/-- A valid word: nonempty, duplicate-free list of letters with total duration `≤ 1` (`wordDurNum ≤ B`). -/
 structure Word (L : Nat) where
   letters : List (Letter L)
   ne_nil : letters ≠ []
@@ -1770,8 +1294,6 @@ theorem Word.length_le_m {L : Nat} (hL : 1 ≤ L) (w : Word L) : w.letters.lengt
   have hp := two_pow_pos (L - 1)
   omega
 
-/-- Per-word complementary-pair bound: any fixed word `w` covers at most `B` complementary pairs
-    in the first coordinate (and by symmetry in the second coordinate). -/
 theorem word_comp_first_le {L : Nat} (w : Word L) :
     BipartiteBalance.total (allLetters L) (fun a =>
       BipartiteBalance.total (allLetters L) (fun b => if Comp L a b ∧ a ∈ w.letters then 1 else 0)) ≤
@@ -1787,7 +1309,7 @@ theorem word_comp_first_le {L : Nat} (w : Word L) :
     · simp only [ha, and_false, ite_false]
       exact total_zero _
   rw [h1]
-  -- Sum over `a ∈ allLetters L` with `a ∈ w.letters` equals `wordDurNum w.letters`
+
   have hsum_subset : ∀ (xs ys : List (Letter L)), xs.Nodup → ys.Nodup → (∀ a ∈ ys, a ∈ xs) →
       BipartiteBalance.total xs (fun a => if a ∈ ys then durNum a else 0) = BipartiteBalance.total ys durNum := by
     intro xs ys hxs hys hsub
@@ -1833,7 +1355,6 @@ theorem word_comp_second_le {L : Nat} (w : Word L) :
   rw [hcongr]
   exact word_comp_first_le w
 
-/-- All lists of exact length `k` drawn from `A`. -/
 def listsOfLen {α : Type} (A : List α) : Nat → List (List α)
   | 0 => [[]]
   | k + 1 => A.flatMap (fun a => (listsOfLen A k).map (fun xs => a :: xs))
@@ -1900,7 +1421,6 @@ theorem length_of_mem_listsOfLen {α : Type} {A : List α} {k : Nat} {xs : List 
     rcases h with ⟨a, _, ys, hys, rfl⟩
     simp [ih hys]
 
-/-- Convert a list of candidate letter-lists into valid `Word L` values. -/
 def toWords {L : Nat} : List (List (Letter L)) → List (Word L)
   | [] => []
   | xs :: rest =>
@@ -1982,7 +1502,6 @@ theorem toWords_nodup {L : Nat} {ls : List (List (Letter L))} (h : ls.Nodup) :
       · exact ih hrest
     · exact ih hrest
 
-/-- All candidate lists of lengths `1 .. k`. -/
 def allListsUpTo {α : Type} (A : List α) : Nat → List (List α)
   | 0 => []
   | k + 1 => allListsUpTo A k ++ listsOfLen A (k + 1)
@@ -2036,7 +1555,6 @@ theorem mem_allListsUpTo {α : Type} {A : List α} {k : Nat} {xs : List α}
     · left
       exact ih (by omega)
 
-/-- Symbolic `Nodup` enumeration of all valid words in `Word L`. -/
 def allWords (L : Nat) : List (Word L) :=
   toWords (allListsUpTo (allLetters L) (mParam L))
 
@@ -2048,7 +1566,6 @@ theorem mem_allWords {L : Nat} (hL : 1 ≤ L) (w : Word L) : w ∈ allWords L :=
   rw [mem_toWords_iff]
   exact mem_allListsUpTo w.ne_nil (w.length_le_m hL) (fun a _ => mem_allLetters a)
 
-/-- Word cardinality upper bound: `|allWords L| ≤ m^(m + 1)`. -/
 theorem allWords_length_le {L : Nat} (hL : 4 ≤ L) :
     (allWords L).length ≤ (mParam L) ^ (mParam L + 1) := by
   unfold allWords
@@ -2057,9 +1574,6 @@ theorem allWords_length_le {L : Nat} (hL : 4 ≤ L) :
   have hm := mParam_ge_eight hL
   exact Nat.le_trans h1 (geom_pow_sum_le (mParam L) (by omega) (mParam L))
 
-/-! ## 5. Duration Selection Lemma -/
-
-/-- Simple insertion sort of letters by ascending `cls.val` (decreasing duration). -/
 def insertByCls {L : Nat} (a : Letter L) : List (Letter L) → List (Letter L)
   | [] => [a]
   | b :: rest => if a.cls.val ≤ b.cls.val then a :: b :: rest else b :: insertByCls a rest
@@ -2168,7 +1682,6 @@ theorem sortByCls_sorted {L : Nat} (xs : List (Letter L)) : ClsSorted (sortByCls
   | nil => trivial
   | cons a rest ih => exact insertByCls_sorted a ih
 
-/-- In a `ClsSorted` list, every element in the prefix `take (p+1)` has `cls ≤` the element at `p`. -/
 theorem clsSorted_le_of_take {L : Nat} {xs : List (Letter L)} (hs : ClsSorted xs) :
     ∀ {a : Letter L} {pre suf : List (Letter L)}, xs = pre ++ a :: suf →
       ∀ x ∈ pre, x.cls.val ≤ a.cls.val := by
@@ -2218,7 +1731,6 @@ theorem nodup_filter_list {α : Type} (p : α → Bool) {l : List α} (h : l.Nod
       rw [List.nodup_cons]
       refine ⟨fun hmem => ha (List.mem_filter.mp hmem).1, ih ht⟩
 
-/-- If a `Nodup` list `zs` satisfies `∀ x ∈ zs, x.cls.val ≤ k`, then `zs.length < 2^(k + 1)`. -/
 theorem nodup_cls_le_length_lt {L : Nat} {zs : List (Letter L)} (hnodup : zs.Nodup) {k : Nat}
     (hcls : ∀ x ∈ zs, x.cls.val ≤ k) : zs.length < 2 ^ (k + 1) := by
   have h1 : zs.length ≤ BipartiteBalance.total (allLetters L) (fun a => if a.cls.val ≤ k then 1 else 0) := by
@@ -2280,8 +1792,6 @@ theorem nodup_cls_le_length_lt {L : Nat} {zs : List (Letter L)} (hnodup : zs.Nod
     exact haux (allLetters L) zs (allLetters_nodup L) hnodup (fun a _ => mem_allLetters a) hcls
   exact Nat.lt_of_le_of_lt h1 (count_letters_cls_le k)
 
-/-- Duration Selection Lemma: from any nonempty duplicate-free list `A` of letters,
-    there exists a valid word `w` using only letters from `A` with `A.length ≤ 4 * w.letters.length`. -/
 theorem selection_lemma {L : Nat} (A : List (Letter L)) (hne : A ≠ []) (hnodup : A.Nodup) :
     ∃ w : Word L, (∀ a ∈ w.letters, a ∈ A) ∧ A.length ≤ 4 * w.letters.length := by
   let S := sortByCls A
@@ -2306,7 +1816,7 @@ theorem selection_lemma {L : Nat} (A : List (Letter L)) (hne : A ≠ []) (hnodup
         subst hx
         exact hS_mem x (hS ▸ List.Mem.head rest)
       · simp only [List.length_singleton]; omega
-  · -- A.length ≥ 5: take the suffix of length k = (A.length + 3) / 4 (i.e. drop r = A.length - k)
+  ·
     let k := (A.length + 3) / 4
     let r := A.length - k
     let W := S.drop r
@@ -2322,8 +1832,7 @@ theorem selection_lemma {L : Nat} (A : List (Letter L)) (hne : A ≠ []) (hnodup
       have hn := hS_nodup
       rw [← htake_drop, List.nodup_append] at hn
       exact hn.2.1
-    -- For every element `a ∈ W`, at least `r + 1` distinct letters in `S` have `cls ≤ a.cls`,
-    -- so `r + 1 < 2^(a.cls + 1)`, hence `(r + 1) * durNum a ≤ 2 * BParam L`.
+
     have hbound_each : ∀ a ∈ W, (r + 1) * durNum a ≤ 2 * BParam L := by
       intro a ha
       rcases List.append_of_mem ha with ⟨w1, w2, hW_eq⟩
@@ -2363,7 +1872,7 @@ theorem selection_lemma {L : Nat} (A : List (Letter L)) (hne : A ≠ []) (hnodup
             rw [Nat.pow_succ, Nat.mul_comm (2 ^ a.cls.val) 2, Nat.mul_assoc,
                 Nat.mul_comm (2 ^ a.cls.val) (durNum a)]
         _ = 2 * BParam L := by rw [durNum_mul_pow a]
-    -- Sum `(r + 1) * durNum a ≤ 2 * BParam L` over `a ∈ W`
+
     have hsum_mul : (r + 1) * wordDurNum W ≤ k * (2 * BParam L) := by
       unfold wordDurNum
       rw [← total_scale_left]
@@ -2375,7 +1884,7 @@ theorem selection_lemma {L : Nat} (A : List (Letter L)) (hne : A ≠ []) (hnodup
         exact hbound_each a ha
       rw [total_scale_right, total_const_one, hW_len] at hle
       exact hle
-    -- Since A.length ≥ 5, `2 * k ≤ r + 1` (i.e. `3 * k ≤ A.length + 1`)!
+
     have h2k_le : 2 * k ≤ r + 1 := by omega
     have hmul_le : (r + 1) * wordDurNum W ≤ (r + 1) * BParam L := by
       calc (r + 1) * wordDurNum W
@@ -2390,9 +1899,6 @@ theorem selection_lemma {L : Nat} (A : List (Letter L)) (hne : A ≠ []) (hnodup
       right; exact ha
     · simp only [hW_len]; omega
 
-/-! ## 6. The Word-Insertion Graph `J(L)` -/
-
-/-- Vertices of `J(L)`: spine vertices `p_0 .. p_D` and word vertices `[j, w]` for `7 ≤ j ≤ D - 1`. -/
 inductive JVert (L : Nat) where
   | spine (j : Nat) (hj : j ≤ DParam L)
   | word (j : Nat) (hj7 : 7 ≤ j) (hjD : j ≤ DParam L - 1) (w : Word L)
@@ -2415,7 +1921,6 @@ def JVert.rank {L : Nat} : JVert L → Nat
   | .spine j _ => j
   | .word j _ _ _ _ => j
 
-/-- Single-letter insertion `w1 ↦ w2`. -/
 def IsInsert {α : Type} (xs ys : List α) : Prop :=
   ∃ pre post a, xs = pre ++ post ∧ ys = pre ++ a :: post
 
@@ -2434,7 +1939,6 @@ theorem IsInsert.length_eq {α : Type} {xs ys : List α} (h : IsInsert xs ys) :
   simp [List.length_append]
   omega
 
-/-- Strictly rank-increasing edges of `J(L)`. -/
 inductive JUp (L : Nat) : JVert L → JVert L → Prop where
   | spine_step (j : Nat) (hj : j + 1 ≤ DParam L) :
       JUp L (.spine j (by omega)) (.spine (j + 1) hj)
@@ -2467,11 +1971,9 @@ theorem JUp.rank_succ {L : Nat} {hL : 4 ≤ L} {u v : JVert L} (h : JUp L u v) :
   | word_repeat _ _ _ _ _ _ => rfl
   | word_insert _ _ _ _ _ _ _ _ => rfl
 
-/-- Undirected adjacency of `J(L)`. -/
 def JAdj (L : Nat) (u v : JVert L) : Prop :=
   JUp L u v ∨ JUp L v u
 
-/-- Helper: valid word vertices at a fixed rank `j` (`7 ≤ j ≤ D - 1`). -/
 def wordsAtRank {L : Nat} (j : Nat) (hj7 : 7 ≤ j) (hjD : j ≤ DParam L - 1) :
     List (Word L) → List (JVert L)
   | [] => []
@@ -2536,18 +2038,15 @@ theorem wordsAtRank_nodup {L : Nat} (j : Nat) (hj7 : 7 ≤ j) (hjD : j ≤ DPara
       exact hw hw'
     · exact ih hrest
 
-/-- All spine vertices `p_0 .. p_D`. -/
 def allSpineVerts (L : Nat) : List (JVert L) :=
   (finList (DParam L + 1)).map (fun j => JVert.spine j.val (by omega))
 
-/-- All word vertices across ranks `7 .. D - 1`. -/
 def allWordVerts (L : Nat) : List (JVert L) :=
   (finList (DParam L)).flatMap (fun j =>
     if hj7 : 7 ≤ j.val then
       wordsAtRank j.val hj7 (by have := j.isLt; omega) (allWords L)
     else [])
 
-/-- Complete duplicate-free vertex enumeration of `J(L)`. -/
 def allJVerts (L : Nat) : List (JVert L) :=
   allSpineVerts L ++ allWordVerts L
 
@@ -2629,7 +2128,6 @@ theorem mem_allJVerts {L : Nat} (hL : 4 ≤ L) (v : JVert L) : v ∈ allJVerts L
     rw [mem_wordsAtRank_iff]
     exact ⟨w, hlen, mem_allWords (by omega) w, rfl⟩
 
-/-- Bound on total number of word vertices: `(allWordVerts L).length ≤ D * m^(m + 1)`. -/
 theorem allWordVerts_length_le {L : Nat} (hL : 4 ≤ L) :
     (allWordVerts L).length ≤ DParam L * (mParam L) ^ (mParam L + 1) := by
   unfold allWordVerts
@@ -2648,7 +2146,6 @@ theorem allWordVerts_length_le {L : Nat} (hL : 4 ≤ L) :
   rw [total_scale_right, total_const_one, finList_length] at hle
   exact hle
 
-/-- The finite simple undirected word-insertion graph `J(L)`. -/
 def JGraph (L : Nat) (hL : 4 ≤ L) : Graph (JVert L) where
   verts := allJVerts L
   nodup := allJVerts_nodup L
@@ -2666,27 +2163,6 @@ theorem JGraph_rank_valid {L : Nat} (hL : 4 ≤ L) :
   · exact Or.inl (JUp.rank_succ (hL := hL) hup)
   · exact Or.inr (JUp.rank_succ (hL := hL) hdn)
 
-theorem JGraph_bipartite {L : Nat} (hL : 4 ≤ L) : Bipartite (JGraph L hL) := by
-  refine ⟨fun v => decide (v.rank % 2 = 0), ?_⟩
-  intro u v h
-  rcases JGraph_rank_valid hL u v h with hup | hdn
-  · intro heq
-    by_cases hu : u.rank % 2 = 0
-    · have hv : ¬ (v.rank % 2 = 0) := by omega
-      simp [hu, hv] at heq
-    · have hv : v.rank % 2 = 0 := by omega
-      simp [hu, hv] at heq
-  · intro heq
-    by_cases hv : v.rank % 2 = 0
-    · have hu : ¬ (u.rank % 2 = 0) := by omega
-      simp [hu, hv] at heq
-    · have hu : u.rank % 2 = 0 := by omega
-      simp [hu, hv] at heq
-
-/-! ## 7. Connectivity, Single-Letter Ranks 7–9, Degree-2 Centers, Letter Persistence, and Insertion Paths -/
-
-/-- Helper constructors for spine and single-letter word vertices. -/
-def spineV {L : Nat} (j : Nat) (hj : j ≤ DParam L) : JVert L := JVert.spine j hj
 def p0 (L : Nat) : JVert L := JVert.spine 0 (Nat.zero_le _)
 def pD (L : Nat) : JVert L := JVert.spine (DParam L) (Nat.le_refl _)
 
@@ -2724,7 +2200,6 @@ def word9 {L : Nat} (hL : 4 ≤ L) (a : Letter L) : JVert L :=
     (by have := DParam_ge hL; have := hParam_ge hL; omega)
     (singleWord a) (singleWord_len_le a _)
 
-/-- For `j < 2 * h`, `max 1 (j / h) = 1`, so any word vertex at rank `j < 2 * h` has length 1. -/
 theorem word_len_one_of_lt_2h {L : Nat} {j : Nat} (hL : 4 ≤ L) (hj : j < 2 * hParam L)
     (w : Word L) (hlen : w.letters.length ≤ max 1 (j / hParam L)) :
     w.letters.length = 1 := by
@@ -2738,7 +2213,6 @@ theorem word_len_one_of_lt_2h {L : Nat} {j : Nat} (hL : 4 ≤ L) (hj : j < 2 * h
     | cons _ _ => simp
   omega
 
-/-- Exact neighborhood of `[8, a]`: ONLY `[7, a]` and `[9, a]`! -/
 theorem rank8_adj_iff {L : Nat} (hL : 4 ≤ L) (a : Letter L) (v : JVert L) :
     JAdj L (word8 hL a) v ↔ v = word7 hL a ∨ v = word9 hL a := by
   have hh := hParam_ge hL
@@ -2800,7 +2274,6 @@ theorem rank8_adj_iff {L : Nat} (hL : 4 ≤ L) (a : Letter L) (v : JVert L) :
         (by omega) (singleWord a)
         (singleWord_len_le a _) (singleWord_len_le a _)
 
-/-- Walk along the spine between any two spine ranks `j₁ ≤ j₂`. -/
 theorem spine_walk_le {L : Nat} (hL : 4 ≤ L) {j₁ j₂ : Nat} (hle : j₁ ≤ j₂) (hj₂ : j₂ ≤ DParam L) :
     Walk (JGraph L hL) (JVert.spine j₁ (Nat.le_trans hle hj₂)) (JVert.spine j₂ hj₂) := by
   obtain ⟨k, rfl⟩ := Nat.exists_eq_add_of_le hle
@@ -2812,7 +2285,6 @@ theorem spine_walk_le {L : Nat} (hL : 4 ≤ L) {j₁ j₂ : Nat} (hle : j₁ ≤
       Walk.step (Or.inl (JUp.spine_step (j₁ + r) hj₂)) (Walk.refl _)
     exact (ih (by omega) (by omega)).trans hstep
 
-/-- Every vertex of `J(L)` has a walk from `p_0`, hence `J(L)` is connected! -/
 theorem JGraph_connected {L : Nat} (hL : 4 ≤ L) : Connected (JGraph L hL) := by
   have hfrom0 : ∀ v : JVert L, Walk (JGraph L hL) (p0 L) v := by
     intro v
@@ -2848,7 +2320,6 @@ theorem JGraph_connected {L : Nat} (hL : 4 ≤ L) : Connected (JGraph L hL) := b
   intro u v
   exact (hfrom0 u).symm.trans (hfrom0 v)
 
-/-- Strictly increasing path in `J(L)` (0 or more `JUp` steps). -/
 inductive JUpPath (L : Nat) : JVert L → JVert L → Prop where
   | refl (v : JVert L) : JUpPath L v v
   | step {u v w : JVert L} : JUp L u v → JUpPath L v w → JUpPath L u w
@@ -2867,9 +2338,6 @@ theorem JUpPath.rank_le {L : Nat} (hL : 4 ≤ L) {u v : JVert L} (h : JUpPath L 
     have hr := JUp.rank_succ (hL := hL) hs
     omega
 
-/-- Letter persistence along increasing paths staying strictly below rank `D`:
-    starting at any word vertex `[j₀, w₀]`, any vertex `v` reachable by `JUpPath`
-    with `v.rank < D` is a word vertex `[j, w]` carrying every letter of `w₀`! -/
 theorem letter_persistence {L : Nat} (hL : 4 ≤ L) {u v : JVert L} (hp : JUpPath L u v) :
     ∀ {j₀ hj7₀ hjD₀ w₀ hlen₀}, u = JVert.word j₀ hj7₀ hjD₀ w₀ hlen₀ →
     v.rank < DParam L →
@@ -2894,7 +2362,6 @@ theorem letter_persistence {L : Nat} (hL : 4 ≤ L) {u v : JVert L} (hp : JUpPat
       rcases ih rfl hzlt with ⟨jf, hj7f, hjDf, wf, hlenf, hz_eq, hsub⟩
       exact ⟨jf, hj7f, hjDf, wf, hlenf, hz_eq, fun a ha => hsub a (hins.mem_subset a ha)⟩
 
-/-- Repeating a word upward along `JUpPath` from rank `j₁` to `j₂` (`j₁ ≤ j₂ ≤ D - 1`). -/
 theorem word_repeat_path {L : Nat} {j₁ j₂ : Nat}
     (hj7 : 7 ≤ j₁) (hle : j₁ ≤ j₂) (hjD : j₂ ≤ DParam L - 1)
     (w : Word L) (hlen₁ : w.letters.length ≤ max 1 (j₁ / hParam L)) :
@@ -2911,8 +2378,6 @@ theorem word_repeat_path {L : Nat} {j₁ j₂ : Nat}
     exact ⟨hlen_next, hp.trans (JUpPath.step
       (JUp.word_repeat (j₁ + r) (by omega) hjD w hlen_r hlen_next) (JUpPath.refl _))⟩
 
-/-- Inserting the remaining letters of a valid word `w` one per step starting from `[m*h, [a]]`
-    (for any `a ∈ w.letters`) yields a `JUpPath` to `[m*h + |w| - 1, w]`! -/
 theorem word_insert_from_single {L : Nat} (hL : 4 ≤ L) (w : Word L) {a : Letter L}
     (ha : a ∈ w.letters) :
     let j0 := mParam L * hParam L
@@ -2937,16 +2402,14 @@ theorem word_insert_from_single {L : Nat} (hL : 4 ≤ L) (w : Word L) {a : Lette
       have hsq : mParam L ≤ mParam L * mParam L := Nat.le_mul_self (mParam L)
       unfold hParam; rw [Nat.pow_two]; omega
     omega
-  -- Prove by induction on `n = pre.length + post.length` for `pre ++ a :: post = w.letters`:
-  -- we build a `JUpPath` from `[m*h, [a]]` to `[m*h + cur.length - 1, cur]` for any sublist `cur` of `w` containing `a`.
-  -- Specifically, insert `pre` in reverse at the front, then `post` at the back!
+
   rcases List.append_of_mem ha with ⟨pre, post, hw_eq⟩
-  -- Helper: any sublist of `w.letters` that is nonempty and `Nodup` has `wordDurNum ≤ BParam L`.
+
   have sub_dur : ∀ (xs : List (Letter L)), xs.Nodup → (∀ x ∈ xs, x ∈ w.letters) →
       wordDurNum xs ≤ BParam L := by
     intro xs hxn hsub
     have hle : wordDurNum xs ≤ wordDurNum w.letters := by
-      -- sum over xs ≤ sum over w.letters since both Nodup and xs ⊆ w.letters
+
       have aux : ∀ (us vs : List (Letter L)), us.Nodup → vs.Nodup → (∀ u ∈ us, u ∈ vs) →
           BipartiteBalance.total us durNum ≤ BipartiteBalance.total vs durNum := by
         intro us vs hus hvs hsub'
@@ -2977,7 +2440,7 @@ theorem word_insert_from_single {L : Nat} (hL : 4 ≤ L) (w : Word L) {a : Lette
           omega
       exact aux xs w.letters hxn w.nodup hsub
     exact Nat.le_trans hle w.dur_le
-  -- Helper: any nonempty sublist `cur` of `w.letters` has valid `hlen` at rank `m*h + k`.
+
   have div_ge_m : ∀ k, mParam L ≤ (mParam L * hParam L + k) / hParam L := by
     intro k
     have hhpos : 0 < hParam L := by omega
@@ -2986,8 +2449,7 @@ theorem word_insert_from_single {L : Nat} (hL : 4 ≤ L) (w : Word L) {a : Lette
     have h3 : (mParam L * hParam L) / hParam L ≤ (mParam L * hParam L + k) / hParam L :=
       Nat.div_le_div_right h1
     omega
-  -- Helper: any nonempty duplicate-free list `xs` contained in `w.letters` forms a valid `Word L`
-  -- of length `≤ mParam L`, hence valid at any rank `j ≥ mParam L * hParam L`.
+
   have mkSubWord : ∀ (xs : List (Letter L)), xs ≠ [] → xs.Nodup → (∀ x ∈ xs, x ∈ w.letters) →
       ∃ w' : Word L, w'.letters = xs := by
     intro xs hne hnd hsub
@@ -3004,7 +2466,7 @@ theorem word_insert_from_single {L : Nat} (hL : 4 ≤ L) (w : Word L) {a : Lette
     have hpow := two_pow_pred_double (show 1 ≤ L by omega)
     have hp := two_pow_pos (L - 1)
     omega
-  -- Lemma A: Prepend elements of `p` onto `cur` (starting at `[m*h, cur]`)
+
   have hprepend : ∀ (p cur : List (Letter L)) (w_cur : Word L),
       w_cur.letters = cur →
       (p ++ cur).Nodup →
@@ -3057,7 +2519,7 @@ theorem word_insert_from_single {L : Nat} (hL : 4 ≤ L) (w : Word L) {a : Lette
         rw [← heqV]
         exact hstep0
       exact ⟨w_res, hlen_res, hres_eq, hpath_mid.trans (JUpPath.step hstep (JUpPath.refl _))⟩
-  -- Lemma B: Append elements of `q` onto `cur` (starting at rank `j ≥ m*h`)
+
   have happend : ∀ (q cur : List (Letter L)) (w_cur : Word L),
       w_cur.letters = cur →
       (cur ++ q).Nodup →
@@ -3109,7 +2571,7 @@ theorem word_insert_from_single {L : Nat} (hL : 4 ≤ L) (w : Word L) {a : Lette
         (hj7₂ := by omega) (hjD₂ := hjD) (hlen₂ := by rw [← hidx]; exact hlen_res) hidx rfl
       rw [← heqV]
       exact JUpPath.step hstep hpath_rest
-  -- Combine Lemma A (prepend `pre` to `[a]`) and Lemma B (append `post` to `pre ++ [a]`)!
+
   have hpre_nd : (pre ++ [a]).Nodup := by
     have h : (pre ++ [a]) ++ post = w.letters := by simp [hw_eq, List.append_assoc]
     have hnd := w.nodup; rw [← h, List.nodup_append] at hnd; exact hnd.1
@@ -3143,30 +2605,7 @@ theorem word_insert_from_single {L : Nat} (hL : 4 ≤ L) (w : Word L) {a : Lette
 
 end BipartiteSquare
 
-
--- ProductLoss
-/-
-Copyright 2026 Sulaiman Appozai (original Core Lean 4.34.1 formalization, Apache-2.0);
-Lean 4.36.0 module port & Mathlib/FormalConjectures bridge by Tyler Wildberger (2026).
-
-Licensed under the Apache License, Version 2.0 (the "License");
-you may not use this file except in compliance with the License.
-You may obtain a copy of the License at
-
-    http://www.apache.org/licenses/LICENSE-2.0
--/
-
-
 namespace BipartiteSquare
-
-/-!
-# Product Unreachability on `J(L) □ J(L)` (`ProductLoss.lean`)
-Core Lean 4.34.1 formalization.
-
-Directly instantiates `BipartiteBalance.crossing_count`, `BipartiteBalance.arc_rate`,
-`BipartiteBalance.balance_certificate`, and `BipartiteBalance.square_contradiction` from an arbitrary
-hypothetical winning play on `Cart (JGraph L hL) (JGraph L hL)` for EVERY `L ≥ 2^21`.
--/
 
 noncomputable section
 
@@ -3185,9 +2624,6 @@ theorem prodRank_valid {L : Nat} (hL : 4 ≤ L) :
     · left; unfold prodRank; rw [h2, hu]; omega
     · right; unfold prodRank; rw [h2, hd]; omega
 
-/-! ## 1. Complementary Centers, Board `X0`, Mass, and Initial Weight Bound -/
-
-/-- A vertex `p = (u, v)` is a complementary center iff `u = [8, a]`, `v = [8, b]`, `Comp L a b`. -/
 def isCenter {L : Nat} (hL : 4 ≤ L) (p : PVert L) : Prop :=
   ∃ a b : Letter L, Comp L a b ∧ p = (word8 hL a, word8 hL b)
 
@@ -3213,8 +2649,6 @@ theorem centerVert_rank {L : Nat} (hL : 4 ≤ L) (a b : Letter L) :
 def P0Param (L : Nat) : Nat :=
   2 ^ (2 * DParam L) - 24 * UParam * BParam L - 1
 
-/-- Key numerical inequalities for `L ≥ 2^21`:
-    `24 * U * B ≤ 3 * L * B * U < 2^(2D - 3)` and `2 < P0`. -/
 theorem L_ge_2pow21_bounds {L : Nat} (hL21 : 2 ^ 21 ≤ L) :
     4 ≤ L ∧
     24 * UParam < 3 * L ∧
@@ -3238,9 +2672,7 @@ theorem L_ge_2pow21_bounds {L : Nat} (hL21 : 2 ^ 21 ≤ L) :
         _ = (3 * L * BParam L) * UParam := (Nat.mul_assoc _ _ _).symm
         _ = 3 * (L * BParam L) * UParam := by rw [Nat.mul_assoc 3 L (BParam L)]
     omega
-  -- Show `3 * (L * B) * U < 2^(2D - 3)`:
-  -- Note `L < 2^L`, `B = 2^(L-1) < 2^L`, `3 * U = 196608 < 2^18`,
-  -- so `3 * L * B * U < 2^(18 + 2L)`. Meanwhile `2D - 3 ≥ 2 * (8 * 256) - 3` and `2L < 2^L - 1 = m < h < 2D - 3`.
+
   have hLB : L * BParam L < 2 ^ (2 * L) := by
     have hLlt : L < 2 ^ L := lt_two_pow L
     have hBle : BParam L ≤ 2 ^ L := Nat.pow_le_pow_right (by omega) (by omega)
@@ -3277,8 +2709,6 @@ theorem L_ge_2pow21_bounds {L : Nat} (hL21 : 2 ^ 21 ≤ L) :
   have hpos3 : 1 ≤ 2 ^ (2 * DParam L - 3) := two_pow_pos _
   exact ⟨hL4, h24U, h24_le, h3MU_lt, by omega⟩
 
-/-- The explicit losing board `X0` on `J(L) □ J(L)`:
-    `P0` pebbles at `(p0, p0)`, `3` pebbles at every complementary center `([8, a], [8, b])`, `0` elsewhere. -/
 def X0 {L : Nat} (hL : 4 ≤ L) : Board (PVert L) := fun p =>
   if p = (p0 L, p0 L) then P0Param L
   else if @decide (isCenter hL p) (Classical.propDecidable _) then 3
@@ -3286,12 +2716,6 @@ def X0 {L : Nat} (hL : 4 ≤ L) : Board (PVert L) := fun p =>
 
 theorem p0_not_center {L : Nat} (hL : 4 ≤ L) : ¬ isCenter hL (p0 L, p0 L) := by
   rintro ⟨a, b, _, heq⟩
-  have h1 := (Prod.mk.inj heq).1
-  cases h1
-
-theorem centerVert_ne_origin {L : Nat} (hL : 4 ≤ L) (a b : Letter L) :
-    centerVert hL a b ≠ (p0 L, p0 L) := by
-  intro heq
   have h1 := (Prod.mk.inj heq).1
   cases h1
 
@@ -3309,22 +2733,6 @@ theorem X0_zero_of_other {L : Nat} (hL : 4 ≤ L) {p : PVert L}
     (h1 : p ≠ (p0 L, p0 L)) (h2 : ¬ isCenter hL p) : X0 hL p = 0 := by
   simp [X0, h1, h2]
 
-/-- Support property: every occupied vertex of `X0` holds `3` or `P0 > 2` pebbles (no 1 or 2). -/
-theorem X0_support_no_one_two {L : Nat} (hL21 : 2 ^ 21 ≤ L) (p : PVert L) :
-    let hL := (L_ge_2pow21_bounds hL21).1
-    X0 hL p = 0 ∨ X0 hL p = 3 ∨ 3 ≤ X0 hL p := by
-  have hb := L_ge_2pow21_bounds hL21
-  have hP0 : 3 ≤ P0Param L := by unfold P0Param; omega
-  dsimp only
-  unfold X0
-  split
-  · right; right; exact hP0
-  · split
-    · right; left; rfl
-    · left; rfl
-
-/-- Helper: summing a function supported only on complementary centers over `(Cart J J).verts`
-    equals the double sum over `(allLetters L) × (allLetters L)`! -/
 theorem total_over_centers {L : Nat} (hL : 4 ≤ L) (f : PVert L → Nat)
     (hzero : ∀ p, ¬ isCenter hL p → f p = 0) :
     BipartiteBalance.total (Cart (JGraph L hL) (JGraph L hL)).verts f =
@@ -3358,7 +2766,7 @@ theorem total_over_centers {L : Nat} (hL : 4 ≤ L) (f : PVert L → Nat)
     nodup_map_inj (fun p₁ p₂ hp => by
       have ⟨h1, h2⟩ := centerVert_inj hp
       exact Prod.ext h1 h2) (nodup_filter_list _ hpairs_nodup)
-  -- Every center is in `centerList`, and every element of `centerList` is a center
+
   have hmem_cl : ∀ p, p ∈ centerList ↔ isCenter hL p := by
     intro p
     constructor
@@ -3374,8 +2782,7 @@ theorem total_over_centers {L : Nat} (hL : 4 ≤ L) (f : PVert L → Nat)
       refine ⟨?_, decide_eq_true hcomp⟩
       rw [List.mem_flatMap]
       exact ⟨a, mem_allLetters a, List.mem_map.mpr ⟨b, mem_allLetters b, rfl⟩⟩
-  -- General permutation/subset sum equality: if `l₁, l₂` are Nodup, `l₂ ⊆ l₁`, and `f` vanishes off `l₂`,
-  -- then `total l₁ f = total l₂ f`.
+
   have hsub_sum : ∀ (l₁ l₂ : List (PVert L)), l₁.Nodup → l₂.Nodup →
       (∀ x ∈ l₂, x ∈ l₁) → (∀ x ∈ l₁, x ∉ l₂ → f x = 0) →
       BipartiteBalance.total l₁ f = BipartiteBalance.total l₂ f := by
@@ -3396,7 +2803,7 @@ theorem total_over_centers {L : Nat} (hL : 4 ≤ L) (f : PVert L → Nat)
         · subst hxc; simp
         · simp [hxc]
       rw [hsplit, total_ite_eq h₁ (hsub c (List.Mem.head cs)) (f c), total_cons]
-      -- Now match the rest on `l₁.filter (· ≠ c)`
+
       let l₁' := l₁.filter (fun x => decide (x ≠ c))
       have hfilt : BipartiteBalance.total l₁ (fun x => if x = c then 0 else f x) = BipartiteBalance.total l₁' f := by
         clear ih hsub hz h₁ hsplit
@@ -3430,7 +2837,7 @@ theorem total_over_centers {L : Nat} (hL : 4 ≤ L) (f : PVert L → Nat)
       (fun x _ hx => hzero x (fun hc => hx ((hmem_cl x).mpr hc)))
   rw [hG_eq]
   simp only [centerList, total_map, compPairs]
-  -- Convert filtered sum over `pairs` to conditional sum over `pairs`
+
   have hfilt_pairs : ∀ (ls : List (Letter L × Letter L)),
       BipartiteBalance.total (ls.filter (fun ab => decide (Comp L ab.1 ab.2))) (fun ab => f (centerVert hL ab.1 ab.2)) =
       BipartiteBalance.total ls (fun ab => if Comp L ab.1 ab.2 then f (centerVert hL ab.1 ab.2) else 0) := by
@@ -3447,7 +2854,6 @@ theorem total_over_centers {L : Nat} (hL : 4 ≤ L) (f : PVert L → Nat)
   rw [hfilt_pairs pairs]
   simp only [pairs, total_flatMap, total_map]
 
-/-- Exact mass of `X0`: `P0 + 3 * L * B = F^2 + (3 * L - 24 * U) * B - 1`. -/
 theorem X0_mass {L : Nat} (hL21 : 2 ^ 21 ≤ L) :
     let hL := (L_ge_2pow21_bounds hL21).1
     mass (Cart (JGraph L hL) (JGraph L hL)) (X0 hL) =
@@ -3509,7 +2915,6 @@ theorem X0_mass {L : Nat} (hL21 : 2 ^ 21 ≤ L) :
   rw [hFsq, hmul]
   omega
 
-/-- Initial rank weight of `X0` satisfies `Φ(X0) < 2^(2D) + 2^(2D - 3)`. -/
 theorem X0_rankWeight_lt {L : Nat} (hL21 : 2 ^ 21 ≤ L) :
     let hL := (L_ge_2pow21_bounds hL21).1
     rankWeight (Cart (JGraph L hL) (JGraph L hL)) prodRank (X0 hL) <
@@ -3575,14 +2980,9 @@ theorem X0_rankWeight_lt {L : Nat} (hL21 : 2 ^ 21 ≤ L) :
   have h3 := hb.2.2.2.2
   omega
 
-/-! ## 2. Closed Neighborhoods `N[c]`, Disjointness, Crossing Retention, and Separation -/
-
-/-- Closed neighborhood membership in `J(L) □ J(L)`: `p ∈ N[c]` iff `p = c` or `Cart.adj c p`. -/
 def inClosedNbhd {L : Nat} (hL : 4 ≤ L) (c p : PVert L) : Prop :=
   p = c ∨ (Cart (JGraph L hL) (JGraph L hL)).adj c p
 
-/-- Exact letter tag of any vertex in `N[centerVert hL a b]`:
-    both coordinates are single-letter word vertices at ranks `7, 8, 9` carrying `a` and `b`! -/
 theorem inClosedNbhd_center_coords {L : Nat} (hL : 4 ≤ L) {a b : Letter L} {p : PVert L}
     (hp : inClosedNbhd hL (centerVert hL a b) p) :
     (p.1 = word7 hL a ∨ p.1 = word8 hL a ∨ p.1 = word9 hL a) ∧
@@ -3607,7 +3007,6 @@ theorem single789_letter_inj {L : Nat} (hL : 4 ≤ L) {a₁ a₂ : Letter L} {v 
   rcases h1 with rfl | rfl | rfl <;> rcases h2 with heq | heq | heq <;>
     (simp only [word7, word8, word9] at heq; cases heq; try rfl)
 
-/-- Closed-neighborhood disjointness: distinct centers have disjoint `N[c]`. -/
 theorem closedNbhd_disjoint {L : Nat} (hL : 4 ≤ L) {a₁ b₁ a₂ b₂ : Letter L} {p : PVert L}
     (h1 : inClosedNbhd hL (centerVert hL a₁ b₁) p)
     (h2 : inClosedNbhd hL (centerVert hL a₂ b₂) p) :
@@ -3616,7 +3015,6 @@ theorem closedNbhd_disjoint {L : Nat} (hL : 4 ≤ L) {a₁ b₁ a₂ b₂ : Lett
   have ⟨c21, c22⟩ := inClosedNbhd_center_coords hL h2
   exact ⟨single789_letter_inj hL c11 c21, single789_letter_inj hL c12 c22⟩
 
-/-- No two centers are adjacent (both have rank 16, bipartite!). -/
 theorem center_not_adj_center {L : Nat} (hL : 4 ≤ L) {a₁ b₁ a₂ b₂ : Letter L} :
     ¬ (Cart (JGraph L hL) (JGraph L hL)).adj (centerVert hL a₁ b₁) (centerVert hL a₂ b₂) := by
   intro hadj
@@ -3624,7 +3022,6 @@ theorem center_not_adj_center {L : Nat} (hL : 4 ≤ L) {a₁ b₁ a₂ b₂ : Le
   · simp only [centerVert_rank] at hu; omega
   · simp only [centerVert_rank] at hd; omega
 
-/-- Any vertex `p ∈ N[c]` has `prodRank p ∈ {15, 16, 17}`, so is neither `(p0, p0)` nor `(pD, pD)`. -/
 theorem inClosedNbhd_rank_bounds {L : Nat} (hL : 4 ≤ L) {a b : Letter L} {p : PVert L}
     (hp : inClosedNbhd hL (centerVert hL a b) p) :
     15 ≤ prodRank p ∧ prodRank p ≤ 17 := by
@@ -3634,7 +3031,6 @@ theorem inClosedNbhd_rank_bounds {L : Nat} (hL : 4 ≤ L) {a b : Letter L} {p : 
     · simp only [centerVert_rank] at hu; omega
     · simp only [centerVert_rank] at hd; omega
 
-/-- Strictly increasing path in `Cart (JGraph L hL) (JGraph L hL)`. -/
 inductive ProdUpPath {L : Nat} (hL : 4 ≤ L) : PVert L → PVert L → Prop where
   | refl (p : PVert L) : ProdUpPath hL p p
   | step {p q r : PVert L} :
@@ -3658,8 +3054,6 @@ theorem ProdUpPath.proj {L : Nat} (hL : 4 ≤ L) {p q : PVert L} (h : ProdUpPath
       · have hr := JUp.rank_succ (hL := hL) hdn
         unfold prodRank at hinc; rw [h2] at hinc; omega
 
-/-- Crossing retention predicate for a single crossing source `s = (u₁, u₂)` with `prodRank s = 2D - 4`:
-    pick coordinate 1 if `u₁.rank ≤ D - 2`, else coordinate 2 (which then has `u₂.rank ≤ D - 2`). -/
 def matchesCrossing {L : Nat} (s : PVert L) (a b : Letter L) : Prop :=
   if s.1.rank ≤ DParam L - 2 then
     match s.1 with
@@ -3670,7 +3064,6 @@ def matchesCrossing {L : Nat} (s : PVert L) (a b : Letter L) : Prop :=
     | .spine _ _ => False
     | .word _ _ _ w _ => b ∈ w.letters
 
-/-- Each crossing source matches at most `B` complementary pairs `(a, b)`. -/
 theorem matchesCrossing_count_le {L : Nat} (s : PVert L) :
     BipartiteBalance.total (allLetters L) (fun a =>
       BipartiteBalance.total (allLetters L) (fun b =>
@@ -3722,7 +3115,6 @@ theorem matchesCrossing_count_le {L : Nat} (s : PVert L) :
         by_cases hc : Comp L a b <;> by_cases hb : b ∈ w.letters <;> simp [hc, hb, hiff]
       rw [heq]; exact word_comp_second_le w
 
-/-- Union bound: any list `cs` of crossing sources retains at most `cs.length * B` centers. -/
 theorem retained_count_le {L : Nat} (cs : List (PVert L)) :
     BipartiteBalance.total (allLetters L) (fun a =>
       BipartiteBalance.total (allLetters L) (fun b =>
@@ -3761,8 +3153,6 @@ theorem retained_count_le {L : Nat} (cs : List (PVert L)) :
     rw [List.length_cons, Nat.add_mul, Nat.one_mul]
     omega
 
-/-- Separation: if `p ∈ N[centerVert a b]` and there is an increasing path `ProdUpPath p s`
-    to a crossing source `s` of rank `2D - 4`, then `matchesCrossing s a b` holds! -/
 theorem separation_of_prodUpPath {L : Nat} (hL : 4 ≤ L) {a b : Letter L} {p s : PVert L}
     (hp : inClosedNbhd hL (centerVert hL a b) p)
     (hs : prodRank s = 2 * DParam L - 4)
@@ -3807,9 +3197,6 @@ theorem separation_of_prodUpPath {L : Nat} (hL : 4 ≤ L) {a b : Letter L} {p s 
     rcases hpersist with ⟨j, hj7, hjD, w, hlen, hs2, hbmem⟩
     rw [hs2]; exact hbmem
 
-/-! ## 3. Nonempty Positive Remaining Increasing Paths & Main Product Unreachability Theorem -/
-
-/-- Nonempty strictly rank-increasing path of positive non-dormant arcs. -/
 inductive IncPosPath {V : Type} (G : Graph V) (rank : V → Nat)
     (y : V → V → Nat) (k : V → BipartiteBalance.Kind) : V → V → Prop where
   | single {u v : V} : k u ≠ .dormant → 0 < y u v → rank v = rank u + 1 →
@@ -3841,8 +3228,6 @@ theorem IncPosPath.toProdUpPath {L : Nat} (hL : 4 ≤ L) {y : PVert L → PVert 
   | single _ hy hr => exact ProdUpPath.step (hsupp _ _ hy) hr (ProdUpPath.refl _)
   | step _ hy hr _ ih => exact ProdUpPath.step (hsupp _ _ hy) hr ih
 
-/-- Any `IncPosPath` crossing from `rank u ≤ r` to `r + 1 ≤ rank w` uses a crossing arc `s -> s'`
-    with `rank s = r`, `rank s' = r + 1`, `0 < y s s'`, and `ProdUpPath u s`. -/
 theorem IncPosPath.crossing_cut {L : Nat} (hL : 4 ≤ L) {y : PVert L → PVert L → Nat}
     (hsupp : ∀ u v, 0 < y u v → (Cart (JGraph L hL) (JGraph L hL)).adj u v)
     {k : PVert L → BipartiteBalance.Kind} {u w : PVert L} {r : Nat}
@@ -3862,8 +3247,6 @@ theorem IncPosPath.crossing_cut {L : Nat} (hL : 4 ≤ L) {y : PVert L → PVert 
       have hb : prodRank b = r + 1 := by omega
       exact ⟨a, b, ha, hb, hy, ProdUpPath.refl a⟩
 
-/-- Main Product Unreachability Theorem:
-    For EVERY `L ≥ 2^21`, the explicit board `X0` on `J(L) □ J(L)` fails to solve `(pD, pD)`. -/
 theorem X0_not_solves {L : Nat} (hL21 : 2 ^ 21 ≤ L) :
     let hL := (L_ge_2pow21_bounds hL21).1
     ¬ Solves (Cart (JGraph L hL) (JGraph L hL)) (X0 hL) (pD L, pD L) := by
@@ -3877,9 +3260,9 @@ theorem X0_not_solves {L : Nat} (hL21 : 2 ^ 21 ≤ L) :
   let g : PVert L → Nat := fun i => if i = t then 1 else 0
   dsimp only
   rintro ⟨X_end, hreach, ht⟩
-  -- 1. Extract exact edge-supported arc counts `y` and `hbalance`
+
   rcases hbalance_of_reach hreach ht with ⟨y, hsupp, hcons, hbal⟩
-  -- 2. Weight bounds & crossing count ≤ 8 via `BipartiteBalance.crossing_count`
+
   have hPhiX : rankWeight G prodRank (X0 hL) < 2 ^ d + 2 ^ (d - 3) := X0_rankWeight_lt hL21
   have ht_rank : prodRank t = d := by
     change DParam L + DParam L = 2 * DParam L; omega
@@ -3899,14 +3282,14 @@ theorem X0_not_solves {L : Nat} (hL21 : 2 ^ 21 ≤ L) :
   let cs := crossingSources G prodRank d y
   have hcs_len : cs.length ≤ 8 :=
     Nat.le_trans (crossingSources_length_le_crossTotal G prodRank d y) hcross8
-  -- 3. Retained vs unretained complementary centers
+
   let isRetained : Letter L → Letter L → Prop := fun a b => ∃ s ∈ cs, matchesCrossing s a b
   let isUnretCenter : PVert L → Prop := fun c =>
     ∃ a b, Comp L a b ∧ ¬ isRetained a b ∧ c = centerVert hL a b
   let isDormant : PVert L → Prop := fun c => isUnretCenter c ∧ BipartiteBalance.arrivals G.verts y c = 0
   let isActive : PVert L → Prop := fun c => isUnretCenter c ∧ 1 ≤ BipartiteBalance.arrivals G.verts y c
   let isReceiver : PVert L → Prop := fun v => ∃ c, isDormant c ∧ 0 < y c v
-  -- Dormant center has out-degree ≤ 1 (by integrality `2 * out ≤ 3`), hence at most one outgoing arc of value 1!
+
   have hdorm_out_le : ∀ c, isDormant c → BipartiteBalance.total G.verts (y c) ≤ 1 := by
     intro c ⟨⟨a, b, hcomp, _, hc_eq⟩, harr0⟩
     subst hc_eq
@@ -3926,7 +3309,7 @@ theorem X0_not_solves {L : Nat} (hL21 : 2 ^ 21 ≤ L) :
     have hle := single_le_total (G.complete v) (y c)
     have hout := hdorm_out_le c hd
     omega
-  -- Unique dormant source for any receiver (by `N[c]`-disjointness!)
+
   have hdorm_unique : ∀ c₁ c₂ v, isDormant c₁ → isDormant c₂ → 0 < y c₁ v → 0 < y c₂ v → c₁ = c₂ := by
     intro c₁ c₂ v ⟨⟨a₁, b₁, _, _, hc1⟩, _⟩ ⟨⟨a₂, b₂, _, _, hc2⟩, _⟩ hy1 hy2
     subst hc1; subst hc2
@@ -3934,7 +3317,7 @@ theorem X0_not_solves {L : Nat} (hL21 : 2 ^ 21 ≤ L) :
     have hnb2 : inClosedNbhd hL (centerVert hL a₂ b₂) v := Or.inr (hsupp _ _ hy2)
     have ⟨ha, hb⟩ := closedNbhd_disjoint hL hnb1 hnb2
     subst ha; subst hb; rfl
-  -- Receiver is never a center, never `(p0, p0)`, and never `t`!
+
   have hrec_props : ∀ v, isReceiver v → ¬ isCenter hL v ∧ v ≠ (p0 L, p0 L) ∧ v ≠ t := by
     intro v ⟨c, ⟨⟨a, b, _, _, hc_eq⟩, _⟩, hy⟩
     subst hc_eq
@@ -3946,7 +3329,7 @@ theorem X0_not_solves {L : Nat} (hL21 : 2 ^ 21 ≤ L) :
       exact center_not_adj_center hL hadj
     · intro ho; subst ho; simp [prodRank, p0, JVert.rank] at hr
     · intro hteq; subst hteq; rw [ht_rank] at hr; omega
-  -- 4. Define `Kind` assignment `k : PVert L → BipartiteBalance.Kind`
+
   let k : PVert L → BipartiteBalance.Kind := fun v =>
     if @decide (isActive v) (Classical.propDecidable _) then .active
     else if @decide (isDormant v) (Classical.propDecidable _) then .dormant
@@ -3978,8 +3361,7 @@ theorem X0_not_solves {L : Nat} (hL21 : 2 ^ 21 ≤ L) :
           (hrec_props v hr).1 (by rcases hd.1 with ⟨a, b, hc, _, rfl⟩; exact ⟨a, b, hc, rfl⟩)
         simp [ha, hd, hnr]
       · by_cases hr : isReceiver v <;> simp [ha, hd, hr]
-  -- Every site in `E = {v : k v = .active ∨ k v = .receiver}` belongs to `N[c]` of a UNIQUE unretained center `c`,
-  -- and at most ONE site per `N[c]` belongs to `E`!
+
   have hE_in_unret : ∀ v, (k v ≠ .plain ∧ k v ≠ .dormant) →
       ∃ a b, Comp L a b ∧ ¬ isRetained a b ∧ inClosedNbhd hL (centerVert hL a b) v := by
     intro v ⟨hnp, hnd⟩
@@ -4044,7 +3426,7 @@ theorem X0_not_solves {L : Nat} (hL21 : 2 ^ 21 ≤ L) :
         subst hc2
         have ⟨ea2, eb2⟩ := closedNbhd_disjoint hL (Or.inr (hsupp _ _ hy2)) hnv
         rcases ea2 with rfl; rcases eb2 with rfl
-        -- Both `u` and `v` have positive arcs from the SAME dormant center `centerVert a₂ b₂`!
+
         apply Classical.byContradiction
         intro huv
         have hsum : y (centerVert hL a₂ b₂) u + y (centerVert hL a₂ b₂) v ≤
@@ -4063,8 +3445,7 @@ theorem X0_not_solves {L : Nat} (hL21 : 2 ^ 21 ≤ L) :
           exact h1
         have hout := hdorm_out_le _ hd1
         omega
-  -- 5. Exact relation between `arrivals` and `usable`:
-  --    `arrivals i = usable i + (if isReceiver i then 1 else 0)`!
+
   have harr_usable : ∀ i,
       BipartiteBalance.arrivals G.verts y i =
       BipartiteBalance.usable G.verts y k i + (if @decide (isReceiver i) (Classical.propDecidable _) then 1 else 0) := by
@@ -4105,7 +3486,7 @@ theorem X0_not_solves {L : Nat} (hL21 : 2 ^ 21 ≤ L) :
           exact hri ⟨j, hdj, by omega⟩
         simp [hkj, hy0]
       · simp [hkj]
-  -- 6. Prove `hclass : ∀ i, BipartiteBalance.Local (k i) (X0 i) (g i) (arrivals y i) (usable y k i)`!
+
   have hclass : ∀ i, BipartiteBalance.Local (k i) (X0 hL i) (g i)
       (BipartiteBalance.arrivals G.verts y i) (BipartiteBalance.usable G.verts y k i) := by
     intro i
@@ -4143,10 +3524,10 @@ theorem X0_not_solves {L : Nat} (hL21 : 2 ^ 21 ≤ L) :
       simp only [hri, decide_true, ite_true] at hau
       have ⟨hnc, hno, hnt⟩ := hrec_props i hri
       exact ⟨X0_zero_of_other hL hno hnc, by simp [g, hnt], hau⟩
-  -- 7. Discounted set `S`: reachable from `E` by nonempty positive non-dormant increasing path
+
   let S : PVert L → Prop := fun v =>
     ∃ u, k u ≠ .plain ∧ k u ≠ .dormant ∧ IncPosPath G prodRank y k u v
-  -- `S ∩ E = ∅`: no increasing path between two sites in `E`!
+
   have hS_disj_E : ∀ v, k v ≠ .plain → k v ≠ .dormant → ¬ S v := by
     intro v hvp hvd ⟨u, hup, hud, hpath⟩
     rcases hE_in_unret u ⟨hup, hud⟩ with ⟨a₁, b₁, _, _, hnu⟩
@@ -4155,7 +3536,7 @@ theorem X0_not_solves {L : Nat} (hL21 : 2 ^ 21 ≤ L) :
     have ⟨hp1, hp2⟩ := (hpath.toProdUpPath hL hsupp).proj hL
     have ⟨cu1, cu2⟩ := inClosedNbhd_center_coords hL hnu
     have ⟨cv1, cv2⟩ := inClosedNbhd_center_coords hL hnv
-    -- By letter persistence in both coordinates (since ranks of v are ≤ 9 < D), a₁ = a₂ and b₁ = b₂!
+
     have hpers : ∀ {x y : JVert L} {l₁ l₂ : Letter L},
         JUpPath L x y →
         (x = word7 hL l₁ ∨ x = word8 hL l₁ ∨ x = word9 hL l₁) →
@@ -4176,7 +3557,7 @@ theorem X0_not_solves {L : Nat} (hL21 : 2 ^ 21 ≤ L) :
     have huv := hE_unique_in_nbhd ⟨hup, hud⟩ ⟨hvp, hvd⟩ hnu hnv
     subst huv
     exact Nat.lt_irrefl _ hlt
-  -- `t ∉ S` (by crossing cut + separation!)
+
   have ht_not_S : ¬ S t := by
     rintro ⟨u, hup, hud, hpath⟩
     rcases hE_in_unret u ⟨hup, hud⟩ with ⟨a, b, _, hnret, hnu⟩
@@ -4188,10 +3569,10 @@ theorem X0_not_solves {L : Nat} (hL21 : 2 ^ 21 ≤ L) :
       mem_crossingSources_of_arc G prodRank d y hs (by omega) hys
     have hmatch : matchesCrossing s a b := separation_of_prodUpPath hL hnu hs hpus
     exact hnret ⟨s, hs_mem, hmatch⟩
-  -- Define dual weights `z i = BipartiteBalance.scaled (2 ^ prodRank i) (decide (S i))`
+
   let disc : PVert L → Bool := fun i => @decide (S i) (Classical.propDecidable _)
   let z : PVert L → Nat := fun i => BipartiteBalance.scaled (2 ^ prodRank i) (disc i)
-  -- 8. Prove `hedge` by directly instantiating `BipartiteBalance.arc_rate`!
+
   have hedge : ∀ i j, 0 < y i j → k i ≠ .dormant →
       2 * z j ≤ BipartiteBalance.rate (k i) (z i) := by
     intro i j hypos hki_nd
@@ -4217,11 +3598,11 @@ theorem X0_not_solves {L : Nat} (hL21 : 2 ^ 21 ≤ L) :
         rw [hdn, Nat.pow_succ, Nat.mul_comm]
     exact BipartiteBalance.arc_rate (k i) (2 ^ prodRank i) (2 ^ prodRank j) (disc i) (disc j)
       hki_nd hplain_disc hstep
-  -- 9. Invoke `BipartiteBalance.balance_certificate`!
+
   have hcert : BipartiteBalance.total G.verts (fun i => z i * g i) ≤
                BipartiteBalance.total G.verts (fun i => z i * BipartiteBalance.credit (k i) (X0 hL i)) :=
     BipartiteBalance.balance_certificate G.verts y k (X0 hL) g z hbal hclass hedge
-  -- 10. Evaluate LHS = 4 * 2^d
+
   have hkt_plain : k t = .plain := by
     have h1 : ¬ isActive t := by
       rintro ⟨⟨a, b, _, _, heq⟩, _⟩
@@ -4242,7 +3623,7 @@ theorem X0_not_solves {L : Nat} (hL21 : 2 ^ 21 ≤ L) :
       · subst hit; simp [g, hzt]
       · simp [g, hit]
     rw [hcon, total_ite_eq G.nodup (G.complete t)]
-  -- 11. Bound RHS ≤ 4 * (P0 + 3 * U * (8 * B))
+
   have hrhs : BipartiteBalance.total G.verts (fun i => z i * BipartiteBalance.credit (k i) (X0 hL i)) ≤
               4 * (P0Param L + 3 * UParam * (8 * BParam L)) := by
     have hz_le4 : ∀ i, z i ≤ 4 * 2 ^ prodRank i := by
@@ -4283,7 +3664,7 @@ theorem X0_not_solves {L : Nat} (hL21 : 2 ^ 21 ≤ L) :
             have hrt : retTerm (centerVert hL a b) = 4 * (3 * UParam) := by
               simp only [retTerm, hcond, decide_true, ite_true]
             rw [hrt]; omega
-          · -- Unretained center: either `.active` or `.dormant`, so `credit = 0`!
+          ·
             have hunret : isUnretCenter (centerVert hL a b) := ⟨a, b, hcomp, hret, rfl⟩
             have hcred0 : BipartiteBalance.credit (k (centerVert hL a b)) (X0 hL (centerVert hL a b)) = 0 := by
               by_cases ha : 1 ≤ BipartiteBalance.arrivals G.verts y (centerVert hL a b)
@@ -4336,7 +3717,7 @@ theorem X0_not_solves {L : Nat} (hL21 : 2 ^ 21 ≤ L) :
     rw [ho_tot] at hsum_le
     rw [Nat.mul_add]
     omega
-  -- 12. Cancel factor 4 and invoke `BipartiteBalance.square_contradiction`!
+
   have hle_cancel : 2 ^ d ≤ P0Param L + 3 * UParam * (8 * BParam L) := by
     rw [hlhs] at hcert
     have h4 : 4 * 2 ^ d ≤ 4 * (P0Param L + 3 * UParam * (8 * BParam L)) := Nat.le_trans hcert hrhs
@@ -4348,135 +3729,12 @@ theorem X0_not_solves {L : Nat} (hL21 : 2 ^ 21 ≤ L) :
     omega
   exact BipartiteBalance.square_contradiction (P0Param L) (BParam L) (2 ^ d) heq_p0 hle_cancel
 
-/-- Exact-budget losing witness of mass `F^2` on `J(L) □ J(L)` obtained by trimming excess from `(p0, p0)`. -/
-def X0Exact {L : Nat} (hL : 4 ≤ L) : Board (PVert L) := fun p =>
-  if p = (p0 L, p0 L) then 2 ^ (2 * DParam L) - 3 * (L * BParam L)
-  else if @decide (isCenter hL p) (Classical.propDecidable _) then 3
-  else 0
-
-theorem X0Exact_mass_and_loss {L : Nat} (hL21 : 2 ^ 21 ≤ L) :
-    let hL := (L_ge_2pow21_bounds hL21).1
-    mass (Cart (JGraph L hL) (JGraph L hL)) (X0Exact hL) = FParam L * FParam L ∧
-    ¬ Solves (Cart (JGraph L hL) (JGraph L hL)) (X0Exact hL) (pD L, pD L) := by
-  have hb := L_ge_2pow21_bounds hL21
-  have hL := hb.1
-  let G := Cart (JGraph L hL) (JGraph L hL)
-  have h3LB_le : 3 * (L * BParam L) < 2 ^ (2 * DParam L) := by
-    have h1 := hb.2.2.2.1
-    have hU : 1 ≤ UParam := by unfold UParam; omega
-    have h2 : 3 * (L * BParam L) ≤ 3 * (L * BParam L) * UParam := Nat.le_mul_of_pos_right _ hU
-    have h3 : 2 ^ (2 * DParam L - 3) ≤ 2 ^ (2 * DParam L) := Nat.pow_le_pow_right (by omega) (by omega)
-    omega
-  have hle_board : boardLe (X0Exact hL) (X0 hL) := by
-    intro p
-    simp only [X0Exact, X0, P0Param]
-    by_cases ho : p = (p0 L, p0 L)
-    · simp only [ho, ite_true]
-      have h24 : 24 * UParam * BParam L + 1 ≤ 3 * (L * BParam L) := by
-        have h1 : 24 * UParam + 1 ≤ 3 * L := hb.2.1
-        have hB : 1 ≤ BParam L := two_pow_pos _
-        calc 24 * UParam * BParam L + 1
-            ≤ 24 * UParam * BParam L + 1 * BParam L := by omega
-          _ = (24 * UParam + 1) * BParam L := (Nat.add_mul _ _ _).symm
-          _ ≤ (3 * L) * BParam L := Nat.mul_le_mul_right _ h1
-          _ = 3 * (L * BParam L) := Nat.mul_assoc 3 L (BParam L)
-      omega
-    · simp only [ho, ite_false]; exact Nat.le_refl _
-  have hloss : ¬ Solves G (X0Exact hL) (pD L, pD L) :=
-    fun hs => X0_not_solves hL21 (solves_mono hle_board hs)
-  have hmass : mass G (X0Exact hL) = FParam L * FParam L := by
-    let origFn : PVert L → Nat := fun p => if p = (p0 L, p0 L) then 2 ^ (2 * DParam L) - 3 * (L * BParam L) else 0
-    let centFn : PVert L → Nat := fun p => if @decide (isCenter hL p) (Classical.propDecidable _) then 3 else 0
-    have hsplit : ∀ p, X0Exact hL p = origFn p + centFn p := by
-      intro p; simp only [X0Exact, origFn, centFn]
-      by_cases ho : p = (p0 L, p0 L)
-      · subst ho; simp [p0_not_center hL]
-      · simp [ho]
-    unfold mass
-    rw [total_congr G.verts (X0Exact hL) (fun p => origFn p + centFn p) (fun p _ => hsplit p), total_add_fn]
-    rw [total_ite_eq G.nodup (G.complete (p0 L, p0 L))]
-    have hc_sum : BipartiteBalance.total G.verts centFn = 3 * (L * BParam L) := by
-      rw [total_over_centers hL centFn (fun p hnc => by simp [centFn, hnc])]
-      have h3 : BipartiteBalance.total (allLetters L) (fun a =>
-          BipartiteBalance.total (allLetters L) (fun b => if Comp L a b then centFn (centerVert hL a b) else 0)) =
-          3 * BipartiteBalance.total (allLetters L) (fun a =>
-            BipartiteBalance.total (allLetters L) (fun b => if Comp L a b then 1 else 0)) := by
-        rw [← total_scale_left]
-        apply total_congr; intro a _
-        rw [← total_scale_left]
-        apply total_congr; intro b _
-        by_cases hc : Comp L a b
-        · have hisc : isCenter hL (centerVert hL a b) := ⟨a, b, hc, rfl⟩
-          simp [centFn, hc, hisc]
-        · simp [hc]
-      rw [h3, total_comp_pairs L]
-    rw [hc_sum]
-    have hFsq : FParam L * FParam L = 2 ^ (2 * DParam L) := by
-      unfold FParam; rw [← Nat.pow_add]; congr 1; omega
-    rw [hFsq]; omega
-  exact ⟨hmass, hloss⟩
-
 end
 
 end BipartiteSquare
 
-
--- FactorPrice
-/-
-Copyright 2026 Sulaiman Appozai (original Core Lean 4.34.1 formalization, Apache-2.0);
-Lean 4.36.0 module port & Mathlib/FormalConjectures bridge by Tyler Wildberger (2026).
-
-Licensed under the Apache License, Version 2.0 (the "License");
-you may not use this file except in compliance with the License.
-You may obtain a copy of the License at
-
-    http://www.apache.org/licenses/LICENSE-2.0
--/
-
-
 namespace BipartiteSquare
 
-/-!
-# Exact Factor Pebbling Price `π(J(L)) = 2^D` (`FactorPrice.lean`)
-Core Lean 4.34.1 formalization.
-
-Proves `HasExactPrice (JGraph L hL) (FParam L)` symbolically for every `L ≥ 4`:
-1. Lower bound `π(J) ≥ 2^D` via `not_solves_of_rankWeight_lt`.
-2. Greedy path pushing and disjoint-stock hub delivery.
-3. Upfront single-site word reduction onto the spine leaving residual `r` with `2r < 2^h`.
-4. All internal spine and word targets.
-5. Endpoint dichotomy, reverse endpoint `p_0`, and forward endpoint `p_D` (
-   via dominant-rank selection and word-insertion paths).
--/
-
-/-! ## 1. Factor Lower Bound `π(J) ≥ F = 2^D` -/
-
-def lowerWitness (L : Nat) : Board (JVert L) := fun v =>
-  if v = p0 L then FParam L - 1 else 0
-
-theorem factor_lower_bound {L : Nat} (hL : 4 ≤ L) :
-    mass (JGraph L hL) (lowerWitness L) + 1 = FParam L ∧
-    ¬ Solves (JGraph L hL) (lowerWitness L) (pD L) := by
-  have hF : 1 ≤ FParam L := two_pow_pos (DParam L)
-  have hmass : mass (JGraph L hL) (lowerWitness L) = FParam L - 1 :=
-    total_ite_eq (JGraph L hL).nodup ((JGraph L hL).complete (p0 L)) (FParam L - 1)
-  have hPhi : rankWeight (JGraph L hL) JVert.rank (lowerWitness L) = FParam L - 1 := by
-    unfold rankWeight
-    have hc : BipartiteBalance.total (JGraph L hL).verts (fun v => lowerWitness L v * 2 ^ v.rank) =
-              BipartiteBalance.total (JGraph L hL).verts (fun v => if v = p0 L then FParam L - 1 else 0) := by
-      apply total_congr; intro v _
-      by_cases hv : v = p0 L
-      · subst hv; simp [lowerWitness, p0, JVert.rank]
-      · simp [lowerWitness, hv]
-    rw [hc, total_ite_eq (JGraph L hL).nodup ((JGraph L hL).complete (p0 L))]
-  have hlt : rankWeight (JGraph L hL) JVert.rank (lowerWitness L) < 2 ^ (pD L).rank := by
-    have hrD : (pD L).rank = DParam L := rfl
-    rw [hPhi, hrD]; unfold FParam at hF ⊢; omega
-  exact ⟨by omega, not_solves_of_rankWeight_lt (JGraph_rank_valid hL) hlt⟩
-
-/-! ## 2. Batch Moves, Simple Paths, Path Pushing, and Hub Delivery -/
-
-/-- Execute `k` legal pebbling moves along edge `u ~ v`, leaving all other vertices untouched. -/
 def afterBatch {V : Type} [DecidableEq V] (C : Board V) (u v : V) (k : Nat) : Board V :=
   fun w => if w = u then C u - 2 * k else if w = v then C v + k else C w
 
@@ -4510,7 +3768,6 @@ theorem reach_batchMove {V : Type} [DecidableEq V] {G : Graph V} {C : Board V} {
     rw [← heq]
     exact Reach.step hstep hrest
 
-/-- Adjacent chain predicate on a list of vertices. -/
 def AdjChain {V : Type} (G : Graph V) : List V → Prop
   | [] => True
   | [_] => True
@@ -4542,8 +3799,7 @@ theorem adjChain_reverse {V : Type} {G : Graph V} {xs : List V} (h : AdjChain G 
     | cons b rest' =>
       rcases h with ⟨hab, hrest⟩
       have hrev := ih hrest
-      -- `(a :: b :: rest').reverse = (b :: rest').reverse ++ [a]`
-      -- and `(b :: rest').reverse = rest'.reverse ++ [b]`
+
       have hsplit : (b :: rest').reverse = rest'.reverse ++ [b] := by simp
       have hfull : (a :: b :: rest').reverse = rest'.reverse ++ [b] ++ [a] := by
         simp [List.append_assoc]
@@ -4551,7 +3807,6 @@ theorem adjChain_reverse {V : Type} {G : Graph V} {xs : List V} (h : AdjChain G 
       rw [hsplit] at hrev
       exact adjChain_append hrev trivial (G.symm hab)
 
-/-- Binary path weight `∑_{i=0}^d 2^i C(u_i)` along a vertex list `[u_0, u_1, ..., u_d]`. -/
 def pathWeight {V : Type} (C : Board V) : List V → Nat
   | [] => 0
   | [u] => C u
@@ -4568,9 +3823,6 @@ theorem pathWeight_congr {V : Type} {C₁ C₂ : Board V} (xs : List V)
       simp only [pathWeight]
       rw [h u (List.Mem.head _), ih (fun x hx => h x (List.Mem.tail u hx))]
 
-/-- Greedy path pushing: pushing along any `Nodup` adjacent chain `u :: rest`
-    delivers at least `pathWeight C (u :: rest) / 2 ^ rest.length` pebbles to the last vertex,
-    without touching any vertex outside `u :: rest`! -/
 theorem path_push {V : Type} [DecidableEq V] {G : Graph V} :
     ∀ (rest : List V) (u : V) (C : Board V),
       (u :: rest).Nodup → AdjChain G (u :: rest) →
@@ -4599,7 +3851,7 @@ theorem path_push {V : Type} [DecidableEq V] {G : Graph V} :
       have hwv : w ≠ v := fun h => hwvr (h ▸ List.Mem.head _)
       rw [hother2 w hwvr]
       simp [C₁, afterBatch, hwu, hwv]
-    · -- Compute `pathWeight C₁ (v :: rest') = pathWeight C (u :: v :: rest') / 2`
+    ·
       have hpw : pathWeight C₁ (v :: rest') = pathWeight C (u :: v :: rest') / 2 := by
         have hC1v : C₁ v = C v + k := by
           have hvu : v ≠ u := fun h => hu_not (h ▸ List.Mem.head rest')
@@ -4626,7 +3878,6 @@ theorem path_push {V : Type} [DecidableEq V] {G : Graph V} :
       rw [hdiv]
       exact hdel2
 
-/-- Exact `pathWeight` of an indicator pebble `1` at index `r` plus `c` pebbles at index `0`. -/
 theorem pathWeight_ge_of_idx {V : Type} {C : Board V} :
     ∀ (xs : List V) (r : Nat) (hr : r < xs.length),
       C xs[r] * 2 ^ r ≤ pathWeight C xs := by
@@ -4649,12 +3900,9 @@ theorem pathWeight_ge_of_idx {V : Type} {C : Board V} :
         have hmul := Nat.mul_le_mul_left 2 hrec
         omega
 
-/-- Indicator board `e_v`. -/
 def unitBoard {V : Type} [DecidableEq V] (v : V) (n : Nat) : Board V :=
   fun w => if w = v then n else 0
 
-/-- Single helper delivery on a `Nodup` chain `o :: rest` of length `f + 1` ending at `z`:
-    if `v = (o :: rest)[r]` (`1 ≤ r ≤ f`), then `(2^f - 2^r) e_o + e_v` reaches `≥ 1` pebble at `z`! -/
 theorem reach_one_helper_delivery {V : Type} [DecidableEq V] {G : Graph V}
     {o z v : V} {rest : List V} {r : Nat}
     (hnodup : (o :: rest).Nodup) (hchain : AdjChain G (o :: rest))
@@ -4668,7 +3916,7 @@ theorem reach_one_helper_delivery {V : Type} [DecidableEq V] {G : Graph V}
   rw [hlast] at hdel
   have hr_le : r ≤ rest.length := by simp at hr_lt; omega
   have hpow_le : 2 ^ r ≤ 2 ^ rest.length := Nat.pow_le_pow_right (by omega) hr_le
-  -- `pathWeight B (o :: rest) ≥ B o + 2^r * B v ≥ (2^f - 2^r) + 2^r = 2^f`
+
   have hpw_ge : 2 ^ rest.length ≤ pathWeight B (o :: rest) := by
     cases rest with
     | nil => simp at hr_lt; omega
@@ -4697,8 +3945,6 @@ theorem reach_one_helper_delivery {V : Type} [DecidableEq V] {G : Graph V}
     rw [Nat.le_div_iff_mul_le hpos, Nat.one_mul]; exact hpw_ge
   exact ⟨C', hr, Nat.le_trans hdiv hdel⟩
 
-/-- Pure origin delivery on a `Nodup` chain `o :: rest` of length `f + 1` ending at `z`:
-    `2^f e_o` reaches `≥ 1` pebble at `z`! -/
 theorem reach_pure_delivery {V : Type} [DecidableEq V] {G : Graph V}
     {o z : V} {rest : List V}
     (hnodup : (o :: rest).Nodup) (hchain : AdjChain G (o :: rest))
@@ -4715,7 +3961,6 @@ theorem reach_pure_delivery {V : Type} [DecidableEq V] {G : Graph V}
     rw [Nat.le_div_iff_mul_le hpos, Nat.one_mul]; exact hpw
   exact ⟨C', hr, Nat.le_trans hdiv hdel⟩
 
-/-- Superpose `m` identical pure deliveries `o -> z`: `(m * 2^f) e_o` reaches `≥ m` pebbles at `z`. -/
 theorem reach_multi_pure {V : Type} [DecidableEq V] {G : Graph V}
     {o z : V} {rest : List V}
     (hnodup : (o :: rest).Nodup) (hchain : AdjChain G (o :: rest))
@@ -4738,16 +3983,10 @@ theorem reach_multi_pure {V : Type} [DecidableEq V] {G : Graph V}
     rw [hadd]
     exact ⟨boardAdd D₁ D₂, hr1.superpose hr2, by simp only [boardAdd]; omega⟩
 
-/-- Board representing the multiset of chosen tokens `toks : List (V × Nat)`. -/
 def tokenBoard {V : Type} [DecidableEq V] : List (V × Nat) → Board V
   | [] => fun _ => 0
   | p :: rest => boardAdd (unitBoard p.1 1) (tokenBoard rest)
 
-/-- Disjoint-stock Hub Delivery Theorem:
-    Given hub `z` at distance `f` from `o` and `D - f` from `b`, if `toks` is a list of
-    `k ≤ 2^(D - f)` chosen pebbles with `tokenBoard toks ≤ C` (all off `o`), each `(v, r) ∈ toks`
-    having a `Nodup` chain `o -> z` of length `f` passing through `v` at index `1 ≤ r ≤ f`,
-    and `2^D ≤ C o + ∑_{(v,r) ∈ toks} 2^r`, then `C` solves `b`! -/
 theorem hub_delivery {V : Type} [DecidableEq V] {G : Graph V}
     {C : Board V} {o z b : V} {D f : Nat} (hf : f ≤ D)
     {oz_rest : List V} (hoz_nd : (o :: oz_rest).Nodup) (hoz_ch : AdjChain G (o :: oz_rest))
@@ -4764,7 +4003,7 @@ theorem hub_delivery {V : Type} [DecidableEq V] {G : Graph V}
         ∃ hr : p.2 < (o :: rest).length, (o :: rest)[p.2] = p.1)
     (hbudget : 2 ^ D ≤ C o + BipartiteBalance.total toks (fun p => 2 ^ p.2)) :
     Solves G C b := by
-  -- Step 1: Superpose all helper deliveries in `toks`, using `cost = ∑_{p ∈ toks} (2^f - 2^{p.2})` at `o`
+
   have hhelpers : ∀ (ts : List (V × Nat)),
       (∀ p ∈ ts, 1 ≤ p.2 ∧ p.2 ≤ f ∧
         ∃ rest : List V, (o :: rest).Nodup ∧ AdjChain G (o :: rest) ∧
@@ -4796,11 +4035,11 @@ theorem hub_delivery {V : Type} [DecidableEq V] {G : Graph V}
       refine ⟨boardAdd D_p D_rest, hr_p.superpose hr_rest, ?_⟩
       simp only [boardAdd, List.length_cons]; omega
   rcases hhelpers toks htoks_paths with ⟨D_h, hr_h, hz_h⟩
-  -- Step 2: Superpose `2^(D - f) - toks.length` pure deliveries `o -> z`
+
   let qPure := 2 ^ (D - f) - toks.length
   rcases reach_multi_pure hoz_nd hoz_ch hoz_last qPure with ⟨D_p, hr_p, hz_p⟩
   rw [hoz_len] at hr_p
-  -- Step 3: Check total used stock ≤ C pointwise!
+
   let needO := BipartiteBalance.total toks (fun p => 2 ^ f - 2 ^ p.2) + qPure * 2 ^ f
   have hcost_sum : BipartiteBalance.total toks (fun p => 2 ^ f - 2 ^ p.2) + BipartiteBalance.total toks (fun p => 2 ^ p.2) =
       toks.length * 2 ^ f := by
@@ -4849,7 +4088,7 @@ theorem hub_delivery {V : Type} [DecidableEq V] {G : Graph V}
     have h1 := hle_z z
     simp only [boardAdd] at h1
     omega
-  -- Step 4: Push `2^(D - f)` pebbles along `z -> b`!
+
   rcases path_push zb_rest z C_z hzb_nd hzb_ch with ⟨C_fin, hr_fin, _, hdel_fin⟩
   rw [hzb_last, hzb_len] at hdel_fin
   have hpw_zb : 2 ^ (D - f) ≤ pathWeight C_z (z :: zb_rest) := by
@@ -4861,9 +4100,6 @@ theorem hub_delivery {V : Type} [DecidableEq V] {G : Graph V}
     rw [Nat.le_div_iff_mul_le hpos, Nat.one_mul]; exact hpw_zb
   exact ⟨C_fin, hr_z.trans hr_fin, Nat.le_trans hwin hdel_fin⟩
 
-/-! ## 3. Explicit Spine & Word-Graph `Nodup` Chains -/
-
-/-- Increasing spine list `[p_{a}, p_{a+1}, ..., p_{a+k}]`. -/
 def spineList {L : Nat} (a k : Nat) (hk : a + k ≤ DParam L) : List (JVert L) :=
   match k with
   | 0 => [JVert.spine a hk]
@@ -4970,7 +4206,6 @@ theorem spineList_last {L : Nat} (a k : Nat) (hk : a + k ≤ DParam L) :
     rw [hstep, ih (a + 1) (by omega)]
     exact JVert.spine_eq_cast (by omega)
 
-/-- Exact `pathWeight` of `spineList a k hk` equals `∑_{i=0}^k 2^i C(p_{a+i})`. -/
 theorem pathWeight_spineList {L : Nat} (C : Board (JVert L)) (a k : Nat) (hk : a + k ≤ DParam L) :
     pathWeight C (spineList a k hk) =
     BipartiteBalance.total (finList (k + 1)) (fun i => C (JVert.spine (a + i.val) (by omega)) * 2 ^ i.val) := by
@@ -5050,7 +4285,6 @@ theorem head_le_pathWeight {V : Type} (C : Board V) (u : V) (rest : List V) :
     C u ≤ pathWeight C (u :: rest) := by
   cases rest <;> simp [pathWeight]
 
-/-- Exact `pathWeight` of `(spineList a k hk).reverse` equals `∑_{i=0}^k 2^(k - i) C(p_{a+i})`. -/
 theorem pathWeight_spineList_reverse {L : Nat} (C : Board (JVert L)) (a k : Nat) (hk : a + k ≤ DParam L) :
     pathWeight C (spineList a k hk).reverse =
     BipartiteBalance.total (finList (k + 1)) (fun i => C (JVert.spine (a + i.val) (by omega)) * 2 ^ (k - i.val)) := by
@@ -5118,7 +4352,6 @@ theorem pathWeight_spineList_reverse {L : Nat} (C : Board (JVert L)) (a k : Nat)
       exact congrArg C (JVert.spine_eq_cast (Nat.add_zero a))
     rw [h0eq]
 
-/-- Convert any `JUpPath L u v` into an explicit strictly rank-increasing `Nodup` `AdjChain`. -/
 theorem jUpPath_to_chain {L : Nat} (hL : 4 ≤ L) {u v : JVert L} (hp : JUpPath L u v) :
     ∃ rest : List (JVert L),
       (u :: rest).Nodup ∧ AdjChain (JGraph L hL) (u :: rest) ∧
@@ -5155,7 +4388,6 @@ theorem jUpPath_to_chain {L : Nat} (hL : 4 ≤ L) {u v : JVert L} (hp : JUpPath 
       | head => omega
       | tail _ hm => exact hle_z w hm
 
-/-- Every vertex `v` of `J(L)` lies on an increasing `JUpPath` from `p_0` to `p_D`! -/
 theorem jUpPath_from_p0 {L : Nat} (hL : 4 ≤ L) (v : JVert L) :
     JUpPath L (p0 L) v := by
   have hspine : ∀ j (hj : j ≤ DParam L), JUpPath L (p0 L) (JVert.spine j hj) := by
@@ -5208,7 +4440,6 @@ theorem jUpPath_to_pD {L : Nat} (v : JVert L) :
     rcases word_repeat_path hj7 hjD (Nat.le_refl _) w hlen with ⟨hlen_top, hrep⟩
     exact hrep.trans (JUpPath.step (JUp.word_to_top (by omega) (Nat.le_refl _) w hlen_top) (JUpPath.refl _))
 
-/-- Spine increasing path between any two spine ranks `a ≤ b`. -/
 theorem jUpPath_spine {L : Nat} {a b : Nat} (hab : a ≤ b) (hb : b ≤ DParam L) :
     JUpPath L (JVert.spine a (Nat.le_trans hab hb)) (JVert.spine b hb) := by
   obtain ⟨k, rfl⟩ := Nat.exists_eq_add_of_le hab
@@ -5218,7 +4449,6 @@ theorem jUpPath_spine {L : Nat} {a b : Nat} (hab : a ≤ b) (hb : b ≤ DParam L
     exact (ih (by omega) (by omega)).trans
       (JUpPath.step (JUp.spine_step (a + r) hb) (JUpPath.refl _))
 
-/-- Concatenate two `JUpPath`s `u -> v -> w` into a single `Nodup` `AdjChain` with `v` at index `v.rank - u.rank`. -/
 theorem concat_jUpPaths {L : Nat} (hL : 4 ≤ L) {u v w : JVert L}
     (h1 : JUpPath L u v) (h2 : JUpPath L v w) :
     ∃ rest : List (JVert L),
@@ -5282,8 +4512,6 @@ theorem concat_jUpPaths {L : Nat} (hL : 4 ≤ L) {u v w : JVert L}
       _ = v := hlast_idx.trans hlast1
   refine ⟨r1 ++ r2, hnd, hch, by simp [hlen1, hlen2]; omega, hlast, hidx_lt, hidx_eq⟩
 
-/-- Reverse any `Nodup` `AdjChain` `u :: rest` ending at `w` with `v` at index `r`:
-    gives a `Nodup` `AdjChain` `w :: rev_rest` ending at `u` with `v` at index `rest.length - r`! -/
 theorem reverse_chain_with_mid {V : Type} {G : Graph V} {u v w : V} {rest : List V} {r : Nat}
     (hnd : (u :: rest).Nodup) (hch : AdjChain G (u :: rest))
     (hlast : (u :: rest).getLast (by simp) = w)
@@ -5325,7 +4553,6 @@ theorem reverse_chain_with_mid {V : Type} {G : Graph V} {u v w : V} {rest : List
       rw [heq_elem, hvat]
     exact ⟨tl, hnd_rev, hch_rev, hlen_rev, hlast_rev, hr'_lt, hget_rev⟩
 
-/-- Reverse any `JUpPath` `u -> w` directly into a `Nodup` `AdjChain` `w :: rev_rest` ending at `u`. -/
 theorem reverse_jUpPath {L : Nat} (hL : 4 ≤ L) {u w : JVert L} (h : JUpPath L u w) :
     ∃ rev_rest : List (JVert L),
       (w :: rev_rest).Nodup ∧ AdjChain (JGraph L hL) (w :: rev_rest) ∧
@@ -5336,12 +4563,6 @@ theorem reverse_jUpPath {L : Nat} (hL : 4 ≤ L) {u w : JVert L} (h : JUpPath L 
     ⟨rev_rest, hnd', hch', hlen', hlast', _, _⟩
   exact ⟨rev_rest, hnd', hch', by omega, hlast'⟩
 
-/-! ## 4. Upfront Single-Site Word Reduction -/
-
-/-- Exact net effect of reducing one word vertex `v`:
-    - If `v = [j, w]` with `j ≠ 8`: moves `C v / 2` pebbles from `v` to `spine (j - 1)`.
-    - If `v = [8, a]`: moves `2 * (C v / 4)` from `[8, a]` to `[7, a]` and `C v / 4` from `[7, a]` to `spine 6`,
-      leaving `[7, a]` and all other vertices unchanged! -/
 def redTarget {L : Nat} (hL : 4 ≤ L) : JVert L → JVert L
   | .spine j hj => .spine j hj
   | .word j hj7 hjD _ _ =>
@@ -5362,7 +4583,6 @@ theorem redTarget_spine_bounds {L : Nat} (hL : 4 ≤ L) {v : JVert L}
   · simp only [hj8, ite_true]; exact ⟨6, by omega, Nat.le_refl 6, by omega, rfl⟩
   · simp only [hj8, ite_false]; exact ⟨j - 1, by omega, by omega, by omega, rfl⟩
 
-/-- Execute the legal reduction at a single word vertex `v`, changing ONLY `v` and `redTarget hL v`! -/
 theorem reach_reduce_one_word {L : Nat} (hL : 4 ≤ L) (C : Board (JVert L)) (v : JVert L)
     (hw : ∃ j hj7 hjD w hlen, v = JVert.word j hj7 hjD w hlen) :
     let q := C v / redGroupSize v
@@ -5451,36 +4671,31 @@ theorem reach_reduce_one_word {L : Nat} (hL : 4 ≤ L) (C : Board (JVert L)) (v 
     rw [← hfin]
     exact h1
 
-/-- Bookkeeping spine weights: for ANY weight function `wt : JVert L → Nat` on spine vertices
-    such that every `6 ≤ k ≤ D - 2` satisfies `2 * redGroupSize v ≤ wt (redTarget hL v)` (wait:
-    for `U + V` we need `redGroupSize v ≤ wt (redTarget hL v)`, and for endpoint orientation we need
-    `2 * redGroupSize v ≤ wt (redTarget hL v)`!), reducing ALL word vertices preserves the total
-    potential inequality! Let's prove ONE single simultaneous reduction theorem capturing ALL THREE! -/
 theorem initial_word_reduction {L : Nat} (hL : 4 ≤ L) (C : Board (JVert L)) :
     ∃ C' : Board (JVert L),
       Reach (JGraph L hL) C C' ∧
       (∀ v ∈ allWordVerts L, C' v ≤ redGroupSize v - 1) ∧
       C' (p0 L) = C (p0 L) ∧
       C' (pD L) = C (pD L) ∧
-      -- Exact residual word mass `r` satisfies `2 * r < 2 ^ h`
+
       2 * BipartiteBalance.total (allWordVerts L) C' < 2 ^ hParam L ∧
-      -- (1) For every cut `0 < c < D`, `U(C', c) + V(C', c) ≥ mass C - r`
+
       (∀ (c : Nat) (_hc0 : 0 < c) (hcD : c < DParam L),
         mass (JGraph L hL) C ≤
           pathWeight C' (spineList 0 c (by omega)) +
           BipartiteBalance.total (finList (DParam L - c)) (fun i =>
             C' (JVert.spine (c + 1 + i.val) (by omega)) * 2 ^ (DParam L - (c + 1 + i.val))) +
           BipartiteBalance.total (allWordVerts L) C') ∧
-      -- (2) Forward path weight: `pathWeight C' (p0..pD) ≥ C' p0 + 2 * (mass C - C' p0 - r)`
+
       (C' (p0 L) + 2 * mass (JGraph L hL) C ≤
         pathWeight C' (spineList 0 (DParam L) (by omega)) +
         2 * C' (p0 L) + 2 * BipartiteBalance.total (allWordVerts L) C') ∧
-      -- (3) Reverse path weight: `pathWeight C' (pD..p0) ≥ C' pD + 2 * (mass C - C' pD - r)`
+
       (C' (pD L) + 2 * mass (JGraph L hL) C ≤
         pathWeight C' (spineList 0 (DParam L) (by omega)).reverse +
         2 * C' (pD L) + 2 * BipartiteBalance.total (allWordVerts L) C') := by
   have hD := DParam_ge hL; have hh := hParam_ge hL
-  -- Helper: every element of `allWordVerts L` is a `JVert.word`
+
   have hall_word : ∀ v ∈ allWordVerts L, ∃ j hj7 hjD w hlen, v = JVert.word j hj7 hjD w hlen := by
     intro v hv
     unfold allWordVerts at hv
@@ -5491,16 +4706,7 @@ theorem initial_word_reduction {L : Nat} (hL : 4 ≤ L) (C : Board (JVert L)) :
       rcases hm with ⟨w, hlen, _, rfl⟩
       exact ⟨j.val, ‹_›, by have := j.isLt; omega, w, hlen, rfl⟩
     · cases hm
-  -- Induct on any `Nodup` list `ws` of word vertices!
-  -- Track the invariant: for any `ws`, we reach `C'` where:
-  --  (a) `∀ v ∈ ws, C' v = C v % redGroupSize v`
-  --  (b) `∀ v, v ∉ ws → (∀ j hj, v ≠ JVert.spine j hj) → C' v = C v`
-  --  (c) `C' (p0 L) = C (p0 L)` and `C' (pD L) = C (pD L)`
-  --  (d) for every spine weight `wt : Nat → Nat` with `wt 0` arbitrary and `∀ k, 6 ≤ k ≤ D-2 → alpha * 4 ≤ wt k ∧ alpha * 2 ≤ wt k`:
-  --      actually even simpler: track the EXACT spine-addition invariant:
-  --      `∀ (wt : JVert L → Nat), (∀ v ∈ ws, wt (redTarget hL v) ≥ a * redGroupSize v) →`
-  --      `  ∑_{spine} C' * wt + a * ∑_{ws} C' ≥ ∑_{spine} C * wt + a * ∑_{ws} C`!
-  -- WHOA!! LOOK HOW GENERAL AND ONE-LINE THAT INVARIANT IS!!
+
   have hreduce_list : ∀ (ws : List (JVert L)), ws.Nodup →
       (∀ v ∈ ws, ∃ j hj7 hjD w hlen, v = JVert.word j hj7 hjD w hlen) →
       ∃ C' : Board (JVert L),
@@ -5578,7 +4784,7 @@ theorem initial_word_reduction {L : Nat} (hL : 4 ≤ L) (C : Board (JVert L)) :
       · intro a wt hwt
         have h1 := hinv1 a wt (fun x hx => hwt x (List.Mem.tail v hx))
         have hwt_v := hwt v (List.Mem.head rest)
-        -- Compare spine sum on C₂ vs C₁: increases by `q * wt s`!
+
         have hspine_diff : BipartiteBalance.total (allSpineVerts L) (fun x => C₂ x * wt x) =
             BipartiteBalance.total (allSpineVerts L) (fun x => C₁ x * wt x) + q * wt s := by
           have hsp : BipartiteBalance.total (allSpineVerts L) (fun x => C₂ x * wt x) =
@@ -5593,7 +4799,7 @@ theorem initial_word_reduction {L : Nat} (hL : 4 ≤ L) (C : Board (JVert L)) :
             · subst hxs; simp only [C₂, hxv, ite_false, ite_true, Nat.add_mul]
             · simp only [C₂, hxv, hxs, ite_false, Nat.add_zero]
           rw [hsp, total_add_fn, total_ite_eq (allSpineVerts_nodup L) hs_in_spine]
-        -- On `rest`, `C₂ x = C₁ x`
+
         have hrest_eq : BipartiteBalance.total rest C₂ = BipartiteBalance.total rest C₁ := by
           apply total_congr; intro x hx
           have hxv : x ≠ v := fun h => hv_not (h ▸ hx)
@@ -5601,7 +4807,7 @@ theorem initial_word_reduction {L : Nat} (hL : 4 ≤ L) (C : Board (JVert L)) :
             rcases hwords x (List.Mem.tail v hx) with ⟨_, _, _, _, _, rfl⟩
             rw [hs_eq]; intro h; cases h
           simp only [C₂, hxv, hxs, ite_false]
-        -- At `v`, `C₁ v = redGroupSize v * q + C₂ v`
+
         have hdiv_mod : redGroupSize v * q + C₂ v = C₁ v := by
           simp only [C₂, ite_true, q]
           exact Nat.div_add_mod (C₁ v) (redGroupSize v)
@@ -5612,10 +4818,10 @@ theorem initial_word_reduction {L : Nat} (hL : 4 ≤ L) (C : Board (JVert L)) :
         rw [total_cons, total_cons, Nat.mul_add, Nat.mul_add, hspine_diff, hrest_eq]
         rw [← hC1v, ← hdiv_mod, Nat.mul_add]
         omega
-  -- Instantiate `hreduce_list` on `allWordVerts L`!
+
   rcases hreduce_list (allWordVerts L) (allWordVerts_nodup L) hall_word with
     ⟨C', hr, hres, _, hp0, hpD, hinv⟩
-  -- Bound `2 * r < 2 ^ hParam L`
+
   have hr_le3 : BipartiteBalance.total (allWordVerts L) C' ≤ 3 * (allWordVerts L).length := by
     have h1 : BipartiteBalance.total (allWordVerts L) C' ≤ BipartiteBalance.total (allWordVerts L) (fun _ => 3 * 1) := by
       apply total_le_total; intro v hv
@@ -5631,16 +4837,16 @@ theorem initial_word_reduction {L : Nat} (hL : 4 ≤ L) (C : Board (JVert L)) :
     have h1 : 2 * BipartiteBalance.total (allWordVerts L) C' ≤ 6 * (DParam L * (mParam L) ^ (mParam L + 1)) := by omega
     rw [← Nat.mul_assoc] at h1
     omega
-  -- Helper: `mass (JGraph L hL) C = total (allSpineVerts L) C + total (allWordVerts L) C`
+
   have hmass_split : mass (JGraph L hL) C =
       BipartiteBalance.total (allSpineVerts L) C + BipartiteBalance.total (allWordVerts L) C :=
     total_append (allSpineVerts L) (allWordVerts L) C
-  -- Helper: sum over `allSpineVerts L` equals sum over `finList (DParam L + 1)`
+
   have hspine_fin : ∀ (f : JVert L → Nat),
       BipartiteBalance.total (allSpineVerts L) f =
       BipartiteBalance.total (finList (DParam L + 1)) (fun i => f (JVert.spine i.val (by omega))) := fun f =>
     total_map (finList (DParam L + 1)) (fun i => JVert.spine i.val (by omega)) f
-  -- Helper: splitting `finList (D + 1)` at cut `c` (`0 < c < D`)
+
   have hfin_split : ∀ (c : Nat) (hc : c < DParam L) (f : Nat → Nat),
       BipartiteBalance.total (finList (DParam L + 1)) (fun i => f i.val) =
       BipartiteBalance.total (finList (c + 1)) (fun i => f i.val) +
@@ -5663,7 +4869,7 @@ theorem initial_word_reduction {L : Nat} (hL : 4 ≤ L) (C : Board (JVert L)) :
         rw [total_finList_cast (by omega : n + (k + 1) = (n + k) + 1), hstep, ih, hstepR, Nat.add_assoc]
     rw [total_finList_cast (by omega : DParam L + 1 = (c + 1) + (DParam L - c)), aux (c + 1) (DParam L - c)]
   refine ⟨C', hr, hres, hp0, hpD, hr_bound, ?_, ?_, ?_⟩
-  · -- (1) Cut inequality for any `0 < c < D`
+  ·
     intro c hc0 hcD
     let wt : JVert L → Nat := fun s =>
       if s.rank ≤ c then 2 ^ s.rank else 2 ^ (DParam L - s.rank)
@@ -5716,7 +4922,7 @@ theorem initial_word_reduction {L : Nat} (hL : 4 ≤ L) (C : Board (JVert L)) :
     rw [hC'_eq] at hinv1
     rw [hmass_split]
     omega
-  · -- (2) Forward path weight inequality
+  ·
     let wt : JVert L → Nat := fun s => 2 ^ s.rank
     have hwt_ok : ∀ v ∈ allWordVerts L, 2 * redGroupSize v ≤ wt (redTarget hL v) := by
       intro v hv
@@ -5730,8 +4936,7 @@ theorem initial_word_reduction {L : Nat} (hL : 4 ≤ L) (C : Board (JVert L)) :
       have h6 : 2 ^ 6 = 64 := rfl
       omega
     have hinv2 := hinv 2 wt hwt_ok
-    -- On `allSpineVerts L`, `C p0 * 1 + ∑_{j≥1} C p_j * 2^j ≥ C p0 + 2 * (∑_{all spine} C - C p0)`
-    -- i.e. `C p0 + 2 * ∑_{all spine} C ≤ ∑_{all spine} C * 2^rank + 2 * C p0`!
+
     have hsp_lb : C (p0 L) + 2 * BipartiteBalance.total (allSpineVerts L) C ≤
         BipartiteBalance.total (allSpineVerts L) (fun s => C s * wt s) + 2 * C (p0 L) := by
       have h1 : BipartiteBalance.total (allSpineVerts L) (fun s => 2 * C s) ≤
@@ -5762,7 +4967,7 @@ theorem initial_word_reduction {L : Nat} (hL : 4 ≤ L) (C : Board (JVert L)) :
     rw [hpw_eq] at hinv2
     rw [hmass_split, Nat.mul_add, hp0]
     omega
-  · -- (3) Reverse path weight inequality
+  ·
     let wt : JVert L → Nat := fun s => 2 ^ (DParam L - s.rank)
     have hwt_ok : ∀ v ∈ allWordVerts L, 2 * redGroupSize v ≤ wt (redTarget hL v) := by
       intro v hv
@@ -5818,11 +5023,6 @@ theorem initial_word_reduction {L : Nat} (hL : 4 ≤ L) (C : Board (JVert L)) :
     rw [hmass_split, Nat.mul_add, hpD]
     omega
 
-/-! ## 5. All Target Cases and Exact Factor Price `π(J(L)) = 2^D` -/
-
-/-- Unified internal target solver: if `C'` satisfies the cut inequality at `c` (`0 < c < D`)
-    with `mass C = F` and `2 * r < 2^h`, and `2^(c + e) + 2^(D - c + e) ≤ F - r`, then `C'` can deliver
-    at least `2^e` pebbles to `p_c`! -/
 theorem reach_spine_hub {L : Nat} (hL : 4 ≤ L) {C' : Board (JVert L)} {c e r : Nat}
     (hc0 : 0 < c) (hcD : c < DParam L)
     (hcut : FParam L ≤ pathWeight C' (spineList 0 c (by omega)) +
@@ -5834,7 +5034,7 @@ theorem reach_spine_hub {L : Nat} (hL : 4 ≤ L) {C' : Board (JVert L)} {c e r :
   let V := BipartiteBalance.total (finList (DParam L - c)) (fun i =>
     C' (JVert.spine (c + 1 + i.val) (by omega)) * 2 ^ (DParam L - (c + 1 + i.val)))
   by_cases hU : 2 ^ (c + e) ≤ U
-  · -- Push from `p_0` up to `p_c`
+  ·
     have hsp : spineList (L := L) 0 c (by omega) = p0 L :: (spineList (L := L) 0 c (by omega)).tail := by
       cases c with | zero => omega | succ _ => rfl
     rcases path_push (spineList (L := L) 0 c (by omega)).tail (p0 L) C'
@@ -5854,7 +5054,7 @@ theorem reach_spine_hub {L : Nat} (hL : 4 ≤ L) {C' : Board (JVert L)} {c e r :
     have hdiv : 2 ^ e ≤ U / 2 ^ c := by
       rw [Nat.le_div_iff_mul_le hpos, ← Nat.pow_add, Nat.add_comm e c]; exact hU
     exact ⟨D', hr, Nat.le_trans hdiv hdel⟩
-  · -- Then `2 ^ (D - c + e) ≤ V`, so push from `p_D` down to `p_c`!
+  ·
     have hV : 2 ^ (DParam L - c + e) ≤ V := by omega
     let revL := (spineList (L := L) c (DParam L - c) (by omega)).reverse
     have hrev_ne : revL ≠ [] := by
@@ -5898,13 +5098,11 @@ theorem reach_spine_hub {L : Nat} (hL : 4 ≤ L) {C' : Board (JVert L)} {c e r :
         exact Nat.le_trans hV hV_le_pw
       exact ⟨D', hr, Nat.le_trans hdiv hdel⟩
 
-/-- Dominant-rank lemma for forward endpoint: if `f : Fin h → Nat` vanishes for `j < 7`, then there exists
-    `j₀` with `7 ≤ j₀ < h` such that `64 * (∑_{j < h} f j) ≤ 2 ^ j₀ * f j₀`! -/
 theorem dominant_rank_exists {h : Nat} (hh : 8 ≤ h) (f : Nat → Nat)
     (hlow : ∀ j, j < 7 → f j = 0) :
     ∃ j₀, 7 ≤ j₀ ∧ j₀ < h ∧
       64 * BipartiteBalance.total (finList h) (fun i => f i.val) ≤ 2 ^ j₀ * f j₀ := by
-  -- Find `j₀ ∈ [7, h - 1]` maximizing `g j = 2 ^ j * f j`
+
   have hmax : ∀ (n : Nat), 8 ≤ n →
       ∃ j₀, 7 ≤ j₀ ∧ j₀ < n ∧ ∀ j, j < n → 2 ^ j * f j ≤ 2 ^ j₀ * f j₀ := by
     intro n
@@ -5937,10 +5135,9 @@ theorem dominant_rank_exists {h : Nat} (hh : 8 ≤ h) (f : Nat → Nat)
   rcases hmax h hh with ⟨j₀, hj7, hjh, hmax_all⟩
   refine ⟨j₀, hj7, hjh, ?_⟩
   let M := 2 ^ j₀ * f j₀
-  -- Multiply `∑ f j` by `2 ^ h`: each term `j ≥ 7` has `2^h * f j = 2^(h - j) * (2^j * f j) ≤ 2^(h - j) * M`
-  -- and `∑_{j=7}^{h-1} 2^(h - j) ≤ 2^(h - 6)`, so `2^h * ∑ f j ≤ 2^(h - 6) * M`, cancel `2^(h - 6)`!
+
   have hsum_pow : BipartiteBalance.total (finList h) (fun i => if 7 ≤ i.val then 2 ^ (h - i.val) else 0) ≤ 2 ^ (h - 6) := by
-    -- By induction on `n ≤ h`: `∑_{7 ≤ j < n} 2^(h - j) ≤ 2^(h - 6) - 2^(h + 1 - n)`
+
     have haux : ∀ n, 7 ≤ n → n ≤ h →
         BipartiteBalance.total (finList n) (fun i => if 7 ≤ i.val then 2 ^ (h - i.val) else 0) + 2 ^ (h + 1 - n) ≤
         2 ^ (h - 6) := by
@@ -5991,19 +5188,17 @@ theorem dominant_rank_exists {h : Nat} (hh : 8 ≤ h) (f : Nat → Nat)
   rw [h2h, Nat.mul_assoc] at hmul_sum
   exact Nat.le_of_mul_le_mul_left hmul_sum (two_pow_pos (h - 6))
 
-/-- Main Factor Upper Bound: every configuration of exact mass `F = 2^D` on `J(L)`
-    solves every target `t : JVert L`! -/
 theorem factor_upper_exact {L : Nat} (hL : 4 ≤ L) (C : Board (JVert L)) (t : JVert L)
     (hmass : mass (JGraph L hL) C = FParam L) : Solves (JGraph L hL) C t := by
   have hD := DParam_ge hL; have hh := hParam_ge hL; have hm := mParam_ge_eight hL
   rcases initial_word_reduction hL C with ⟨C', hr, hres, _, _, hr_lt, hcut, hfwd, hrev⟩
   let r := BipartiteBalance.total (allWordVerts L) C'
   have hr_2h : 2 * r < 2 ^ hParam L := hr_lt
-  -- Note: it suffices to show `Solves (JGraph L hL) C' t`, since `hr : Reach C C'`!
+
   suffices hsolve' : Solves (JGraph L hL) C' t by
     rcases hsolve' with ⟨C_fin, hr_fin, ht_fin⟩
     exact ⟨C_fin, hr.trans hr_fin, ht_fin⟩
-  -- Helper: `2 ^ hParam L ≤ FParam L / 8` (in fact `2^h * 8 ≤ 2^D` since `D ≥ 11h`)
+
   have hF_big : 2 ^ (DParam L - 1) + 2 ^ (DParam L - 4) + r ≤ FParam L := by
     have hpow1 : FParam L = 2 * 2 ^ (DParam L - 1) := two_pow_pred_double (by omega)
     have hpow4 : 2 ^ (DParam L - 1) = 8 * 2 ^ (DParam L - 4) := by
@@ -6013,9 +5208,9 @@ theorem factor_upper_exact {L : Nat} (hL : 4 ≤ L) (C : Board (JVert L)) (t : J
     omega
   cases t with
   | word j hj7 hjD w hlen =>
-    -- Internal word target `[j, w]`!
+
     by_cases hj8 : j = 8
-    · -- Rank-8 word `[8, a]`: deliver `4 = 2^2` pebbles to `p_6`, then `p_6 -> [7, a] -> [8, a]`!
+    ·
       subst hj8
       have hlen1 := word_len_one_of_lt_2h hL (by omega) w hlen
       cases hwl : w.letters with
@@ -6033,7 +5228,7 @@ theorem factor_upper_exact {L : Nat} (hL : 4 ≤ L) (C : Board (JVert L)) (t : J
             omega
           rcases reach_spine_hub hL (c := 6) (e := 2) (by omega) (by omega)
               (hmass ▸ hcut 6 (by omega) (by omega)) hgap8 with ⟨D₁, hr1, hp6⟩
-          -- Push 4 pebbles from `p_6` along `[p_6, [7, a], [8, a]]`!
+
           let v6 : JVert L := JVert.spine 6 (by omega)
           let v7 : JVert L := word7 hL a
           let v8 : JVert L := JVert.word 8 hj7 hjD (singleWord a) hlen
@@ -6054,11 +5249,11 @@ theorem factor_upper_exact {L : Nat} (hL : 4 ≤ L) (C : Board (JVert L)) (t : J
           have hp6' : 4 ≤ D₁ v6 := hp6
           have hwin : 1 ≤ D₂ v8 := by omega
           exact ⟨D₂, hr1.trans hr2, hwin⟩
-    · -- Word target `[j, w]` with `j ≠ 8`: deliver `2 = 2^1` pebbles to `p_{j-1}`, then 1 step!
+    ·
       have hc0 : 0 < j - 1 := by omega
       have hcD : j - 1 < DParam L := by omega
       have hgap : 2 ^ ((j - 1) + 1) + 2 ^ (DParam L - (j - 1) + 1) ≤ FParam L - r := by
-        -- Note `6 ≤ j - 1 ≤ D - 2`, so `j ≤ D - 1` and `D - j + 2 ≤ D - 5`!
+
         have h1 : 2 ^ ((j - 1) + 1) ≤ 2 ^ (DParam L - 1) := Nat.pow_le_pow_right (by omega) (by omega)
         have h2 : 2 ^ (DParam L - (j - 1) + 1) ≤ 2 ^ (DParam L - 4) := Nat.pow_le_pow_right (by omega) (by omega)
         omega
@@ -6077,9 +5272,9 @@ theorem factor_upper_exact {L : Nat} (hL : 4 ≤ L) (C : Board (JVert L)) (t : J
       exact ⟨D₂, hr1.trans hr2, hwin⟩
   | spine c hc =>
     by_cases hc0 : c = 0
-    · -- Reverse endpoint target `p_0`!
+    ·
       subst hc0
-      -- First try direct path pushing from `p_D` down to `p_0`
+
       let revFull := (spineList (L := L) 0 (DParam L) (by omega)).reverse
       by_cases hdir : FParam L ≤ pathWeight C' revFull
       · have hne : revFull ≠ [] := by
@@ -6107,11 +5302,11 @@ theorem factor_upper_exact {L : Nat} (hL : 4 ≤ L) (C : Board (JVert L)) (t : J
           have hdiv : 1 ≤ pathWeight C' revFull / FParam L := by
             rw [Nat.le_div_iff_mul_le hpos, Nat.one_mul]; exact hdir
           exact ⟨D', hr', Nat.le_trans hdiv hdel⟩
-      · -- Endpoint dichotomy `(3)`: `F < C' pD + 2 * r` and `0 < r`!
+      ·
         have hCpD : FParam L < C' (pD L) + 2 * r := by
           have hdir' : ¬ FParam L ≤ pathWeight C' (spineList (L := L) 0 (DParam L) (by omega)).reverse := hdir
           rw [hmass] at hrev; omega
-        -- Check whether ANY occupied word vertex `v` has reversed rank `D - v.rank ≥ h`
+
         by_cases hhigh : ∃ v ∈ allWordVerts L, 1 ≤ C' v ∧ hParam L ≤ DParam L - v.rank
         · rcases hhigh with ⟨v, hv_mem, hv_occ, hv_rank⟩
           have hv_word : ∃ j hj7 hjD w hlen, v = JVert.word j hj7 hjD w hlen := by
@@ -6121,7 +5316,7 @@ theorem factor_upper_exact {L : Nat} (hL : 4 ≤ L) (C : Board (JVert L)) (t : J
               exact ⟨j.val, ‹_›, by have := j.isLt; omega, w, hlen, rfl⟩
             · cases hm
           rcases hv_word with ⟨j, hj7, hjD, w, hlen, rfl⟩
-          -- Use `hub_delivery` with `o = pD`, `z = v`, `b = p0`, `f = D - j`, `toks = [(v, D - j)]`!
+
           have hf_le : DParam L - j ≤ DParam L := Nat.sub_le _ _
           have h1 := reverse_jUpPath hL (jUpPath_to_pD (JVert.word j hj7 hjD w hlen))
           rcases h1 with ⟨oz_rest, hoz_nd, hoz_ch, hoz_len, hoz_last⟩
@@ -6154,13 +5349,13 @@ theorem factor_upper_exact {L : Nat} (hL : 4 ≤ L) (C : Board (JVert L)) (t : J
               Nat.pow_le_pow_right (by omega) hv_rank
             unfold FParam at hCpD
             omega
-        · -- Every residual word pebble has `D - j < h`, so `j > D - h > 8`: use hub `z = p_h`!
+        ·
           let zh : JVert L := JVert.spine (hParam L) (by omega)
           have hzh_p0 := reverse_jUpPath hL (jUpPath_spine (L := L) (a := 0) (b := hParam L) (Nat.zero_le _) (by omega))
           rcases hzh_p0 with ⟨zb_rest, hzb_nd, hzb_ch, hzb_len, hzb_last⟩
           have hpD_zh := reverse_jUpPath hL (jUpPath_spine (L := L) (a := hParam L) (b := DParam L) (by omega) (Nat.le_refl _))
           rcases hpD_zh with ⟨oz_rest, hoz_nd, hoz_ch, hoz_len, hoz_last⟩
-          -- Build token list containing `C' v` copies of `(v, D - v.rank)` for every `v ∈ allWordVerts L`!
+
           let toks : List (JVert L × Nat) :=
             (allWordVerts L).flatMap (fun v => List.replicate (C' v) (v, DParam L - v.rank))
           have htoks_len : toks.length = r := by
@@ -6169,7 +5364,7 @@ theorem factor_upper_exact {L : Nat} (hL : 4 ≤ L) (C : Board (JVert L)) (t : J
             apply total_congr; intro v _
             rw [total_const_one, List.length_replicate]
           have htoks_sub : boardLe (tokenBoard toks) C' := by
-            -- Prove for any Nodup list `ws` of vertices, `tokenBoard (ws.flatMap (fun v => replicate (C' v) (v, _))) x ≤ C' x`
+
             have haux : ∀ (ws : List (JVert L)) (x : JVert L), ws.Nodup →
                 tokenBoard (ws.flatMap (fun v => List.replicate (C' v) (v, DParam L - v.rank))) x =
                 if x ∈ ws then C' x else 0 := by
@@ -6245,7 +5440,7 @@ theorem factor_upper_exact {L : Nat} (hL : 4 ≤ L) (C : Board (JVert L)) (t : J
             rcases hv_word with ⟨j, hj7, hjD, w, hlen, rfl⟩
             have hj_gt : hParam L < j - 1 := by simp only [JVert.rank] at hlow_rev; omega
             have hj8 : j ≠ 8 := by omega
-            -- Increasing path `zh -> ... -> p_{j-1} -> [j, w] -> ... -> p_D`, then reverse!
+
             have hp1 : JUpPath L zh (JVert.word j hj7 hjD w hlen) :=
               (jUpPath_spine (L := L) (a := hParam L) (b := j - 1) (by omega) (by omega)).trans
                 (JUpPath.step (JUp.spine_to_word j hj7 hjD hj8 w hlen) (JUpPath.refl _))
@@ -6264,7 +5459,7 @@ theorem factor_upper_exact {L : Nat} (hL : 4 ≤ L) (C : Board (JVert L)) (t : J
               _ = JVert.word j hj7 hjD w hlen := hvat_r
           · unfold FParam at hCpD; omega
     · by_cases hcD : c = DParam L
-      · -- Forward endpoint target `p_D`!
+      ·
         subst hcD
         let fwdFull := spineList (L := L) 0 (DParam L) (by omega)
         by_cases hdir : FParam L ≤ pathWeight C' fwdFull
@@ -6290,7 +5485,7 @@ theorem factor_upper_exact {L : Nat} (hL : 4 ≤ L) (C : Board (JVert L)) (t : J
           have hdiv : 1 ≤ pathWeight C' fwdFull / FParam L := by
             rw [Nat.le_div_iff_mul_le hpos, Nat.one_mul]; exact hdir
           exact ⟨D', hr', Nat.le_trans hdiv hdel⟩
-        · -- Endpoint dichotomy `(3)`: `F < C' p0 + 2 * r` and `0 < r`!
+        ·
           have hCp0 : FParam L < C' (p0 L) + 2 * r := by
             have hdir' : ¬ FParam L ≤ pathWeight C' (spineList (L := L) 0 (DParam L) (by omega)) := hdir
             rw [hmass] at hfwd; omega
@@ -6307,7 +5502,7 @@ theorem factor_upper_exact {L : Nat} (hL : 4 ≤ L) (C : Board (JVert L)) (t : J
                   rw [← hhd]; exact head_le_pathWeight C' hd tl
               omega
             omega
-          -- Check if ANY occupied word vertex `v` has forward rank `v.rank ≥ h`
+
           by_cases hhigh : ∃ v ∈ allWordVerts L, 1 ≤ C' v ∧ hParam L ≤ v.rank
           · rcases hhigh with ⟨v, hv_mem, hv_occ, hv_rank⟩
             have hv_word : ∃ j hj7 hjD w hlen, v = JVert.word j hj7 hjD w hlen := by
@@ -6345,8 +5540,8 @@ theorem factor_upper_exact {L : Nat} (hL : 4 ≤ L) (C : Board (JVert L)) (t : J
             · simp only [total_cons, total_nil, Nat.add_zero]
               have hpow_ge : 2 ^ hParam L ≤ 2 ^ j := Nat.pow_le_pow_right (by omega) hv_rank
               unfold FParam at hCp0; omega
-          · -- ALL residual word pebbles lie at ranks `7 ≤ j < h < 2h`!
-            -- Define `r_j := sum of C' on word vertices at rank j` (only 1-letter words `[j, [a]]`!)
+          ·
+
             let singleAt (j : Nat) (hj7 : 7 ≤ j) (hjD : j ≤ DParam L - 1) (a : Letter L) : JVert L :=
               JVert.word j hj7 hjD (singleWord a) (singleWord_len_le a _)
             let rAt (j : Nat) : Nat :=
@@ -6355,9 +5550,9 @@ theorem factor_upper_exact {L : Nat} (hL : 4 ≤ L) (C : Board (JVert L)) (t : J
                   BipartiteBalance.total (allLetters L) (fun a => C' (singleAt j hj7 (by omega) a))
                 else 0
               else 0
-            -- Prove `r = ∑_{j < h} rAt j`!
+
             have hr_eq_sum : r = BipartiteBalance.total (finList (hParam L)) (fun i => rAt i.val) := by
-              -- Split `allWordVerts L` by rank `j : Fin (DParam L)`
+
               have hsplit_all : r = BipartiteBalance.total (finList (DParam L)) (fun j =>
                   if hj7 : 7 ≤ j.val then
                     BipartiteBalance.total (wordsAtRank j.val hj7 (by have := j.isLt; omega) (allWords L)) C'
@@ -6368,7 +5563,7 @@ theorem factor_upper_exact {L : Nat} (hL : 4 ≤ L) (C : Board (JVert L)) (t : J
                 · rfl
                 · rfl
               rw [hsplit_all]
-              -- Ranks `j ≥ h` contribute 0 (by `¬ hhigh`)
+
               have hhigh0 : ∀ (j : Fin (DParam L)), hParam L ≤ j.val →
                   (if hj7 : 7 ≤ j.val then
                     BipartiteBalance.total (wordsAtRank j.val hj7 (by have := j.isLt; omega) (allWords L)) C'
@@ -6387,13 +5582,12 @@ theorem factor_upper_exact {L : Nat} (hL : 4 ≤ L) (C : Board (JVert L)) (t : J
                   · exact hc0
                   · exfalso; exact hhigh ⟨v, hv_in, by omega, by omega⟩
                 · rfl
-              -- For `7 ≤ j < h`, `wordsAtRank` consists of exact 1-letter words `[j, singleWord a]`,
-              -- so its sum equals `rAt j`!
+
               have hlow_eq : ∀ (j : Nat) (hj7 : 7 ≤ j) (hjh : j < hParam L),
                   BipartiteBalance.total (wordsAtRank j hj7 (by omega) (allWords L)) C' = rAt j := by
                 intro j hj7 hjh
                 simp only [rAt, hj7, hjh, dite_true]
-                -- Bijection between `wordsAtRank j ... (allWords L)` and `(allLetters L).map (singleAt j ...)`
+
                 let sList := (allLetters L).map (singleAt j hj7 (by omega))
                 have hs_nd : sList.Nodup :=
                   nodup_map_inj (fun a₁ a₂ heq => by cases heq; rfl) (allLetters_nodup L)
@@ -6419,7 +5613,7 @@ theorem factor_upper_exact {L : Nat} (hL : 4 ≤ L) (C : Board (JVert L)) (t : J
                     rw [List.mem_map] at hv
                     rcases hv with ⟨a, _, rfl⟩
                     exact ⟨singleWord a, singleWord_len_le a _, mem_allWords (by omega) _, rfl⟩
-                -- Same elements & both Nodup => equal `BipartiteBalance.total`!
+
                 have hperm_sum : ∀ (l₁ l₂ : List (JVert L)), l₁.Nodup → l₂.Nodup →
                     (∀ x, x ∈ l₁ ↔ x ∈ l₂) → BipartiteBalance.total l₁ C' = BipartiteBalance.total l₂ C' := by
                   intro l₁ l₂ h1 h2 hiff
@@ -6468,7 +5662,7 @@ theorem factor_upper_exact {L : Nat} (hL : 4 ≤ L) (C : Board (JVert L)) (t : J
                     rw [total_cons, total_append, total_cons, ih (p ++ q) h1.2 hpq_nd hiff', total_append]
                     omega
                 rw [hperm_sum _ sList hw_nd hs_nd hmem_iff, total_map]
-              -- Truncate `finList (DParam L)` at `hParam L`
+
               have htrunc : ∀ (n m : Nat) (g : Nat → Nat),
                   (∀ k, n ≤ k → g k = 0) →
                   BipartiteBalance.total (finList (n + m)) (fun i => g i.val) =
@@ -6508,14 +5702,14 @@ theorem factor_upper_exact {L : Nat} (hL : 4 ≤ L) (C : Board (JVert L)) (t : J
               by_cases hi7 : 7 ≤ i.val
               · simp only [hi7, dite_true]; exact hlow_eq i.val hi7 i.isLt
               · simp only [hi7, dite_false, rAt]
-            -- Apply `dominant_rank_exists` to `rAt`!
+
             rcases dominant_rank_exists (by omega : 8 ≤ hParam L) rAt (fun j hj => by
               simp [rAt, show ¬ (7 ≤ j) by omega]) with ⟨j₀, hj0_7, hj0_h, hdom⟩
             rw [← hr_eq_sum] at hdom
-            -- Occupied letters `A` at rank `j₀`
+
             let A := (allLetters L).filter (fun a => decide (1 ≤ C' (singleAt j₀ hj0_7 (by omega) a)))
             have hA_nd : A.Nodup := nodup_filter_list _ (allLetters_nodup L)
-            -- `rAt j₀ ≤ 3 * A.length` since each occupied site holds `≤ 3` pebbles!
+
             have hr0_le : rAt j₀ ≤ 3 * A.length := by
               simp only [rAt, hj0_7, hj0_h, dite_true]
               have hfilt_len : 3 * A.length = BipartiteBalance.total (allLetters L)
@@ -6553,7 +5747,7 @@ theorem factor_upper_exact {L : Nat} (hL : 4 ≤ L) (C : Board (JVert L)) (t : J
               have hr0_eq0 : rAt j₀ = 0 := by omega
               rw [hr0_eq0, Nat.mul_zero] at hdom
               omega
-            -- Apply Selection Lemma to `A`!
+
             rcases selection_lemma A hA_ne hA_nd with ⟨w, hw_sub, hw_len4⟩
             have h2r_le : 2 * r ≤ w.letters.length * 2 ^ j₀ := by
               have h12 : rAt j₀ ≤ 12 * w.letters.length := by omega
@@ -6564,7 +5758,7 @@ theorem factor_upper_exact {L : Nat} (hL : 4 ≤ L) (C : Board (JVert L)) (t : J
                   rw [← Nat.mul_assoc, Nat.mul_comm (2 ^ j₀) 12, Nat.mul_assoc, Nat.mul_comm (2 ^ j₀) w.letters.length]
                 omega
               omega
-            -- Hub `z = [D - h, w]` at rank `f = D - h`!
+
             have hw_len_Dh : w.letters.length ≤ max 1 ((DParam L - hParam L) / hParam L) := by
               have hw_m : w.letters.length ≤ mParam L := w.length_le_m (by omega)
               have hDh_eq : DParam L - hParam L = (mParam L + 2) * hParam L := by
@@ -6577,7 +5771,7 @@ theorem factor_upper_exact {L : Nat} (hL : 4 ≤ L) (C : Board (JVert L)) (t : J
               ⟨oz_rest, hoz_nd, hoz_ch, hoz_len, hoz_last, _, _⟩
             rcases jUpPath_to_chain hL (jUpPath_to_pD zw) with
               ⟨zb_rest, hzb_nd, hzb_ch, hzb_len, hzb_last, _, _⟩
-            -- Build 1 chosen token `(singleAt j₀ a, j₀)` for each `a ∈ w.letters`!
+
             let toks : List (JVert L × Nat) := w.letters.map (fun a => (singleAt j₀ hj0_7 (by omega) a, j₀))
             have htoks_len : toks.length = w.letters.length := List.length_map _
             have hw_le_r : w.letters.length ≤ r := by
@@ -6602,7 +5796,7 @@ theorem factor_upper_exact {L : Nat} (hL : 4 ≤ L) (C : Board (JVert L)) (t : J
               have hr0_le_r : rAt j₀ ≤ r := by
                 rw [hr_eq_sum]
                 exact single_le_total (mem_finList ⟨j₀, hj0_h⟩) (fun i => rAt i.val)
-              -- Also `w.letters.length ≤ A.length` since `w.letters ⊆ A` and both Nodup!
+
               have hw_le_A : w.letters.length ≤ A.length := by
                 have haux : ∀ (us vs : List (Letter L)), us.Nodup → vs.Nodup → (∀ x ∈ us, x ∈ vs) →
                     us.length ≤ vs.length := by
@@ -6639,7 +5833,7 @@ theorem factor_upper_exact {L : Nat} (hL : 4 ≤ L) (C : Board (JVert L)) (t : J
             · intro p hp
               rw [List.mem_map] at hp; rcases hp with ⟨a, _, rfl⟩
               intro h; cases h
-            · -- `tokenBoard toks ≤ C'`: `toks` has distinct vertices `singleAt j₀ a`, each with `1 ≤ C'`!
+            ·
               have htb_map : ∀ (ls : List (Letter L)) (x : JVert L), ls.Nodup →
                   tokenBoard (ls.map (fun a => (singleAt j₀ hj0_7 (by omega) a, j₀))) x =
                   if ∃ a ∈ ls, x = singleAt j₀ hj0_7 (by omega) a then 1 else 0 := by
@@ -6675,7 +5869,7 @@ theorem factor_upper_exact {L : Nat} (hL : 4 ≤ L) (C : Board (JVert L)) (t : J
                 rw [List.mem_filter] at haA
                 exact of_decide_eq_true haA.2
               · exact Nat.zero_le _
-            · -- For each `a ∈ w.letters`, build increasing path `p_0 -> [j₀, a] -> [m*h, a] -> [m*h+|w|-1, w] -> [D-h, w]`!
+            ·
               intro p hp
               rw [List.mem_map] at hp; rcases hp with ⟨a, ha, rfl⟩
               have hp1 : JUpPath L (p0 L) (singleAt j₀ hj0_7 (by omega) a) := jUpPath_from_p0 hL _
@@ -6705,7 +5899,7 @@ theorem factor_upper_exact {L : Nat} (hL : 4 ≤ L) (C : Board (JVert L)) (t : J
               refine ⟨by omega, by omega, rest, hnd, hch, by simpa [p0, zw, JVert.rank] using hlen_r,
                       hlast_r, by simpa [p0, singleAt, JVert.rank] using hr_lt,
                       by simpa [p0, singleAt, JVert.rank] using hvat⟩
-            · -- Budget check: `2^D ≤ C' p0 + ∑ 2^j₀`
+            ·
               have hsum_toks : BipartiteBalance.total toks (fun p => 2 ^ p.2) = w.letters.length * 2 ^ j₀ := by
                 simp only [toks, total_map]
                 have hconst : BipartiteBalance.total w.letters (fun _ => 2 ^ j₀) =
@@ -6714,7 +5908,7 @@ theorem factor_upper_exact {L : Nat} (hL : 4 ≤ L) (C : Board (JVert L)) (t : J
                 rw [hconst, total_scale_right, total_const_one]
               rw [hsum_toks]
               unfold FParam at hCp0; omega
-      · -- Internal spine target `p_c` with `0 < c < D`!
+      ·
         have hgap : 2 ^ (c + 0) + 2 ^ (DParam L - c + 0) ≤ FParam L - r := by
           have hconv : 2 ^ c + 2 ^ (DParam L - c) ≤ 2 ^ (DParam L - 1) + 2 ^ (DParam L - 4) := by
             by_cases hc1 : c = 1
@@ -6739,507 +5933,156 @@ theorem factor_upper_exact {L : Nat} (hL : 4 ≤ L) (C : Board (JVert L)) (t : J
             (hmass ▸ hcut c (by omega) (by omega)) hgap with ⟨D', hr', hwin⟩
         exact ⟨D', hr', hwin⟩
 
-/-- Exact Ordinary Pebbling Number of `J(L)`: `π(J(L)) = 2^D` for every `L ≥ 4`! -/
-theorem factor_exact_price {L : Nat} (hL : 4 ≤ L) :
-    HasExactPrice (JGraph L hL) (FParam L) := by
-  refine ⟨two_pow_pos (DParam L),
-          hasUpperPrice_of_exact (fun C t hmass => factor_upper_exact hL C t hmass),
-          lowerWitness L, pD L, factor_lower_bound hL⟩
-
 end BipartiteSquare
-
-
--- Main
-/-
-Copyright 2026 Sulaiman Appozai (original Core Lean 4.34.1 formalization, Apache-2.0);
-Lean 4.36.0 module port & Mathlib/FormalConjectures bridge by Tyler Wildberger (2026).
-
-Licensed under the Apache License, Version 2.0 (the "License");
-you may not use this file except in compliance with the License.
-You may obtain a copy of the License at
-
-    http://www.apache.org/licenses/LICENSE-2.0
--/
-
-
-/-!
-# End-to-End Refutation of Graham's Conjecture on Bipartite Squares
-
-This module combines:
-- `Balance.lean` (balance certificate),
-- `Model.lean` (ordinary graph pebbling, Cartesian products, `HasExactPrice`, `UniversalGraham`),
-- `PlayBalance.lean` (finite-play conservation, rank-weight dissipation, crossing bound via `BipartiteBalance.crossing_count`),
-- `WordGraph.lean` (symbolic finite graph family `J(L)` with `Connected`, `Bipartite`, `selection_lemma`),
-- `ProductLoss.lean` (product unreachability on `J(L) □ J(L)` for all `L ≥ 2^21` via `BipartiteBalance.balance_certificate`,
-  `BipartiteBalance.arc_rate`, `BipartiteBalance.crossing_count`, and `BipartiteBalance.square_contradiction`), and
-- `FactorPrice.lean` (exact ordinary pebbling number `π(J(L)) = 2^D` for all `L ≥ 4`).
-
-Core Lean 4.34.1 end-to-end refutation module.
--/
 
 namespace BipartiteSquare
 
-/-- Main parametric theorem:
-    For every `L ≥ 2^21`, the finite simple graph `J(L)` is connected and bipartite with exact
-    ordinary pebbling number `F = 2^D`, and the explicit board `X0` on `J(L) □ J(L)` has total mass
-    `F^2 + (3L - 24U)B - 1`, places no 1- or 2-pebble piles anywhere, and fails to solve `(p_D, p_D)`. -/
-theorem main_parametric_bipartite_square_disproof (L : Nat) (hL21 : 2 ^ 21 ≤ L) :
-    let hL := (L_ge_2pow21_bounds hL21).1
-    Connected (JGraph L hL) ∧
-    Bipartite (JGraph L hL) ∧
-    HasExactPrice (JGraph L hL) (FParam L) ∧
-    mass (Cart (JGraph L hL) (JGraph L hL)) (X0 hL) =
-      FParam L * FParam L + (3 * L - 24 * UParam) * BParam L - 1 ∧
-    (∀ p, X0 hL p = 0 ∨ 3 ≤ X0 hL p) ∧
-    ¬ Solves (Cart (JGraph L hL) (JGraph L hL)) (X0 hL) (pD L, pD L) := by
-  have hb := L_ge_2pow21_bounds hL21
-  have hL := hb.1
-  refine ⟨JGraph_connected hL, JGraph_bipartite hL, factor_exact_price hL,
-          (X0_mass hL21).2, ?_, X0_not_solves hL21⟩
-  intro p
-  rcases X0_support_no_one_two hL21 p with h0 | h3 | hge3
-  · exact Or.inl h0
-  · exact Or.inr (by omega)
-  · exact Or.inr hge3
+open SimpleGraph PebblingNumberConjecture
 
-/-- Exact-budget specialization: for every `L ≥ 2^21`, there is a losing board of mass exactly
-    `π(J(L))^2 = F^2` on the bipartite square `J(L) □ J(L)`. -/
-theorem main_exact_budget_disproof (L : Nat) (hL21 : 2 ^ 21 ≤ L) :
-    let hL := (L_ge_2pow21_bounds hL21).1
-    Connected (JGraph L hL) ∧
-    Bipartite (JGraph L hL) ∧
-    HasExactPrice (JGraph L hL) (FParam L) ∧
-    mass (Cart (JGraph L hL) (JGraph L hL)) (X0Exact hL) = FParam L * FParam L ∧
-    ¬ Solves (Cart (JGraph L hL) (JGraph L hL)) (X0Exact hL) (pD L, pD L) := by
-  have hL := (L_ge_2pow21_bounds hL21).1
-  rcases X0Exact_mass_and_loss hL21 with ⟨hmass, hloss⟩
-  exact ⟨JGraph_connected hL, JGraph_bipartite hL, factor_exact_price hL, hmass, hloss⟩
-
-/-- Unbounded additive excess on bipartite squares: for every prescribed gap `G : Nat`, there exists
-    a finite connected bipartite graph `J` with exact ordinary pebbling number `P` and a board `X`
-    on `J □ J` of mass at least `P^2 + G` (with no 1- or 2-pebble piles) that fails to solve some target `t`. -/
-theorem main_unbounded_additive_gap (G : Nat) :
-    ∃ (V : Type) (J : Graph V) (P : Nat) (X : Board (V × V)) (t : V × V),
-      Connected J ∧ Bipartite J ∧ HasExactPrice J P ∧
-      P * P + G ≤ mass (Cart J J) X ∧
-      (∀ p, X p = 0 ∨ 3 ≤ X p) ∧
-      ¬ Solves (Cart J J) X t := by
-  let L := G + 2 ^ 21
-  have hL21 : 2 ^ 21 ≤ L := by omega
-  rcases main_parametric_bipartite_square_disproof L hL21 with
-    ⟨hconn, hbip, hprice, hmass, hsupp, hloss⟩
-  let hL := (L_ge_2pow21_bounds hL21).1
-  have hB : 1 ≤ BParam L := two_pow_pos _
-  have hU : UParam = 65536 := rfl
-  have hgap : G + 1 ≤ (3 * L - 24 * UParam) * BParam L := by
-    have h1 : G + 1 ≤ 3 * L - 24 * UParam := by omega
-    have h2 : (3 * L - 24 * UParam) * 1 ≤ (3 * L - 24 * UParam) * BParam L :=
-      Nat.mul_le_mul_left _ hB
-    omega
-  refine ⟨JVert L, JGraph L hL, FParam L, X0 hL, (pD L, pD L),
-          hconn, hbip, hprice, ?_, hsupp, hloss⟩
-  omega
-
-/-- Closed, zero-hypothesis refutation of Graham's conjecture specialized to squares of
-    identical connected bipartite graphs. -/
-theorem refutes_universal_graham_square_bipartite : ¬ UniversalGrahamSquareBipartite := by
-  have hL21 : 2 ^ 21 ≤ 2 ^ 21 := Nat.le_refl _
-  rcases main_exact_budget_disproof (2 ^ 21) hL21 with ⟨hconn, hbip, hprice, hmass, hloss⟩
-  let hL := (L_ge_2pow21_bounds hL21).1
-  exact (refute_graham_from_square_witness (JGraph (2 ^ 21) hL) (FParam (2 ^ 21))
-    hconn hbip hprice.2.1 (X0Exact hL) (pD (2 ^ 21), pD (2 ^ 21)) (by omega) hloss).1
-
-/-- Closed, zero-hypothesis refutation of ordinary universal Graham's pebbling conjecture. -/
-theorem refutes_universal_graham : ¬ UniversalGraham :=
-  fun h => refutes_universal_graham_square_bipartite (universalGraham_implies_square_bipartite h)
-
-end BipartiteSquare
-
-
--- Bridge
-/-
-Copyright 2026 Tyler Wildberger.
-Semantic bridge from Sulaiman Appozai's Core Lean pebbling counterexample (`GrahamPebbling.Main`,
-Apache-2.0) to stock Mathlib `SimpleGraph` (`SimpleGraph.Connected`, `SimpleGraph.IsBipartite`,
-`SimpleGraph.boxProd`) and Google DeepMind's `FormalConjectures` `PebblingNumber` specification.
-
-Licensed under the Apache License, Version 2.0 (the "License");
-you may not use this file except in compliance with the License.
-You may obtain a copy of the License at
-
-    http://www.apache.org/licenses/LICENSE-2.0
--/
-
-
-
-namespace GrahamPebbling.Bridge
-
-open SimpleGraph BipartiteSquare
-
-/-! ## 1. Mathlib `SimpleGraph` Counterpart of `FormalConjectures` Pebbling Semantics -/
-
-/-- One pebbling move on `G : SimpleGraph V`, matching `PebblingNumberConjecture.IsPebblingMove`
-in `FormalConjectures/Wikipedia/PebblingNumberConjecture.lean` verbatim. -/
-def Move {V : Type} [DecidableEq V] (G : SimpleGraph V) (A B : V → ℕ) : Prop :=
-  ∃ v w : V, A v ≥ 2 ∧ G.Adj v w ∧
-    B = fun u =>
-      if u = w then A u + 1
-      else if u = v then A u - 2
-      else A u
-
-/-- Reflexive-transitive closure of `Move G`. -/
-abbrev ReachRTG {V : Type} [DecidableEq V] (G : SimpleGraph V) (A B : V → ℕ) : Prop :=
-  Relation.ReflTransGen (Move G) A B
-
-/-- Set of pebble budgets `n` sufficient to reach every target vertex on `G`. -/
-def AdmissibleBudgets {V : Type} [Fintype V] [DecidableEq V] (G : SimpleGraph V) : Set ℕ :=
-  { n | ∀ D : V → ℕ, (∑ v, D v) = n → ∀ v : V, ∃ D', ReachRTG G D D' ∧ 1 ≤ D' v }
-
-/-- Mathlib `sInf`-based pebbling number matching `PebblingNumberConjecture.PebblingNumber`. -/
-noncomputable def pebblingNum {V : Type} [Fintype V] [DecidableEq V] (G : SimpleGraph V) : ℕ :=
-  sInf (AdmissibleBudgets G)
-
-/-! ## 2. Universal Non-Vacuity (`AdmissibleBudgets G` is Nonempty on Finite Connected Graphs)
-
-Because `sInf (∅ : Set ℕ) = 0` in Lean/Mathlib, proving a genuine lower bound on `sInf` requires
-establishing that `AdmissibleBudgets G` is nonempty for every finite connected graph `G`. -/
-
-theorem reachRTG_push_edge {V : Type} [DecidableEq V] {G : SimpleGraph V} {u w : V}
-    (hadj : G.Adj u w) :
-    ∀ (k : ℕ) (D : V → ℕ), 2 * k ≤ D u → ∃ D', ReachRTG G D D' ∧ D w + k ≤ D' w
-  | 0, D, _ => ⟨D, .refl, by omega⟩
-  | k + 1, D, hD => by
-      have huw : u ≠ w := G.ne_of_adj hadj
-      let D₁ : V → ℕ := fun x =>
-        if x = w then D x + 1
-        else if x = u then D x - 2
-        else D x
-      have hmove : Move G D D₁ := ⟨u, w, by omega, hadj, rfl⟩
-      have hD₁u : D₁ u = D u - 2 := by simp [D₁, huw]
-      have hD₁w : D₁ w = D w + 1 := by simp [D₁]
-      obtain ⟨D', hreach, hle⟩ := reachRTG_push_edge hadj k D₁ (by omega)
-      exact ⟨D', .head hmove hreach, by omega⟩
-
-theorem reachRTG_push_walk {V : Type} [DecidableEq V] {G : SimpleGraph V} :
-    ∀ {u v : V} (p : G.Walk u v) (D : V → ℕ),
-      2 ^ p.length ≤ D u → ∃ D', ReachRTG G D D' ∧ 1 ≤ D' v
-  | _, _, .nil, D, hD => ⟨D, .refl, by simpa using hD⟩
-  | u, _, .cons hadj q, D, hD => by
-      have hlen : 2 * 2 ^ q.length ≤ D u := by
-        simpa [SimpleGraph.Walk.length_cons, Nat.pow_succ, Nat.mul_comm] using hD
-      obtain ⟨D₁, hr₁, hw₁⟩ := reachRTG_push_edge hadj (2 ^ q.length) D hlen
-      obtain ⟨D', hr₂, hv⟩ := reachRTG_push_walk q D₁ (by omega)
-      exact ⟨D', hr₁.trans hr₂, hv⟩
-
-theorem card_mul_two_pow_succ_mem_admissible {V : Type} [Fintype V] [DecidableEq V]
-    (G : SimpleGraph V) (hG : G.Connected) :
-    Fintype.card V * 2 ^ Fintype.card V + 1 ∈ AdmissibleBudgets G := by
-  intro D hsum v
-  have hex : ∃ u : V, 2 ^ Fintype.card V ≤ D u := by
-    by_contra hno
-    have hlt : ∀ x : V, D x < 2 ^ Fintype.card V :=
-      fun x => Nat.lt_of_not_ge (fun hx => hno ⟨x, hx⟩)
-    have hle : (∑ x : V, D x) ≤ ∑ _x : V, 2 ^ Fintype.card V :=
-      Finset.sum_le_sum (fun x _ => Nat.le_of_lt (hlt x))
-    simp only [Finset.sum_const, Finset.card_univ, smul_eq_mul] at hle
-    omega
-  obtain ⟨u, hu⟩ := hex
-  obtain ⟨w⟩ := hG.preconnected u v
-  let p := w.bypass
-  have hp : p.IsPath := w.bypass_isPath
-  have hnodup : p.support.Nodup := hp.support_nodup
-  have hsupp_le : p.support.length ≤ Fintype.card V := by
-    rw [← List.toFinset_card_of_nodup hnodup]
-    exact Finset.card_le_univ _
-  have hplen : p.length ≤ Fintype.card V := by
-    have := SimpleGraph.Walk.length_support p
-    omega
-  have hpow : 2 ^ p.length ≤ D u :=
-    Nat.le_trans (Nat.pow_le_pow_right (by omega) hplen) hu
-  exact reachRTG_push_walk p D hpow
-
-theorem admissibleBudgets_nonempty {V : Type} [Fintype V] [DecidableEq V]
-    (G : SimpleGraph V) (hG : G.Connected) :
-    (AdmissibleBudgets G).Nonempty :=
-  ⟨Fintype.card V * 2 ^ Fintype.card V + 1, card_mul_two_pow_succ_mem_admissible G hG⟩
-
-theorem pebblingNum_mem_admissible {V : Type} [Fintype V] [DecidableEq V]
-    (G : SimpleGraph V) (hG : G.Connected) :
-    pebblingNum G ∈ AdmissibleBudgets G :=
-  Nat.sInf_mem (admissibleBudgets_nonempty G hG)
-
-/-! ## 3. Exact Structural Translation: `BipartiteSquare.Graph` ↔ Mathlib `SimpleGraph` -/
-
-/-- Canonical `Fintype` instance induced by `G.verts` and `G.nodup`. -/
-abbrev fintypeOfGraph {V : Type} (G : BipartiteSquare.Graph V) : Fintype V :=
-  ⟨⟨G.verts, G.nodup⟩, G.complete⟩
-
-/-- Canonical Mathlib `SimpleGraph V` underlying `G : BipartiteSquare.Graph V`. -/
-def toSimpleGraph {V : Type} (G : BipartiteSquare.Graph V) : SimpleGraph V where
+def toSimpleGraph {V : Type} (G : Graph V) : SimpleGraph V where
   Adj := G.adj
   symm := ⟨fun _ _ h => G.symm h⟩
   loopless := ⟨G.irrefl⟩
 
-@[simp]
-theorem toSimpleGraph_adj {V : Type} (G : BipartiteSquare.Graph V) (u v : V) :
-    (toSimpleGraph G).Adj u v ↔ G.adj u v := Iff.rfl
-
-/-- `toSimpleGraph` commutes with Cartesian / box products (`Cart` ↔ `SimpleGraph.boxProd`). -/
-theorem toSimpleGraph_cart {V W : Type} (G : BipartiteSquare.Graph V)
-    (H : BipartiteSquare.Graph W) :
-    toSimpleGraph (BipartiteSquare.Cart G H) = (toSimpleGraph G □ toSimpleGraph H) := by
+theorem toSimpleGraph_cart {V W : Type} (G : Graph V) (H : Graph W) :
+    toSimpleGraph (Cart G H) = (toSimpleGraph G □ toSimpleGraph H) := by
   ext p q
-  simp only [toSimpleGraph_adj, BipartiteSquare.Cart, SimpleGraph.boxProd_adj]
+  simp only [toSimpleGraph, Cart, SimpleGraph.boxProd_adj]
   tauto
 
-/-- `BipartiteSquare.Walk` induces `SimpleGraph.Reachable`. -/
-theorem walk_to_reachable {V : Type} {G : BipartiteSquare.Graph V} {u v : V}
-    (hw : BipartiteSquare.Walk G u v) : (toSimpleGraph G).Reachable u v := by
-  induction hw with
+theorem connected_toSimpleGraph {V : Type} [Nonempty V] {G : Graph V} (hconn : Connected G) :
+    (toSimpleGraph G).Connected := by
+  refine ⟨fun u v => ?_⟩
+  induction hconn u v with
   | refl x => exact SimpleGraph.Reachable.refl x
-  | step hadj _ ih => exact (SimpleGraph.Adj.reachable hadj).trans ih
+  | step hadj _ ih => exact (show (toSimpleGraph G).Adj _ _ from hadj).reachable.trans ih
 
-/-- `BipartiteSquare.Connected` + `[Nonempty V]` gives `(toSimpleGraph G).Connected`. -/
-theorem connected_toSimpleGraph {V : Type} [Nonempty V] {G : BipartiteSquare.Graph V}
-    (hconn : BipartiteSquare.Connected G) : (toSimpleGraph G).Connected :=
-  { preconnected := fun u v => walk_to_reachable (hconn u v) }
-
-/-- `BipartiteSquare.Bipartite` gives Mathlib `(toSimpleGraph G).IsBipartite` (`Colorable 2`). -/
-theorem bipartite_toSimpleGraph {V : Type} {G : BipartiteSquare.Graph V}
-    (hbip : BipartiteSquare.Bipartite G) : (toSimpleGraph G).IsBipartite := by
-  rcases hbip with ⟨col, hcol⟩
-  refine ⟨SimpleGraph.Coloring.mk (fun v => if col v then (1 : Fin 2) else 0) ?_⟩
-  intro u v hadj
-  have hne := hcol u v hadj
-  cases hcu : col u <;> cases hcv : col v <;> simp_all
-
-/-- `BipartiteSquare.mass G D` agrees with `∑ v : V, D v` for every `[Fintype V]` instance. -/
-theorem sum_eq_mass {V : Type} [Fintype V] [DecidableEq V]
-    (G : BipartiteSquare.Graph V) (D : V → ℕ) :
-    (∑ v : V, D v) = BipartiteSquare.mass G D := by
-  have huniv : (Finset.univ : Finset V) = G.verts.toFinset := by
-    ext x
-    simp [G.complete x]
-  rw [huniv, List.sum_toFinset D G.nodup]
-  rfl
-
-/-- Single pebbling steps coincide (`BipartiteSquare.Step G` ↔ `Move (toSimpleGraph G)`). -/
-theorem step_iff_move {V : Type} [DecidableEq V] (G : BipartiteSquare.Graph V) (A B : V → ℕ) :
-    BipartiteSquare.Step G A B ↔ Move (toSimpleGraph G) A B := by
+theorem isReachable_iff {V : Type} [DecidableEq V] (G : SimpleGraph V) (A B : V → ℕ) :
+    IsReachable G A B ↔ Relation.ReflTransGen (IsPebblingMove G) A B := by
   constructor
-  · intro hs
-    cases hs with
-    | move u v hadj hge hu hv hother =>
-      have huv : u ≠ v := fun h => G.irrefl u (h ▸ hadj)
-      refine ⟨u, v, hge, hadj, ?_⟩
-      funext w
-      by_cases hwv : w = v
-      · subst hwv; simp [hv]
-      · by_cases hwu : w = u
-        · subst hwu; simp [hwv, hu]
-        · simp [hwv, hwu, hother w hwu hwv]
-  · rintro ⟨u, v, hge, hadj, rfl⟩
-    have huv : u ≠ v := (toSimpleGraph G).ne_of_adj hadj
-    refine BipartiteSquare.Step.move u v hadj hge ?_ ?_ ?_
-    · simp [huv]
-    · simp
-    · intro w hwu hwv
-      simp [hwv, hwu]
-
-/-- Multi-step pebbling reachability coincides (`BipartiteSquare.Reach G` ↔ `ReachRTG`). -/
-theorem reach_iff_reachRTG {V : Type} [DecidableEq V] (G : BipartiteSquare.Graph V)
-    (A B : V → ℕ) :
-    BipartiteSquare.Reach G A B ↔ ReachRTG (toSimpleGraph G) A B := by
-  constructor
-  · intro hr
-    induction hr with
-    | refl _ => exact .refl
-    | step hs _ ih => exact .head ((step_iff_move G _ _).mp hs) ih
-  · intro hr
-    induction hr with
-    | refl => exact BipartiteSquare.Reach.refl _
-    | tail _ hm ih =>
-      exact ih.trans (BipartiteSquare.Reach.single ((step_iff_move G _ _).mpr hm))
-
-/-- Target solvability coincides (`BipartiteSquare.Solves G D t` ↔ `∃ D', ReachRTG ...`). -/
-theorem solves_iff_reachRTG {V : Type} [DecidableEq V] (G : BipartiteSquare.Graph V)
-    (D : V → ℕ) (t : V) :
-    BipartiteSquare.Solves G D t ↔
-      ∃ D', ReachRTG (toSimpleGraph G) D D' ∧ 1 ≤ D' t := by
-  simp only [BipartiteSquare.Solves, reach_iff_reachRTG]
-
-/-! ## 4. Pebbling Number Bridges (`HasExactPrice` & Losing-Board Lower Bounds) -/
-
-/-- Any losing board `X` of mass `M` on `G` forces every admissible budget `n` to satisfy `M < n`. -/
-theorem lt_of_mem_admissible_of_not_solves {V : Type} [Fintype V] [DecidableEq V]
-    (G : BipartiteSquare.Graph V) {X : V → ℕ} {t : V}
-    (hlose : ¬ BipartiteSquare.Solves G X t)
-    {n : ℕ} (hn : n ∈ AdmissibleBudgets (toSimpleGraph G)) :
-    BipartiteSquare.mass G X < n := by
-  by_contra hle
-  have hle' : n ≤ BipartiteSquare.mass G X := by omega
-  rcases BipartiteSquare.exists_subboard_of_le_mass G.verts G.nodup X n hle' with
-    ⟨D, hDle, _, hDmass⟩
-  have hsum : (∑ v : V, D v) = n := by
-    rw [sum_eq_mass G D]
-    exact hDmass
-  obtain ⟨D', hreach, ht⟩ := hn D hsum t
-  have hsolD : BipartiteSquare.Solves G D t :=
-    (solves_iff_reachRTG G D t).mpr ⟨D', hreach, ht⟩
-  exact hlose (BipartiteSquare.solves_mono hDle hsolD)
-
-/-- If `G` is connected and `X` fails to solve `t`, then `mass G X + 1 ≤ pebblingNum (toSimpleGraph G)`. -/
-theorem mass_succ_le_pebblingNum_of_not_solves {V : Type} [Fintype V] [DecidableEq V]
-    (G : BipartiteSquare.Graph V) (hG : (toSimpleGraph G).Connected)
-    {X : V → ℕ} {t : V} (hlose : ¬ BipartiteSquare.Solves G X t) :
-    BipartiteSquare.mass G X + 1 ≤ pebblingNum (toSimpleGraph G) := by
-  have hmem := pebblingNum_mem_admissible (toSimpleGraph G) hG
-  have hlt := lt_of_mem_admissible_of_not_solves G hlose hmem
-  omega
-
-/-- `BipartiteSquare.HasExactPrice G P` implies `pebblingNum (toSimpleGraph G) = P`. -/
-theorem pebblingNum_eq_of_hasExactPrice {V : Type} [Fintype V] [DecidableEq V]
-    (G : BipartiteSquare.Graph V) {P : ℕ}
-    (hexact : BipartiteSquare.HasExactPrice G P) :
-    pebblingNum (toSimpleGraph G) = P := by
-  rcases hexact with ⟨_, hupper, ⟨C₀, t₀, hC₀mass, hC₀lose⟩⟩
-  apply IsLeast.csInf_eq
-  refine ⟨?_, ?_⟩
-  · intro D hsum v
-    rw [sum_eq_mass G D] at hsum
-    exact (solves_iff_reachRTG G D v).mp (hupper D v (by omega))
-  · intro n hn
-    have hlt := lt_of_mem_admissible_of_not_solves G hC₀lose hn
-    omega
-
-/-- Invariant check: `pebblingNum` depends only on the equality of the `SimpleGraph` when the
-vertex `Fintype` and `DecidableEq` instances are fixed. -/
-theorem pebblingNum_congr {V : Type} [Fintype V] [DecidableEq V]
-    {G₁ G₂ : SimpleGraph V} (h : G₁ = G₂) :
-    pebblingNum G₁ = pebblingNum G₂ := by
-  subst h; rfl
-
-/-! ## 5. Main Mathlib `SimpleGraph` Disproof Theorems (Appozai 2026, Theorem 1.1) -/
-
-/-- Quantitative Theorem 1.1 of Appozai (2026) translated to stock Mathlib `SimpleGraph`:
-for every `L ≥ 2^21`, with `D = (m + 3) * (4 * m^2)` and `m = 2^L - 1`, there exists a finite
-connected bipartite simple graph `G` with `π(G) = 2^D` and
-`π(G □ G) ≥ 2^(2D) + (3L - 24 * 2^16) * 2^(L - 1)`. -/
-theorem appozai_2026_bipartite_square_theorem (L : ℕ) (hL21 : 2 ^ 21 ≤ L) :
-    let m := 2 ^ L - 1
-    let h := 4 * m ^ 2
-    let D := (m + 3) * h
-    ∃ (V : Type) (_ : Fintype V) (_ : DecidableEq V)
-      (G : SimpleGraph V) (_ : G.Connected),
-      G.IsBipartite ∧
-      pebblingNum G = 2 ^ D ∧
-      2 ^ (2 * D) + (3 * L - 24 * 2 ^ 16) * 2 ^ (L - 1) ≤ pebblingNum (G □ G) := by
-  dsimp only
-  rcases BipartiteSquare.main_parametric_bipartite_square_disproof L hL21 with
-    ⟨hconn, hbip, hexact, hXmass, _, hXlose⟩
-  let hL := (BipartiteSquare.L_ge_2pow21_bounds hL21).1
-  let J := BipartiteSquare.JGraph L hL
-  let instFV : Fintype (BipartiteSquare.JVert L) := fintypeOfGraph J
-  have : Nonempty (BipartiteSquare.JVert L) := ⟨BipartiteSquare.p0 L⟩
-  let G := toSimpleGraph J
-  have hG : G.Connected := connected_toSimpleGraph hconn
-  have hGbip : G.IsBipartite := bipartite_toSimpleGraph hbip
-  have hπG : pebblingNum G = 2 ^ ((2 ^ L - 1 + 3) * (4 * (2 ^ L - 1) ^ 2)) := by
-    have h1 := pebblingNum_eq_of_hasExactPrice J hexact
-    simpa [G, BipartiteSquare.FParam, BipartiteSquare.DParam,
-      BipartiteSquare.hParam, BipartiteSquare.mParam] using h1
-  have hCartConn : (toSimpleGraph (BipartiteSquare.Cart J J)).Connected := by
-    rw [toSimpleGraph_cart J J]
-    exact hG.boxProd hG
-  have hXlose' : ¬ BipartiteSquare.Solves (BipartiteSquare.Cart J J)
-      (BipartiteSquare.X0 hL) (BipartiteSquare.pD L, BipartiteSquare.pD L) := hXlose
-  have hXmass' : BipartiteSquare.mass (BipartiteSquare.Cart J J) (BipartiteSquare.X0 hL) =
-      BipartiteSquare.FParam L * BipartiteSquare.FParam L +
-        (3 * L - 24 * BipartiteSquare.UParam) * BipartiteSquare.BParam L - 1 := hXmass
-  have hπSq : BipartiteSquare.mass (BipartiteSquare.Cart J J) (BipartiteSquare.X0 hL) + 1 ≤
-      pebblingNum (G □ G) := by
-    rw [← pebblingNum_congr (toSimpleGraph_cart J J)]
-    exact mass_succ_le_pebblingNum_of_not_solves (BipartiteSquare.Cart J J) hCartConn hXlose'
-  refine ⟨BipartiteSquare.JVert L, instFV, inferInstance, G, hG, hGbip, hπG, ?_⟩
-  have hF : 1 ≤ BipartiteSquare.FParam L := BipartiteSquare.two_pow_pos _
-  have hFF : 1 ≤ BipartiteSquare.FParam L * BipartiteSquare.FParam L := by
-    simpa using Nat.mul_le_mul hF hF
-  have h1 : BipartiteSquare.mass (BipartiteSquare.Cart J J) (BipartiteSquare.X0 hL) + 1 =
-      BipartiteSquare.FParam L * BipartiteSquare.FParam L +
-        (3 * L - 24 * BipartiteSquare.UParam) * BipartiteSquare.BParam L := by
-    omega
-  have hsq : BipartiteSquare.FParam L * BipartiteSquare.FParam L =
-      2 ^ (2 * ((2 ^ L - 1 + 3) * (4 * (2 ^ L - 1) ^ 2))) := by
-    unfold BipartiteSquare.FParam BipartiteSquare.DParam BipartiteSquare.hParam BipartiteSquare.mParam
-    rw [← Nat.pow_add, Nat.two_mul]
-  have hrem : (3 * L - 24 * BipartiteSquare.UParam) * BipartiteSquare.BParam L =
-      (3 * L - 24 * 2 ^ 16) * 2 ^ (L - 1) := rfl
-  rw [h1, hsq, hrem] at hπSq
-  exact hπSq
-
-/-- Unbounded additive violation of Graham's pebbling inequality on Cartesian squares of
-finite connected bipartite graphs: for every `K : ℕ`, `π(G)^2 + K < π(G □ G)`. -/
-theorem bipartite_square_unbounded_excess (K : ℕ) :
-    ∃ (V : Type) (_ : Fintype V) (_ : DecidableEq V)
-      (G : SimpleGraph V) (_ : G.Connected),
-      G.IsBipartite ∧
-      pebblingNum G * pebblingNum G + K < pebblingNum (G □ G) := by
-  let L := K + 1 + 2 ^ 21
-  have hL21 : 2 ^ 21 ≤ L := by omega
-  obtain ⟨V, instFV, instDec, G, hG, hbip, hπG, hπSq⟩ :=
-    appozai_2026_bipartite_square_theorem L hL21
-  refine ⟨V, instFV, instDec, G, hG, hbip, ?_⟩
-  have hsq : pebblingNum G * pebblingNum G =
-      2 ^ (2 * ((2 ^ L - 1 + 3) * (4 * (2 ^ L - 1) ^ 2))) := by
-    rw [hπG, ← Nat.pow_add, Nat.two_mul]
-  have hB : 1 ≤ 2 ^ (L - 1) := BipartiteSquare.two_pow_pos _
-  have hgap : K + 1 ≤ (3 * L - 24 * 2 ^ 16) * 2 ^ (L - 1) := by
-    have h1 : K + 1 ≤ 3 * L - 24 * 2 ^ 16 := by omega
-    calc K + 1 = (K + 1) * 1 := (Nat.mul_one _).symm
-      _ ≤ (3 * L - 24 * 2 ^ 16) * 2 ^ (L - 1) := Nat.mul_le_mul h1 hB
-  omega
-
-end GrahamPebbling.Bridge
-
-section FormalConjecturesBridge
-
-open GrahamPebbling.Bridge
-open PebblingNumberConjecture
-open scoped SimpleGraph
-
-private theorem reachRTG_iff_isReachable {V : Type} [DecidableEq V]
-    (G : SimpleGraph V) (A B : V → ℕ) :
-    ReachRTG G A B ↔ IsReachable G A B := by
-  constructor
-  · intro h
-    induction h with
-    | refl => exact ⟨.refl A⟩
-    | tail _ hstep ih =>
-      obtain ⟨p⟩ := ih
-      exact ⟨.step p hstep⟩
   · rintro ⟨p⟩
     induction p with
     | refl => exact .refl
-    | step _ hstep ih => exact .tail ih hstep
+    | step _ h ih => exact ih.tail h
+  · intro h
+    induction h with
+    | refl => exact ⟨.refl _⟩
+    | tail _ h ih => exact ih.map fun p => .step p h
 
-private theorem pebblingNum_eq_pebblingNumber {V : Type} [Fintype V] [DecidableEq V]
-    (G : SimpleGraph V) :
-    pebblingNum G = PebblingNumber G := by
-  unfold pebblingNum AdmissibleBudgets PebblingNumber NumberOfPebbles
-  congr 1
-  ext n
+theorem move_of_step {V : Type} [DecidableEq V] (G : Graph V) {A B : V → ℕ} (hs : Step G A B) :
+    IsPebblingMove (toSimpleGraph G) A B := by
+  cases hs with
+  | move u v hadj hge hu hv hother =>
+    refine ⟨u, v, hge, hadj, ?_⟩
+    funext w
+    by_cases hwv : w = v
+    · subst hwv; simp [hv]
+    · by_cases hwu : w = u
+      · subst hwu; simp [hwv, hu]
+      · simp [hwv, hwu, hother w hwu hwv]
+
+theorem step_of_move {V : Type} [DecidableEq V] (G : Graph V) {A B : V → ℕ}
+    (hm : IsPebblingMove (toSimpleGraph G) A B) : Step G A B := by
+  obtain ⟨u, v, hge, hadj, rfl⟩ := hm
+  have huv : u ≠ v := (toSimpleGraph G).ne_of_adj hadj
+  refine Step.move u v hadj hge ?_ ?_ ?_
+  · exact (if_neg huv).trans (if_pos rfl)
+  · exact if_pos rfl
+  · intro w hwu hwv
+    exact (if_neg hwv).trans (if_neg hwu)
+
+theorem solves_iff_isReachable {V : Type} [DecidableEq V] (G : Graph V) (D : V → ℕ) (t : V) :
+    Solves G D t ↔ ∃ D' : V → ℕ, IsReachable (toSimpleGraph G) D D' ∧ 1 ≤ D' t := by
+  refine exists_congr fun D' => and_congr_left' ?_
+  rw [isReachable_iff]
   constructor
-  · intro hn D hD v
-    obtain ⟨D', hR, hv⟩ := hn D hD v
-    exact ⟨D', (reachRTG_iff_isReachable G D D').mp hR, hv⟩
-  · intro hn D hD v
-    obtain ⟨D', hR, hv⟩ := hn D hD v
-    exact ⟨D', (reachRTG_iff_isReachable G D D').mpr hR, hv⟩
+  · intro hr
+    induction hr with
+    | refl => exact .refl
+    | step hs _ ih => exact .head (move_of_step G hs) ih
+  · intro hr
+    induction hr with
+    | refl => exact Reach.refl _
+    | tail _ hm ih => exact ih.trans (Reach.single (step_of_move G hm))
 
+theorem push_edge {V : Type} [DecidableEq V] {G : SimpleGraph V} {u w : V} (hadj : G.Adj u w) :
+    ∀ (k : ℕ) (D : V → ℕ), 2 * k ≤ D u →
+      ∃ D' : V → ℕ, Relation.ReflTransGen (IsPebblingMove G) D D' ∧ D w + k ≤ D' w
+  | 0, D, _ => ⟨D, .refl, by omega⟩
+  | k + 1, D, hD => by
+      have huw : u ≠ w := G.ne_of_adj hadj
+      let D₁ : V → ℕ := fun x => if x = w then D x + 1 else if x = u then D x - 2 else D x
+      have hmove : IsPebblingMove G D D₁ := ⟨u, w, by change 2 ≤ D u; omega, hadj, rfl⟩
+      have hD₁u : D₁ u = D u - 2 := by simp [D₁, huw]
+      have hD₁w : D₁ w = D w + 1 := by simp [D₁]
+      obtain ⟨D', hreach, hle⟩ := push_edge hadj k D₁ (by omega)
+      exact ⟨D', .head hmove hreach, by omega⟩
+
+theorem push_walk {V : Type} [DecidableEq V] {G : SimpleGraph V} :
+    ∀ {u v : V} (p : G.Walk u v) (D : V → ℕ), 2 ^ p.length ≤ D u →
+      ∃ D' : V → ℕ, Relation.ReflTransGen (IsPebblingMove G) D D' ∧ 1 ≤ D' v
+  | _, _, .nil, D, hD => ⟨D, .refl, by simpa using hD⟩
+  | u, _, .cons hadj q, D, hD => by
+      have hlen : 2 * 2 ^ q.length ≤ D u := by
+        simpa [SimpleGraph.Walk.length_cons, Nat.pow_succ, Nat.mul_comm] using hD
+      obtain ⟨D₁, hr₁, hw₁⟩ := push_edge hadj (2 ^ q.length) D hlen
+      obtain ⟨D', hr₂, hv⟩ := push_walk q D₁ (by omega)
+      exact ⟨D', hr₁.trans hr₂, hv⟩
+
+theorem pebblingNumber_mem {V : Type} [Fintype V] [DecidableEq V] (G : SimpleGraph V)
+    (hG : G.Connected) (D : V → ℕ) (hD : ∑ x, D x = PebblingNumber G) (v : V) :
+    ∃ D' : V → ℕ, IsReachable G D D' ∧ 1 ≤ D' v := by
+  refine Nat.sInf_mem (s := {n | ∀ D, NumberOfPebbles D = n → ∀ v, ∃ D', IsReachable G D D' ∧
+    1 ≤ D' v}) ⟨Fintype.card V * 2 ^ Fintype.card V + 1, fun D hsum v => ?_⟩ D hD v
+  change ∑ x : V, (D : V → ℕ) x = _ at hsum
+  obtain ⟨u, hu⟩ : ∃ u : V, 2 ^ Fintype.card V ≤ (D : V → ℕ) u := by
+    by_contra hno
+    have hle : ∑ x : V, (D : V → ℕ) x ≤ ∑ _x : V, 2 ^ Fintype.card V :=
+      Finset.sum_le_sum fun x _ => Nat.le_of_lt (Nat.lt_of_not_ge fun hx => hno ⟨x, hx⟩)
+    simp only [Finset.sum_const, Finset.card_univ, smul_eq_mul] at hle
+    omega
+  obtain ⟨w⟩ := hG.preconnected u v
+  have hlen : w.bypass.length < Fintype.card V := w.bypass_isPath.length_lt
+  obtain ⟨D', hr, hv⟩ :=
+    push_walk w.bypass D ((Nat.pow_le_pow_right (by omega) hlen.le).trans hu)
+  exact ⟨D', (isReachable_iff G _ _).2 hr, hv⟩
+
+end BipartiteSquare
+
+open BipartiteSquare PebblingNumberConjecture in
 theorem OMA.disproof : ¬ (type_of% @PebblingNumberConjecture.pebbling_number_conjecture) := by
   intro h
-  obtain ⟨V, instF, instD, G, hG, _, hgap⟩ := bipartite_square_unbounded_excess 0
-  rw [Nat.add_zero, pebblingNum_eq_pebblingNumber G, pebblingNum_eq_pebblingNumber (G □ G)] at hgap
-  exact (not_lt_of_ge (h G G hG hG)) hgap
-
-end FormalConjecturesBridge
+  obtain ⟨L, hL21⟩ : ∃ L : ℕ, 2 ^ 21 ≤ L := ⟨_, le_rfl⟩
+  have hb := L_ge_2pow21_bounds hL21
+  have hL : 4 ≤ L := hb.1
+  let J := JGraph L hL
+  let : Fintype (JVert L) := ⟨⟨J.verts, J.nodup⟩, J.complete⟩
+  have : Nonempty (JVert L) := ⟨p0 L⟩
+  have hsum : ∀ {V : Type} [Fintype V] [DecidableEq V] (G : Graph V) (D : V → ℕ),
+      ∑ v, D v = mass G D := by
+    intro V _ _ G D
+    have huniv : (Finset.univ : Finset V) = G.verts.toFinset := by
+      ext x
+      simp [G.complete x]
+    rw [huniv, List.sum_toFinset D G.nodup]
+    rfl
+  have hG : (toSimpleGraph J).Connected := connected_toSimpleGraph (JGraph_connected hL)
+  have hfactor : PebblingNumber (toSimpleGraph J) ≤ FParam L :=
+    Nat.sInf_le fun D hD v =>
+      (solves_iff_isReachable J D v).1 (factor_upper_exact hL D v ((hsum J D).symm.trans hD))
+  have hprod := h (toSimpleGraph J) (toSimpleGraph J) hG hG
+  have hGG : (toSimpleGraph (Cart J J)).Connected := by
+    rw [toSimpleGraph_cart]
+    exact hG.boxProd hG
+  rw [← toSimpleGraph_cart] at hprod
+  have hle := hprod.trans (Nat.mul_le_mul hfactor hfactor)
+  have hmass : mass (Cart J J) (X0 hL) =
+      FParam L * FParam L + (3 * L - 24 * UParam) * BParam L - 1 := (X0_mass hL21).2
+  have hbig : FParam L * FParam L ≤ mass (Cart J J) (X0 hL) := by
+    have h1 : 1 ≤ (3 * L - 24 * UParam) * BParam L :=
+      Nat.mul_le_mul (show 1 ≤ 3 * L - 24 * UParam by have := hb.2.1; omega) (two_pow_pos _)
+    omega
+  obtain ⟨D, hDle, -, hDmass⟩ :=
+    exists_subboard_of_le_mass (Cart J J).verts (Cart J J).nodup (X0 hL) _ (hle.trans hbig)
+  exact X0_not_solves hL21 (solves_mono hDle ((solves_iff_isReachable _ _ _).2
+    (pebblingNumber_mem _ hGG D ((hsum (Cart J J) D).trans hDmass) (pD L, pD L))))
