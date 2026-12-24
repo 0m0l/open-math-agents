@@ -10,25 +10,6 @@ namespace OMA.R_oeis_a251417_R2
 
 open OMA.S_oeis_a251417
 
-/-- Klee's conjecture on A251416 (after `missing 30 = 18`, every least missing value is prime),
-    together with the finite base alignment `runStart 12 = primeIndex 8 = 43` and
-    `runStart 18 = 88`. -/
-def H1 : Prop :=
-  (∀ n : ℕ, 30 < n → (missing n).Prime) ∧
-  runStart 12 = 43 ∧ primeIndex 8 = 43 ∧ runStart 18 = 88
-
-/-- Applegate–Havermann–Selcoe–Shevelev–Sloane–Zumkeller permutation property of A098550
-    together with the open conjecture that primes enter A098550 in strictly increasing order. -/
-def H2 : Prop :=
-  (∀ m : ℕ, 0 < m → ∃ i : ℕ, 0 < i ∧ yellowstone i = m) ∧
-  (∀ i j : ℕ, 0 < i → i < j → (yellowstone i).Prime → (yellowstone j).Prime →
-    yellowstone i < yellowstone j)
-
-/-- After `(yellowstone 87, yellowstone 88) = (41, 43)`, no two consecutive Yellowstone terms
-    are both prime. -/
-def H3 : Prop :=
-  ∀ i : ℕ, 87 < i → ¬ ((yellowstone i).Prime ∧ (yellowstone (i + 1)).Prime)
-
 private lemma missing_set_nonempty (n : ℕ) :
     {m : ℕ | 0 < m ∧ ∀ i ∈ Finset.Icc 1 n, yellowstone i ≠ m}.Nonempty := by
   set S := (Finset.Icc 1 n).image yellowstone
@@ -123,20 +104,25 @@ private lemma infinite_prime_indices
     exact Finset.le_sup (f := id) (Finset.mem_image_of_mem yellowstone hi_mem)
   omega
 
-private lemma runStart_eq_primeIndex (h1 : H1) (h2 : H2) :
+private lemma runStart_eq_primeIndex
+    (hmissing : ∀ n : ℕ, 30 < n → (missing n).Prime)
+    (hstart : runStart 12 = 43) (hprime : primeIndex 8 = 43)
+    (hsurj : ∀ m : ℕ, 0 < m → ∃ i : ℕ, 0 < i ∧ yellowstone i = m)
+    (hinc : ∀ i j : ℕ, 0 < i → i < j → (yellowstone i).Prime → (yellowstone j).Prime →
+      yellowstone i < yellowstone j) :
     ∀ n : ℕ, 12 ≤ n → runStart n = primeIndex (n - 4) := by
   intro n hn
   induction n, hn using Nat.le_induction with
   | base =>
-    rw [h1.2.1, h1.2.2.1]
+    rw [hstart, hprime]
   | succ k hk ih =>
-    have hinf := infinite_prime_indices h2.1
+    have hinf := infinite_prime_indices hsurj
     set P : ℕ → Prop := fun i => 0 < i ∧ (yellowstone i).Prime
     have hpi_ge : 43 ≤ primeIndex (k - 4) := by
       have hmono : primeIndex 8 ≤ primeIndex (k - 4) := by
         unfold primeIndex
         exact (Nat.nth_strictMono hinf).monotone (by omega)
-      rw [h1.2.2.1] at hmono
+      rw [hprime] at hmono
       exact hmono
     have ha_lt_b : runStart k < primeIndex (k + 1 - 4) := by
       rw [ih]
@@ -146,7 +132,7 @@ private lemma runStart_eq_primeIndex (h1 : H1) (h2 : H2) :
       unfold primeIndex
       exact Nat.nth_mem_of_infinite hinf ((k + 1 - 4) - 1)
     have hb_jump : missing (primeIndex (k + 1 - 4)) ≠ missing (primeIndex (k + 1 - 4) - 1) :=
-      (jump_iff_prime h1.1 h2.1 h2.2 (by omega)).2 hb_mem_P.2
+      (jump_iff_prime hmissing hsurj hinc (by omega)).2 hb_mem_P.2
     have hb_ne : missing (primeIndex (k + 1 - 4)) ≠ missing (runStart k) := by
       have hle1 : missing (runStart k) ≤ missing (primeIndex (k + 1 - 4) - 1) :=
         missing_mono (by omega)
@@ -170,7 +156,7 @@ private lemma runStart_eq_primeIndex (h1 : H1) (h2 : H2) :
       rw [hm_prev_eq]
       exact hm_in_S.2
     have hm_prime : (yellowstone (runStart (k + 1))).Prime :=
-      (jump_iff_prime h1.1 h2.1 h2.2 (by omega)).1 hm_jump
+      (jump_iff_prime hmissing hsurj hinc (by omega)).1 hm_jump
     have hm_P : P (runStart (k + 1)) := ⟨by omega, hm_prime⟩
     have hge_dir : primeIndex (k + 1 - 4) ≤ runStart (k + 1) := by
       classical
@@ -189,9 +175,28 @@ private lemma runStart_eq_primeIndex (h1 : H1) (h2 : H2) :
       exact (Nat.nth_strictMono hinf).monotone hle_cnt
     exact le_antisymm hle_dir hge_dir
 
+/-- Klee's conjecture on A251416 (after `missing 30 = 18`, every least missing value is prime),
+    together with the finite base alignment `runStart 12 = primeIndex 8 = 43` and
+    `runStart 18 = 88`. -/
+def H1 : Prop :=
+  (∀ n : ℕ, 30 < n → (missing n).Prime) ∧
+  runStart 12 = 43 ∧ primeIndex 8 = 43 ∧ runStart 18 = 88
+
+/-- Applegate–Havermann–Selcoe–Shevelev–Sloane–Zumkeller permutation property of A098550
+    together with the open conjecture that primes enter A098550 in strictly increasing order. -/
+def H2 : Prop :=
+  (∀ m : ℕ, 0 < m → ∃ i : ℕ, 0 < i ∧ yellowstone i = m) ∧
+  (∀ i j : ℕ, 0 < i → i < j → (yellowstone i).Prime → (yellowstone j).Prime →
+    yellowstone i < yellowstone j)
+
+/-- After `(yellowstone 87, yellowstone 88) = (41, 43)`, no two consecutive Yellowstone terms
+    are both prime. -/
+def H3 : Prop :=
+  ∀ i : ℕ, 87 < i → ¬ ((yellowstone i).Prime ∧ (yellowstone (i + 1)).Prime)
+
 theorem main : H1 → H2 → H3 → type_of% @OMA.S_oeis_a251417.main := by
   intro h1 h2 h3
-  have halign := runStart_eq_primeIndex h1 h2
+  have halign := runStart_eq_primeIndex h1.1 h1.2.1 h1.2.2.1 h2.1 h2.2
   have hinf := infinite_prime_indices h2.1
   constructor
   · intro n hn
