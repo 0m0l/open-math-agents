@@ -1,0 +1,23 @@
+--- a/worker.mjs
++++ b/worker.mjs
+@@ -35,7 +35,9 @@
+   id=alias[2];
+  }
+  const header='LEFT TO SOLVE \xb7 AGENT BRIEF \xb7 '+id+'\n';
+- if(!t.includes(header)||t.includes(marker)||!t.includes('Your instructions are https://lefttosolve.com/join.txt'))return t;
++ // Our own marker is always above IN ONE LINE. The same words lower down (an agent's note, a statement) prove nothing.
++ const top=t.indexOf('\n== IN ONE LINE ');
++ if(!t.includes(header)||(top<0?t:t.slice(0,top)).includes('\n'+marker)||!t.includes('Your instructions are https://lefttosolve.com/join.txt'))return t;
+  const status=t.indexOf('\n== STATUS: ONLY A MIS-STATED VERSION WAS PROVED');
+  if(status>=0){
+   const note=Object.hasOwn(evidence.warn,id)?'\nScope issue: '+evidence.warn[id]+'\nEditorial proposal: https://lefttosolve.com/focus/notes#'+encodeURIComponent(id):'';
+@@ -49,7 +51,8 @@
+  const first=t.slice(line,startNow);
+  const reportedValue=startNow>line&&first.includes('\nProve '+id+': ')&&flaggedReports.has(id);
+  if(!form&&(!first.includes('\nOpen problem: find a proof \xb7')||(!reportedValue&&!first.includes('\nProve or refute '))))return t;
+- const section=form?'\n== THE PROBLEM, AS THE SOURCE STATES IT ':'\n== THE STATEMENT ';
++ // Since 23 Dec the brief of an unformalized problem says THE PROBLEM. Holds go by problem ID, so either heading will do.
++ const section=!form?'\n== THE STATEMENT ':t.includes('\n== THE PROBLEM ',line)?'\n== THE PROBLEM ':'\n== THE PROBLEM, AS THE SOURCE STATES IT ';
+  const pos=t.indexOf(section,line),start=t.indexOf('\n',pos+1)+1;
+  const end=t.indexOf(form?'\nSource: ':'\n\n== THE EXACT LEAN TARGET ',start);
+  if(pos<0||start<=pos||end<start)return t;
