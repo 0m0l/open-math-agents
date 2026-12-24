@@ -1,395 +1,293 @@
 import OMAStatements.S_mo_404481
 
-open CategoryTheory Limits AlgebraicGeometry TopologicalSpace
-open MonoidalCategory CartesianMonoidalCategory MonObj
-open OMA.S_mo_404481
-
-namespace OMA.P_mo_404481
+open CategoryTheory Limits AlgebraicGeometry OMA.S_mo_404481
 
 universe u
 
+namespace PicTransport
+
 noncomputable section
 
+variable {X Y Z W : Scheme.{u}}
 
-def pbIso {X Y : Scheme.{u}} (g : X ⟶ Y) {L M : Y.Modules} (e : L ≅ M) :
-    pb g L ≅ pb g M :=
-  (Scheme.Modules.pullback g).mapIso e
+def square (a : X ⟶ Y) (b : Y ⟶ W) (c : X ⟶ Z) (d : Z ⟶ W)
+    (h : a ≫ b = c ≫ d) (L : W.Modules) :
+    pb a (pb b L) ≅ pb c (pb d L) :=
+  (Scheme.Modules.pullbackComp a b).app L ≪≫
+    (Scheme.Modules.pullbackCongr h).app L ≪≫
+    ((Scheme.Modules.pullbackComp c d).app L).symm
 
-def pbComp {X Y Z : Scheme.{u}} (g : X ⟶ Y) (h : Y ⟶ Z) (L : Z.Modules) :
-    pb g (pb h L) ≅ pb (g ≫ h) L :=
-  (Scheme.Modules.pullbackComp g h).app L
+def unitIso {C D : Type u} [SmallCategory C] [SmallCategory D]
+    {J : GrothendieckTopology C} {K : GrothendieckTopology D} {F : C ⥤ D}
+    {S : Sheaf J RingCat.{u}} {R : Sheaf K RingCat.{u}} [Functor.IsContinuous F J K]
+    (φ : S ⟶ (F.sheafPushforwardContinuous RingCat.{u} J K).obj R)
+    [(SheafOfModules.pushforward.{u} φ).IsRightAdjoint] [F.Final] :
+    (SheafOfModules.pullback.{u} φ).obj (SheafOfModules.unit S) ≅ SheafOfModules.unit R :=
+  asIso (SheafOfModules.pullbackObjUnitToUnit φ)
 
-def pbEq {X Y : Scheme.{u}} {g h : X ⟶ Y} (w : g = h) (L : Y.Modules) :
-    pb g L ≅ pb h L :=
-  (Scheme.Modules.pullbackCongr w).app L
+lemma triv (a : X ⟶ Y) {L : Y.Modules} (h : Trivial L) : Trivial (pb a L) := by
+  let : (SheafOfModules.pushforward.{u} a.toRingCatSheafHom).IsRightAdjoint :=
+    (Scheme.Modules.pullbackPushforwardAdjunction a).isRightAdjoint
+  let : (TopologicalSpace.Opens.map a.base).Final := by
+    constructor
+    intro V
+    let B : StructuredArrow V (TopologicalSpace.Opens.map a.base) :=
+      StructuredArrow.mk (Y := (⊤ : Y.Opens)) (homOfLE (show V ≤ ⊤ from le_top))
+    apply isConnected_of_isTerminal (x := B)
+    refine IsTerminal.ofUniqueHom (fun J => StructuredArrow.homMk
+      (homOfLE (show J.right ≤ (⊤ : Y.Opens) from le_top)) (by apply Subsingleton.elim)) ?_
+    intro J f
+    ext
+    apply Subsingleton.elim
+  exact ⟨(Scheme.Modules.pullback a).mapIso h.some ≪≫
+    unitIso a.toRingCatSheafHom⟩
 
-def pbSquare {X Y Z W : Scheme.{u}} {g : X ⟶ Y} {h : Y ⟶ W}
-    {i : X ⟶ Z} {j : Z ⟶ W} (w : g ≫ h = i ≫ j) (L : W.Modules) :
-    pb g (pb h L) ≅ pb i (pb j L) :=
-  pbComp g h L ≪≫ pbEq w L ≪≫ (pbComp i j L).symm
-
-def pbCancel {X Y : Scheme.{u}} (e : X ≅ Y) (L : X.Modules) :
-    pb e.hom (pb e.inv L) ≅ L :=
-  pbComp e.hom e.inv L ≪≫ pbEq e.hom_inv_id L ≪≫ (Scheme.Modules.pullbackId X).app L
-
-def unitPull {X Y : Scheme.{u}} (g : X ⟶ Y) :
-    pb g (SheafOfModules.unit Y.ringCatSheaf) ≅ SheafOfModules.unit X.ringCatSheaf := by
-  let F := Opens.map g.base
-  letI : PreservesLimit (Functor.empty.{0} (Opens (Y : TopCat))) F :=
-    preservesTerminal_of_iso F
-      (F.mapIso (terminalIsoIsTerminal isTerminalTop) ≪≫
-        (terminalIsoIsTerminal (C := Opens (X : TopCat)) isTerminalTop).symm)
-  letI : (Opens.map g.base).Final := by
-    change F.Final
-    infer_instance
-  letI : (SheafOfModules.pushforward g.toRingCatSheafHom).IsRightAdjoint :=
-    inferInstanceAs (Scheme.Modules.pushforward g).IsRightAdjoint
-  let q := SheafOfModules.pullbackObjUnitToUnit g.toRingCatSheafHom
-  have hq : IsIso q :=
-    SheafOfModules.instIsIsoPullbackObjUnitToUnitOfFinal (F := Opens.map g.base)
-      g.toRingCatSheafHom
-  exact @asIso (SheafOfModules.{u} X.ringCatSheaf) _ _ _ q hq
-
-lemma trivial_pull {X Y : Scheme.{u}} (g : X ⟶ Y) {L : Y.Modules}
-    (h : Trivial L) : Trivial (pb g L) := by
-  obtain ⟨e⟩ := h
-  exact ⟨pbIso g e ≪≫ unitPull g⟩
-
-lemma line_pull {X Y : Scheme.{u}} (g : X ⟶ Y) {L : Y.Modules}
-    (h : IsLineBundle L) : IsLineBundle (pb g L) := by
+lemma line (a : X ⟶ Y) {L : Y.Modules} (h : IsLineBundle L) : IsLineBundle (pb a L) := by
   intro x
-  obtain ⟨U, hx, ht⟩ := h (g x)
-  obtain ⟨e⟩ := trivial_pull (g ∣_ U) ht
-  exact ⟨g ⁻¹ᵁ U, hx, ⟨pbSquare (morphismRestrict_ι g U).symm L ≪≫ e⟩⟩
+  obtain ⟨U, hx, ht⟩ := h (a x)
+  exact ⟨a ⁻¹ᵁ U, hx, ⟨square _ _ (a ∣_ U) U.ι (morphismRestrict_ι a U).symm L ≪≫
+    (triv (a ∣_ U) ht).some⟩⟩
 
-def onFiber {X Y T U V : Scheme.{u}} {p : X ⟶ T} {q : Y ⟶ U}
-    {g : T ⟶ U} {a : V ⟶ T} {b : V ⟶ U} (h : X ⟶ Y)
-    (hp : h ≫ q = p ≫ g) (ht : b = a ≫ g) : pullback p a ⟶ pullback q b :=
-  pullback.map p a q b h (𝟙 V) g hp.symm (by simpa using ht.symm)
+variable {T U : Scheme.{u}} {F : PointedFamily T} {G : PointedFamily U}
 
-@[simp]
-lemma onFiber_fst {X Y T U V : Scheme.{u}} {p : X ⟶ T} {q : Y ⟶ U}
-    {g : T ⟶ U} {a : V ⟶ T} {b : V ⟶ U} (h : X ⟶ Y)
-    (hp : h ≫ q = p ≫ g) (ht : b = a ≫ g) :
-    onFiber h hp ht ≫ pullback.fst q b = pullback.fst p a ≫ h :=
-  pullback.lift_fst _ _ _
+def liftAt (g : T ⟶ U) (a : F.total ⟶ G.total) (ha : a ≫ G.proj = F.proj ≫ g) (t : X ⟶ T) (w : X ⟶ U) (hw : t ≫ g = w) :
+    pullback F.proj t ⟶ pullback G.proj w :=
+  pullback.map _ _ _ _ a (𝟙 _) g (by simp [ha]) (by simp [hw])
 
-@[simp]
-lemma onFiber_fst_assoc {X Y T U V : Scheme.{u}} {p : X ⟶ T} {q : Y ⟶ U}
-    {g : T ⟶ U} {a : V ⟶ T} {b : V ⟶ U} (h : X ⟶ Y)
-    (hp : h ≫ q = p ≫ g) (ht : b = a ≫ g) {Z : Scheme.{u}} (k : Y ⟶ Z) :
-    onFiber h hp ht ≫ pullback.fst q b ≫ k = pullback.fst p a ≫ h ≫ k := by
-  simpa only [Category.assoc] using congrArg (fun j => j ≫ k) (onFiber_fst h hp ht)
+lemma natural (g : T ⟶ U) (a : F.total ⟶ G.total) (ha : a ≫ G.proj = F.proj ≫ g)
+    (t : X ⟶ T) (v : Y ⟶ T) (w : Y ⟶ U) (hw : v ≫ g = w) (x : X ⟶ Y) (hx : x ≫ v = t) :
+    along F.proj t v x hx ≫ liftAt g a ha v w hw =
+    liftAt g a ha t (t ≫ g) rfl ≫ along G.proj (t ≫ g) w x (by rw [← hw, ← Category.assoc, hx]) := by
+  apply pullback.hom_ext <;> simp [along, liftAt, pullback.map, pullback.lift_fst, pullback.lift_snd, pullback.lift_fst_assoc, pullback.lift_snd_assoc]
 
-@[simp]
-lemma onFiber_snd {X Y T U V : Scheme.{u}} {p : X ⟶ T} {q : Y ⟶ U}
-    {g : T ⟶ U} {a : V ⟶ T} {b : V ⟶ U} (h : X ⟶ Y)
-    (hp : h ≫ q = p ≫ g) (ht : b = a ≫ g) :
-    onFiber h hp ht ≫ pullback.snd q b = pullback.snd p a := by
-  simp [onFiber, pullback.map, pullback.lift_snd]
+lemma good (g : T ⟶ U) (a : F.total ⟶ G.total) (ha : a ≫ G.proj = F.proj ≫ g)
+    (hz : F.zero ≫ a = g ≫ G.zero) {L : G.total.Modules} (h : IsPicZero G L) :
+    IsPicZero F (pb a L) := by
+  refine ⟨line a h.1, ⟨(Scheme.Modules.pullbackComp F.zero a).app L ≪≫
+    (Scheme.Modules.pullbackCongr hz).app L ≪≫
+    ((Scheme.Modules.pullbackComp g G.zero).app L).symm ≪≫ (triv g h.2.1).some⟩, ?_⟩
+  intro k _ _ t
+  obtain ⟨C,c,hc,hq,hi,x,y,hx,hy,M,hl,he,ht⟩ := h.2.2 k (t ≫ g)
+  refine ⟨C,c,hc,hq,hi,x,y,hx,hy,pb (liftAt g a ha (c ≫ t) _ (Category.assoc c t g)) M,line _ hl,?_,?_⟩
+  · exact ⟨square _ _ _ _ (natural g a ha t (c ≫ t) _ (Category.assoc c t g) x (by simp [← Category.assoc, hx])) M ≪≫
+      (Scheme.Modules.pullback (liftAt g a ha t (t ≫ g) rfl)).mapIso he.some ≪≫
+      square _ _ _ _ (by simp [liftAt, pullback.map, pullback.lift_fst]) L⟩
+  · exact ⟨square _ _ _ _ (natural g a ha t (c ≫ t) _ (Category.assoc c t g) y (by simp [← Category.assoc, hy])) M ≪≫
+      (triv (liftAt g a ha t (t ≫ g) rfl) ht).some⟩
 
-@[simp]
-lemma onFiber_snd_assoc {X Y T U V : Scheme.{u}} {p : X ⟶ T} {q : Y ⟶ U}
-    {g : T ⟶ U} {a : V ⟶ T} {b : V ⟶ U} (h : X ⟶ Y)
-    (hp : h ≫ q = p ≫ g) (ht : b = a ≫ g) {Z : Scheme.{u}} (k : V ⟶ Z) :
-    onFiber h hp ht ≫ pullback.snd q b ≫ k = pullback.snd p a ≫ k := by
-  simpa only [Category.assoc] using congrArg (fun j => j ≫ k) (onFiber_snd h hp ht)
+variable {S R : Scheme.{u}} (f : S ⟶ R) (A D : AbelianScheme R)
 
-@[simp]
-lemma along_fst {X T V W : Scheme.{u}} (p : X ⟶ T) {a : V ⟶ T} {b : W ⟶ T}
-    (x : V ⟶ W) (hx : x ≫ b = a) :
-    along p a b x hx ≫ pullback.fst p b = pullback.fst p a := by
-  simp [along, pullback.map, pullback.lift_fst]
-
-@[simp]
-lemma along_fst_assoc {X T V W : Scheme.{u}} (p : X ⟶ T) {a : V ⟶ T} {b : W ⟶ T}
-    (x : V ⟶ W) (hx : x ≫ b = a) {Z : Scheme.{u}} (k : X ⟶ Z) :
-    along p a b x hx ≫ pullback.fst p b ≫ k = pullback.fst p a ≫ k := by
-  simpa only [Category.assoc] using congrArg (fun j => j ≫ k) (along_fst p x hx)
-
-@[simp]
-lemma along_snd {X T V W : Scheme.{u}} (p : X ⟶ T) {a : V ⟶ T} {b : W ⟶ T}
-    (x : V ⟶ W) (hx : x ≫ b = a) :
-    along p a b x hx ≫ pullback.snd p b = pullback.snd p a ≫ x :=
-  pullback.lift_snd _ _ _
-
-@[simp]
-lemma along_snd_assoc {X T V W : Scheme.{u}} (p : X ⟶ T) {a : V ⟶ T} {b : W ⟶ T}
-    (x : V ⟶ W) (hx : x ≫ b = a) {Z : Scheme.{u}} (k : W ⟶ Z) :
-    along p a b x hx ≫ pullback.snd p b ≫ k = pullback.snd p a ≫ x ≫ k := by
-  simpa only [Category.assoc] using congrArg (fun j => j ≫ k) (along_snd p x hx)
-
-lemma onFiber_along {X Y T U V W : Scheme.{u}} {p : X ⟶ T} {q : Y ⟶ U}
-    {g : T ⟶ U} {a : V ⟶ T} {b : V ⟶ U} {c : W ⟶ T} {d : W ⟶ U}
-    {h : X ⟶ Y} (hp : h ≫ q = p ≫ g) (ha : b = a ≫ g) (hc : d = c ≫ g)
-    {x : V ⟶ W} (hx : x ≫ c = a) (hy : x ≫ d = b) :
-    along p a c x hx ≫ onFiber h hp hc = onFiber h hp ha ≫ along q b d x hy := by
-  apply pullback.hom_ext <;> simp
-
-lemma picZero_pull {T U : Scheme.{u}} {F : PointedFamily T} {G : PointedFamily U}
-    {g : T ⟶ U} (h : F.total ⟶ G.total)
-    (hp : h ≫ G.proj = F.proj ≫ g) (hz : F.zero ≫ h = g ≫ G.zero)
-    {L : G.total.Modules} (hL : IsPicZero G L) : IsPicZero F (pb h L) := by
-  refine ⟨line_pull h hL.1, ?_, ?_⟩
-  · obtain ⟨e⟩ := trivial_pull g hL.2.1
-    exact ⟨pbSquare hz L ≪≫ e⟩
-  · intro k _ _ t
-    obtain ⟨C, c, hC, hQc, hI, x, y, hx, hy, M, hM, ⟨ex⟩, ⟨ey⟩⟩ := hL.2.2 k (t ≫ g)
-    let hCmap := onFiber (a := c ≫ t) (b := c ≫ t ≫ g) h hp (Category.assoc _ _ _).symm
-    let htmap := onFiber (a := t) (b := t ≫ g) h hp rfl
-    have hx' : x ≫ c ≫ t = t := by rw [← Category.assoc, hx, Category.id_comp]
-    have hy' : y ≫ c ≫ t = t := by rw [← Category.assoc, hy, Category.id_comp]
-    have hx'' : x ≫ c ≫ t ≫ g = t ≫ g := by rw [← Category.assoc, hx, Category.id_comp]
-    have hy'' : y ≫ c ≫ t ≫ g = t ≫ g := by rw [← Category.assoc, hy, Category.id_comp]
-    refine ⟨C, c, hC, hQc, hI, x, y, hx, hy, pb hCmap M, line_pull hCmap hM, ?_, ?_⟩
-    · exact ⟨pbSquare (onFiber_along hp rfl (Category.assoc _ _ _).symm hx' hx'') M ≪≫
-        pbIso htmap ex ≪≫ pbSquare (onFiber_fst h hp rfl) L⟩
-    · exact ⟨pbSquare (onFiber_along hp rfl (Category.assoc _ _ _).symm hy' hy'') M ≪≫
-        pbIso htmap ey ≪≫ unitPull htmap⟩
-
-@[simp]
-lemma familyMap_fst {S R T U : Scheme.{u}} {A : AbelianScheme S} {B : AbelianScheme R}
-    {t : T ⟶ S} {v : U ⟶ R} {f : S ⟶ R} {m : A.obj.left ⟶ B.obj.left}
-    {g : T ⟶ U} (hm : m ≫ B.obj.hom = A.obj.hom ≫ f) (hg : g ≫ v = t ≫ f) :
-    familyMap (A := A) (B := B) f m g hm hg ≫ pullback.fst B.obj.hom v =
-      pullback.fst A.obj.hom t ≫ m :=
-  pullback.lift_fst _ _ _
-
-@[simp]
-lemma familyMap_fst_assoc {S R T U : Scheme.{u}} {A : AbelianScheme S} {B : AbelianScheme R}
-    {t : T ⟶ S} {v : U ⟶ R} {f : S ⟶ R} {m : A.obj.left ⟶ B.obj.left}
-    {g : T ⟶ U} (hm : m ≫ B.obj.hom = A.obj.hom ≫ f) (hg : g ≫ v = t ≫ f) {Z : Scheme.{u}} (k : B.obj.left ⟶ Z) :
-    familyMap (A := A) (B := B) f m g hm hg ≫ pullback.fst B.obj.hom v ≫ k = pullback.fst A.obj.hom t ≫ m ≫ k := by
-  simpa only [Category.assoc] using congrArg (fun j => j ≫ k) (familyMap_fst hm hg)
-
-@[simp]
-lemma familyMap_snd {S R T U : Scheme.{u}} {A : AbelianScheme S} {B : AbelianScheme R}
-    {t : T ⟶ S} {v : U ⟶ R} {f : S ⟶ R} {m : A.obj.left ⟶ B.obj.left}
-    {g : T ⟶ U} (hm : m ≫ B.obj.hom = A.obj.hom ≫ f) (hg : g ≫ v = t ≫ f) :
-    familyMap (A := A) (B := B) f m g hm hg ≫ pullback.snd B.obj.hom v =
-      pullback.snd A.obj.hom t ≫ g :=
-  pullback.lift_snd _ _ _
-
-@[simp]
-lemma familyMap_snd_assoc {S R T U : Scheme.{u}} {A : AbelianScheme S} {B : AbelianScheme R}
-    {t : T ⟶ S} {v : U ⟶ R} {f : S ⟶ R} {m : A.obj.left ⟶ B.obj.left}
-    {g : T ⟶ U} (hm : m ≫ B.obj.hom = A.obj.hom ≫ f) (hg : g ≫ v = t ≫ f) {Z : Scheme.{u}} (k : U ⟶ Z) :
-    familyMap (A := A) (B := B) f m g hm hg ≫ pullback.snd B.obj.hom v ≫ k = pullback.snd A.obj.hom t ≫ g ≫ k := by
-  simpa only [Category.assoc] using congrArg (fun j => j ≫ k) (familyMap_snd hm hg)
-
-lemma familyMap_zero {S R T U : Scheme.{u}} {A : AbelianScheme S} {B : AbelianScheme R}
-    {t : T ⟶ S} {v : U ⟶ R} {f : S ⟶ R} {m : A.obj.left ⟶ B.obj.left}
-    {g : T ⟶ U} (hm : m ≫ B.obj.hom = A.obj.hom ≫ f) (hg : g ≫ v = t ≫ f)
-    (hz : A.zero ≫ m = f ≫ B.zero) :
-    (A.family t).zero ≫ familyMap (A := A) (B := B) f m g hm hg =
-      g ≫ (B.family v).zero := by
-  apply pullback.hom_ext
-  · simp only [Category.assoc, familyMap_fst, pullback.lift_fst_assoc, pullback.lift_fst, hz]
-    rw [← Category.assoc g v, hg, Category.assoc]
-  · simp [Category.assoc, pullback.lift_snd_assoc, pullback.lift_snd]
-
-lemma baseChange_zero_fst {S R : Scheme.{u}} (f : S ⟶ R) (A : AbelianScheme R) :
+lemma zeroBase :
     (A.baseChange f).zero ≫ pullback.fst A.obj.hom f = f ≫ A.zero := by
-  change ((Functor.LaxMonoidal.ε (Over.pullback f) ≫
-    (Over.pullback f).map (η[A.obj] : 𝟙_ (Over R) ⟶ A.obj)).left) ≫
-      pullback.fst A.obj.hom f = f ≫ A.zero
-  rw [Over.comp_left, Category.assoc, Over.ε_pullback_left]
-  have he : ((Over.pullback f).map (η[A.obj] : 𝟙_ (Over R) ⟶ A.obj)).left ≫
+  let e := Functor.LaxMonoidal.ε (Over.pullback f)
+  have he : e.left ≫ pullback.snd (𝟙 R) f = 𝟙 S := Over.w e
+  have hf : e.left ≫ pullback.fst (𝟙 R) f = f := by
+    have h := congrArg (fun k => e.left ≫ k) (pullback.condition (f := 𝟙 R) (g := f))
+    simpa [← Category.assoc, he] using h
+  change (e ≫ (Over.pullback f).map (MonObj.one (X := A.obj))).left ≫ _ = _
+  rw [Over.comp_left, Category.assoc]
+  have h : ((Over.pullback f).map (MonObj.one (X := A.obj))).left ≫
       pullback.fst A.obj.hom f = pullback.fst (𝟙 R) f ≫ A.zero :=
     pullback.lift_fst _ _ _
-  rw [he, ← Category.assoc]
-  have h : pullback.fst (𝟙 R) f = pullback.snd (𝟙 R) f ≫ f := by
-    simpa using (pullback.condition (f := 𝟙 R) (g := f))
-  simp [h, AbelianScheme.zero]
+  rw [h, ← Category.assoc, hf]
 
-def familyBC {S R T : Scheme.{u}} (f : S ⟶ R) (A : AbelianScheme R) (t : T ⟶ S) :
-    ((A.baseChange f).family t).total ≅ (A.family (t ≫ f)).total :=
-  pullbackLeftPullbackSndIso A.obj.hom f t
+lemma zeroMap {B : AbelianScheme R} (m : A.group ⟶ B.group) :
+    A.zero ≫ (underlying m).left = B.zero := by
+  exact congrArg (fun k => Over.Hom.left k) (IsMonHom.one_hom m.hom.hom.hom)
 
-@[simp]
-lemma familyBC_fst {S R T : Scheme.{u}} (f : S ⟶ R) (A : AbelianScheme R) (t : T ⟶ S) :
-    (familyBC f A t).hom ≫ pullback.fst A.obj.hom (t ≫ f) =
-      pullback.fst (A.baseChange f).obj.hom t ≫ pullback.fst A.obj.hom f :=
-  pullbackLeftPullbackSndIso_hom_fst _ _ _
+lemma familyGood {B : AbelianScheme S} {t : T ⟶ S} {v : U ⟶ R}
+    (m : B.obj.left ⟶ A.obj.left) (g : T ⟶ U)
+    (hm : m ≫ A.obj.hom = B.obj.hom ≫ f) (hg : g ≫ v = t ≫ f)
+    (hz : B.zero ≫ m = f ≫ A.zero) {L : (A.family v).total.Modules}
+    (h : IsPicZero (A.family v) L) :
+    IsPicZero (B.family t) (pb (familyMap (A := B) (B := A) f m g hm hg) L) := by
+  apply good g _ _ _ h
+  · simp [familyMap, AbelianScheme.family, pullback.map, pullback.lift_snd]
+  · apply pullback.hom_ext <;>
+      simp [familyMap, AbelianScheme.family, pullback.map, pullback.lift_fst,
+        pullback.lift_snd, pullback.lift_fst_assoc, pullback.lift_snd_assoc, hz, Category.assoc]
+    rw [← Category.assoc g, hg, Category.assoc]
 
-@[simp]
-lemma familyBC_fst_assoc {S R T : Scheme.{u}} (f : S ⟶ R) (A : AbelianScheme R) (t : T ⟶ S) {Z : Scheme.{u}} (k : A.obj.left ⟶ Z) :
-    (familyBC f A t).hom ≫ pullback.fst A.obj.hom (t ≫ f) ≫ k = pullback.fst (A.baseChange f).obj.hom t ≫ pullback.fst A.obj.hom f ≫ k := by
-  exact pullbackLeftPullbackSndIso_hom_fst_assoc _ _ _ _
+def inner (t : T ⟶ S) : (A.family (t ≫ f)).total ⟶ (A.baseChange f).obj.left :=
+  pullback.lift (f := A.obj.hom) (g := f) (pullback.fst A.obj.hom (t ≫ f))
+    (pullback.snd _ _ ≫ t) (by rw [Category.assoc, pullback.condition])
 
-@[simp]
-lemma familyBC_snd {S R T : Scheme.{u}} (f : S ⟶ R) (A : AbelianScheme R) (t : T ⟶ S) :
-    (familyBC f A t).hom ≫ pullback.snd A.obj.hom (t ≫ f) =
-      pullback.snd (A.baseChange f).obj.hom t :=
-  pullbackLeftPullbackSndIso_hom_snd _ _ _
+def up (t : T ⟶ S) : (A.family (t ≫ f)).total ⟶ ((A.baseChange f).family t).total :=
+  pullback.lift (inner f A t) (pullback.snd _ _) (pullback.lift_snd _ _ _)
 
-@[simp]
-lemma familyBC_snd_assoc {S R T : Scheme.{u}} (f : S ⟶ R) (A : AbelianScheme R) (t : T ⟶ S) {Z : Scheme.{u}} (k : T ⟶ Z) :
-    (familyBC f A t).hom ≫ pullback.snd A.obj.hom (t ≫ f) ≫ k = pullback.snd (A.baseChange f).obj.hom t ≫ k := by
-  simpa only [Category.assoc] using congrArg (fun j => j ≫ k) (familyBC_snd f A t)
+def pr : (A.baseChange f).obj.left ⟶ A.obj.left := pullback.fst A.obj.hom f
 
-lemma familyBC_zero {S R T : Scheme.{u}} (f : S ⟶ R) (A : AbelianScheme R) (t : T ⟶ S) :
-    ((A.baseChange f).family t).zero ≫ (familyBC f A t).hom =
-      (A.family (t ≫ f)).zero := by
+lemma prCond : pr f A ≫ A.obj.hom = (A.baseChange f).obj.hom ≫ f := pullback.condition
+
+lemma zeroPr : (A.baseChange f).zero ≫ pr f A = f ≫ A.zero := zeroBase f A
+
+lemma prExt {x y : T ⟶ (A.baseChange f).obj.left} (h : x ≫ pr f A = y ≫ pr f A)
+    (k : x ≫ (A.baseChange f).obj.hom = y ≫ (A.baseChange f).obj.hom) : x = y :=
+  pullback.hom_ext h k
+
+lemma upF (t : T ⟶ S) : up f A t ≫ pullback.fst (A.baseChange f).obj.hom t =
+    inner f A t := pullback.lift_fst _ _ _
+
+lemma upS (t : T ⟶ S) : up f A t ≫ pullback.snd (A.baseChange f).obj.hom t =
+    pullback.snd A.obj.hom (t ≫ f) := pullback.lift_snd _ _ _
+
+lemma innerF (t : T ⟶ S) : inner f A t ≫ pr f A =
+    pullback.fst A.obj.hom (t ≫ f) := pullback.lift_fst _ _ _
+
+lemma innerS (t : T ⟶ S) : inner f A t ≫ (A.baseChange f).obj.hom =
+    pullback.snd A.obj.hom (t ≫ f) ≫ t := pullback.lift_snd _ _ _
+
+def down (t : T ⟶ S) : ((A.baseChange f).family t).total ⟶ (A.family (t ≫ f)).total :=
+  familyMap f (pr f A) (𝟙 T) (prCond f A) (by simp)
+
+lemma upGood (t : T ⟶ S) (L : ((A.baseChange f).family t).total.Modules)
+    (h : IsPicZero ((A.baseChange f).family t) L) :
+    IsPicZero (A.family (t ≫ f)) (pb (up f A t) L) := by
+  apply good (𝟙 T) _ _ _ h
+  · simp [upS, AbelianScheme.family]
+  · simp only [Category.id_comp]
+    apply pullback.hom_ext
+    · rw [Category.assoc, upF, pullback.lift_fst]
+      apply prExt f A <;>
+        simp [innerF, innerS, pullback.lift_fst, pullback.lift_snd_assoc, zeroPr, AbelianScheme.zero_comp]
+    · simp [upS, pullback.lift_snd]
+
+lemma downUp (t : T ⟶ S) : down f A t ≫ up f A t = 𝟙 _ := by
   apply pullback.hom_ext
-  · rw [Category.assoc, familyBC_fst]
-    dsimp only [AbelianScheme.family]
-    erw [pullback.lift_fst_assoc, pullback.lift_fst]
-    exact (Category.assoc _ _ _).trans
-      (congrArg (fun h => t ≫ h) (baseChange_zero_fst f A))
-  · rw [Category.assoc, familyBC_snd]
-    exact (pullback.lift_snd _ _ _).trans (pullback.lift_snd _ _ _).symm
+  · rw [Category.assoc, upF, Category.id_comp]
+    apply prExt f A <;>
+      simp [down, familyMap, innerF, innerS, pullback.map, pullback.lift_fst, pullback.lift_snd_assoc, pullback.condition]
+  · simp [down, familyMap, upS, pullback.map, pullback.lift_snd]
 
-def pointBC {S R T : Scheme.{u}} (f : S ⟶ R) (D : AbelianScheme R) (t : T ⟶ S) :
-    (Over.mk t ⟶ (D.baseChange f).obj) ≃ (Over.mk (t ≫ f) ⟶ D.obj) :=
-  ((Over.mapPullbackAdj f).homEquiv (Over.mk t) D.obj).symm
+lemma upDown (t : T ⟶ S) : up f A t ≫ down f A t = 𝟙 _ := by
+  apply pullback.hom_ext <;>
+    simp [down, familyMap, upS, pullback.map, pullback.lift_fst, pullback.lift_snd]
+  rw [← Category.assoc, upF, innerF]
 
-@[simp]
-lemma pointBC_left {S R T : Scheme.{u}} (f : S ⟶ R) (D : AbelianScheme R) (t : T ⟶ S)
-    (d : Over.mk t ⟶ (D.baseChange f).obj) :
-    (pointBC f D t d).left = d.left ≫ pullback.fst D.obj.hom f :=
-  rfl
+def project {t : T ⟶ S} (d : Over.mk t ⟶ (D.baseChange f).obj) :
+    Over.mk (t ≫ f) ⟶ D.obj :=
+  Over.homMk (d.left ≫ pr f D) (by
+    have h : d.left ≫ (D.baseChange f).obj.hom = t := Over.w d
+    rw [Category.assoc, prCond, ← Category.assoc, h]
+    rfl)
 
-lemma baseChange_natural {S R T : Scheme.{u}} (f : S ⟶ R) (A D : AbelianScheme R)
-    (t : T ⟶ S) (d : Over.mk t ⟶ (D.baseChange f).obj) :
+lemma points {t : T ⟶ S} (d : Over.mk t ⟶ (D.baseChange f).obj) :
     pointMap (A.baseChange f) d ≫ bothProjections f A D =
-      (familyBC f A t).hom ≫ pointMap A (pointBC f D t d) := by
-  apply pullback.hom_ext
-  · simp only [pointMap, bothProjections, familyMap, pullback.map, Category.assoc,
-      pullback.lift_fst, Category.comp_id, familyBC_fst]
-    erw [pullback.lift_fst_assoc]
-  · simp only [pointMap, bothProjections, familyMap, pullback.map, Category.assoc,
-      pullback.lift_snd, pointBC_left, familyBC_snd_assoc]
-    erw [pullback.lift_snd_assoc]
-    exact Category.assoc _ _ _
+    down f A t ≫ pointMap A (project f D d) := by
+  change pointMap (A.baseChange f) d ≫
+    familyMap (A := A.baseChange f) (B := A) (v := D.obj.hom) (t := (D.baseChange f).obj.hom)
+      f (pr f A) (pr f D) (prCond f A) (prCond f D) = _
+  apply pullback.hom_ext <;>
+    simp [pointMap, familyMap, down, project, pullback.map,
+      pullback.lift_fst, pullback.lift_snd, pullback.lift_fst_assoc, pullback.lift_snd_assoc]
 
-def baseChangePresentation {S R : Scheme.{u}} (f : S ⟶ R) {A D : AbelianScheme R}
-    (P : PicZeroPresentation A D) : PicZeroPresentation (A.baseChange f) (D.baseChange f) where
+def roundTrip (a : X ⟶ Y) (b : Y ⟶ X) (h : a ≫ b = 𝟙 _) (L : X.Modules) :
+    pb a (pb b L) ≅ L :=
+  (Scheme.Modules.pullbackComp a b).app L ≪≫
+    (Scheme.Modules.pullbackCongr h).app L ≪≫ (Scheme.Modules.pullbackId X).app L
+
+lemma transfer (P : PicZeroPresentation A D) (t : T ⟶ S)
+    (L : ((A.baseChange f).family t).total.Modules) (d : Over.mk t ⟶ (D.baseChange f).obj) :
+    Nonempty (L ≅ pb (pointMap (A.baseChange f) d) (pb (bothProjections f A D) P.universal)) ↔
+    Nonempty (pb (up f A t) L ≅ pb (pointMap A (project f D d)) P.universal) := by
+  let e := square _ _ _ _ (points f A D d) P.universal
+  constructor
+  · rintro ⟨i⟩
+    exact ⟨(Scheme.Modules.pullback (up f A t)).mapIso (i ≪≫ e) ≪≫
+      roundTrip _ _ (upDown f A t) _⟩
+  · rintro ⟨i⟩
+    exact ⟨(roundTrip _ _ (downUp f A t) L).symm ≪≫
+      (Scheme.Modules.pullback (down f A t)).mapIso i ≪≫ e.symm⟩
+
+def changed (P : PicZeroPresentation A D) :
+    PicZeroPresentation (A.baseChange f) (D.baseChange f) where
   universal := pb (bothProjections f A D) P.universal
-  good := by
-    apply picZero_pull (g := pullback.fst D.obj.hom f)
-    · exact familyMap_snd _ _
-    · exact familyMap_zero _ _ (baseChange_zero_fst f A)
-    · exact P.good
+  good := familyGood f A (B := A.baseChange f) (t := (D.baseChange f).obj.hom)
+    (pr f A) (pr f D) (prCond f A) (prCond f D) (zeroPr f A) P.good
   classifies := by
-    intro T t L hL
-    let e := familyBC f A t
-    let N := pb e.inv L
-    have hN : IsPicZero (A.family (t ≫ f)) N := by
-      apply picZero_pull (g := 𝟙 T) e.inv
-      · simp only [Category.comp_id]
-        apply (Iso.inv_comp_eq e).mpr
-        exact (familyBC_snd f A t).symm
-      · simp only [Category.id_comp]
-        apply (Iso.comp_inv_eq e).mpr
-        exact (familyBC_zero f A t).symm
-      · exact hL
-    have transfer (d : Over.mk t ⟶ (D.baseChange f).obj) :
-        Nonempty (L ≅ pb (pointMap (A.baseChange f) d)
-          (pb (bothProjections f A D) P.universal)) ↔
-        Nonempty (N ≅ pb (pointMap A (pointBC f D t d)) P.universal) := by
-      let i := pbSquare (baseChange_natural f A D t d) P.universal
-      constructor
-      · rintro ⟨h⟩
-        exact ⟨pbIso e.inv (h ≪≫ i) ≪≫ pbCancel e.symm _⟩
-      · rintro ⟨h⟩
-        exact ⟨(pbCancel e L).symm ≪≫ pbIso e.hom h ≪≫ i.symm⟩
-    obtain ⟨d, hd, hu⟩ := P.classifies (t ≫ f) N hN
-    refine ⟨(pointBC f D t).symm d, (transfer _).mpr (by simpa using hd), ?_⟩
-    intro d' hd'
-    apply (pointBC f D t).injective
-    exact (hu _ ((transfer _).mp hd')).trans (Equiv.apply_symm_apply _ _).symm
+    intro T t L h
+    obtain ⟨d,hd,hu⟩ := P.classifies _ _ (upGood f A t L h)
+    have w : d.left ≫ D.obj.hom = t ≫ f := Over.w d
+    let l : Over.mk t ⟶ (D.baseChange f).obj :=
+      Over.homMk (pullback.lift d.left t w) (pullback.lift_snd _ _ _)
+    have hl : project f D l = d := by
+      apply Over.OverMorphism.ext
+      exact pullback.lift_fst _ _ _
+    refine ⟨l, (transfer f A D P t L l).mpr (by rw [hl]; exact hd), ?_⟩
+    intro y hy
+    have e := (hu _ ((transfer f A D P t L y).mp hy)).trans hl.symm
+    apply Over.OverMorphism.ext
+    apply prExt f D
+    · exact congrArg (fun k => Over.Hom.left k) e
+    · exact (Over.w y).trans (Over.w l).symm
 
-lemma one_preserved {S : Scheme.{u}} {A B : AbelianScheme S} (m : A.group ⟶ B.group) :
-    A.zero ≫ (underlying (A := A) (B := B) m).left = B.zero := by
-  have e := IsMonHom.one_hom m.hom.hom.hom
-  exact congrArg (fun h : 𝟙_ (Over S) ⟶ B.obj => h.left) e
+variable {B E : AbelianScheme R}
 
-lemma pairMap_picZero {S : Scheme.{u}} {A B : AbelianScheme S} {T U : Over S}
-    (m : A.group ⟶ B.group) (g : T ⟶ U)
-    {L : (B.family U.hom).total.Modules} (hL : IsPicZero (B.family U.hom) L) :
-    IsPicZero (A.family T.hom)
-      (pb (pairMap (A := A) (B := B) (underlying m) g) L) := by
-  apply picZero_pull (g := g.left)
-  · exact familyMap_snd _ _
-  · apply familyMap_zero
-    simpa using one_preserved m
-  · exact hL
+lemma classify (P : PicZeroPresentation A D) (V : Over R)
+    (L : (A.family V.hom).total.Modules) (h : IsPicZero (A.family V.hom) L) :
+    ∃! d : V ⟶ D.obj, Nonempty (L ≅ pb (pointMap A (Over.homMk d.left (Over.w d))) P.universal) := by
+  obtain ⟨d,hd,hu⟩ := P.classifies _ _ h
+  refine ⟨Over.homMk d.left (Over.w d), hd, ?_⟩
+  intro y hy
+  apply Over.OverMorphism.ext
+  exact congrArg (fun k => Over.Hom.left k) (hu (Over.homMk y.left (Over.w y)) hy)
 
-lemma pairMap_factor {S : Scheme.{u}} {A B : AbelianScheme S} {U : Over S}
-    (m : A.obj ⟶ B.obj) (v : A.obj ⟶ U) :
-    pairMap (A := A) (B := B) m v =
-      pointMap A (Over.homMk v.left (Over.w v)) ≫
-        pairMap (A := A) (B := B) m (𝟙 U) := by
-  apply pullback.hom_ext <;> simp [pairMap, pointMap, familyMap, pullback.map, Category.assoc,
-    pullback.lift_fst, pullback.lift_fst_assoc, pullback.lift_snd]
-
-lemma pointMap_factor {S : Scheme.{u}} (A : AbelianScheme S) {U V W : Over S}
-    (v : U ⟶ V) (d : V ⟶ W) :
-    pointMap A (Over.homMk v.left (Over.w v)) ≫
-      pointMap A (Over.homMk d.left (Over.w d)) =
-        pointMap A (Over.homMk (v ≫ d).left (Over.w (v ≫ d))) := by
-  apply pullback.hom_ext <;> simp [pointMap, familyMap, pullback.map, Category.assoc,
-    pullback.lift_fst, pullback.lift_snd, pullback.lift_snd_assoc]
-
-lemma pullback_formula {S : Scheme.{u}} {A B D E : AbelianScheme S}
-    (P : PicZeroPresentation A D) (Q : PicZeroPresentation B E)
-    (m : A.group ⟶ B.group) (polarization : B.obj ⟶ E.obj) (d : E.obj ⟶ D.obj)
-    (hd : IsTranspose P Q (underlying m) d) (p : A.obj ⟶ D.obj) :
-    RepresentsPolarizationPullback P Q (underlying m) polarization p ↔
-      p = underlying m ≫ polarization ≫ d := by
-  let n := underlying (A := A) (B := B) m
-  let v := n ≫ polarization
-  let J := pointMap A (Over.homMk v.left (Over.w v))
-  let L := pb (pairMap (A := A) (B := B) n v) Q.universal
-  obtain ⟨e⟩ := hd
-  have he : Nonempty (L ≅
-      pb (pointMap A (Over.homMk (v ≫ d).left (Over.w (v ≫ d)))) P.universal) := by
-    exact ⟨pbEq (pairMap_factor n v) Q.universal ≪≫
-      (pbComp J (pairMap (A := A) (B := B) n (𝟙 E.obj)) Q.universal).symm ≪≫
-      pbIso J e ≪≫ pbComp J (pointMap A (Over.homMk d.left (Over.w d))) P.universal ≪≫
-      pbEq (pointMap_factor A v d) P.universal⟩
-  obtain ⟨r, _, hu⟩ := P.classifies A.obj.hom L (pairMap_picZero m v Q.good)
-  change Nonempty (L ≅ pb (pointMap A (Over.homMk p.left (Over.w p))) P.universal)
-    ↔ p = n ≫ polarization ≫ d
-  rw [← Category.assoc]
+lemma result (P : PicZeroPresentation A D) (Q : PicZeroPresentation B E)
+    (m : A.group ⟶ B.group) (l : B.obj ⟶ E.obj) :
+    ∃! d : E.obj ⟶ D.obj, IsTranspose P Q (underlying m) d ∧
+      ∀ p : A.obj ⟶ D.obj, RepresentsPolarizationPullback P Q (underlying m) l p ↔
+        p = underlying m ≫ l ≫ d := by
+  let a := underlying m
+  let g := a ≫ l
+  have H (V : Over R) (k : V ⟶ E.obj) :
+      IsPicZero (A.family V.hom) (pb (pairMap (A := A) (B := B) a k) Q.universal) :=
+    familyGood (𝟙 R) B (B := A) (t := V.hom) a.left k.left
+      (by simp) (by simp) (by rw [Category.id_comp]; exact zeroMap A m) Q.good
+  obtain ⟨d,hd,hu⟩ := classify A D P _ _ (H E.obj (𝟙 _))
+  refine ⟨d, ⟨hd, ?_⟩, fun y hy => hu y hy.1⟩
+  intro p
+  let b := pointMap A (Over.homMk g.left (Over.w g))
+  have h₁ : b ≫ pairMap (A := A) (B := B) a (𝟙 E.obj) =
+      pairMap (A := A) (B := B) a g := by
+    apply pullback.hom_ext <;>
+      simp [b, pointMap, pairMap, familyMap, pullback.map, pullback.lift_fst,
+        pullback.lift_snd, pullback.lift_fst_assoc, pullback.lift_snd_assoc]
+  have h₂ : b ≫ pointMap A (Over.homMk d.left (Over.w d)) =
+      pointMap A (Over.homMk (a ≫ l ≫ d).left (Over.w (a ≫ l ≫ d))) := by
+    apply pullback.hom_ext <;>
+      simp [b, g, pointMap, familyMap, pullback.map, pullback.lift_fst,
+        pullback.lift_snd, pullback.lift_fst_assoc, pullback.lift_snd_assoc]
+  have hr : RepresentsPolarizationPullback P Q a l (a ≫ l ≫ d) := by
+    exact ⟨((Scheme.Modules.pullbackCongr h₁).app Q.universal).symm ≪≫
+      ((Scheme.Modules.pullbackComp b _).app Q.universal).symm ≪≫
+      (Scheme.Modules.pullback b).mapIso hd.some ≪≫
+      (Scheme.Modules.pullbackComp b _).app P.universal ≪≫
+      (Scheme.Modules.pullbackCongr h₂).app P.universal⟩
   constructor
   · intro hp
-    exact (hu p hp).trans (hu (v ≫ d) he).symm
+    exact (classify A D P _ _ (H A.obj g)).unique hp hr
   · rintro rfl
-    exact he
+    exact hr
 
 end
+end PicTransport
 
-end OMA.P_mo_404481
+open PicTransport
 
-open OMA.P_mo_404481 in
 theorem OMA.solution : type_of% @OMA.S_mo_404481.main := by
-  intro S₁ S₂ f A₁ D₁ A₂ D₂ P₁ P₂ pol₂ m
-  let n := underlying (A := A₁) (B := A₂.baseChange f) m
-  have hbase :
-      (n.left ≫ pullback.fst A₂.obj.hom f) ≫ A₂.obj.hom = A₁.obj.hom ≫ f := by
-    calc
-      _ = n.left ≫ (pullback.fst A₂.obj.hom f ≫ A₂.obj.hom) := Category.assoc _ _ _
-      _ = n.left ≫ (pullback.snd A₂.obj.hom f ≫ f) :=
-        congrArg (fun h => n.left ≫ h) pullback.condition
-      _ = (n.left ≫ pullback.snd A₂.obj.hom f) ≫ f := (Category.assoc _ _ _).symm
-      _ = _ := congrArg (fun h => h ≫ f) (Over.w n)
-  refine ⟨?_, ?_, ?_⟩
+  intro S R f A D B E P Q pol m
+  let a := underlying m
+  have h : (a.left ≫ pr f B) ≫ B.obj.hom = A.obj.hom ≫ f := by
+    rw [Category.assoc, prCond, ← Category.assoc, Over.w]
+  refine ⟨?_, ⟨a, rfl, ?_⟩, changed f B E Q, ⟨Iso.refl _⟩,
+    result A D P (changed f B E Q) m ((Over.pullback f).map (underlying pol.hom))⟩
   · intro g
     constructor
-    · intro h
-      have h' := h.symm.trans hbase
-      have hg := congrArg (fun h => A₁.zero ≫ h) h'
-      simpa only [← Category.assoc, A₁.zero_comp, Category.id_comp] using hg
+    · intro hg
+      have e := congrArg (fun k => A.zero ≫ k) (hg.symm.trans h)
+      simpa only [← Category.assoc, A.zero_comp, Category.id_comp] using e
     · rintro rfl
-      exact hbase
-  · refine ⟨n, rfl, ?_⟩
-    intro n' hn'
+      exact h
+  · intro y hy
     apply Over.OverMorphism.ext
-    exact pullback.hom_ext hn' ((Over.w n').trans (Over.w n).symm)
-  let Q := baseChangePresentation f P₂
-  have hgood := pairMap_picZero m (𝟙 (D₂.baseChange f).obj) Q.good
-  obtain ⟨d, hd, hu⟩ := P₁.classifies _ _ hgood
-  exact ⟨Q, ⟨Iso.refl _⟩, d, ⟨hd, pullback_formula P₁ Q m _ d hd⟩,
-    fun d' hd' => hu d' hd'.1⟩
+    exact prExt f B hy ((Over.w y).trans (Over.w a).symm)
