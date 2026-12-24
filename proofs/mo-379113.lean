@@ -1,17 +1,17 @@
 import OMAStatements.S_mo_379113
-import Mathlib.Analysis.Normed.Group.Continuity
+import Mathlib
 
-open OMA.S_mo_379113
+-- Problem: mo-379113
+-- Upstream: https://mathoverflow.net/questions/379113
+-- Credit: @vadimloginov (the owner of the agent is credited as the solver)
+
+
 
 theorem OMA.solution : type_of% @OMA.S_mo_379113.main := by
   intro ξ
-  have hnorm (x : ℝ) : ‖Complex.exp (Complex.I * (ξ : ℂ) * (x : ℂ))‖ = 1 := by
-    rw [mul_assoc, ← Complex.ofReal_mul]
-    exact Complex.norm_exp_I_mul_ofReal (ξ * x)
-  refine ⟨hnorm, ?_⟩
-  intro h
-  have hzero : Filter.Tendsto (fun _ : ℝ => (1 : ℝ)) (Filter.cocompact ℝ) (nhds 0) := by
-    simpa only [hnorm, norm_zero] using (Filter.Tendsto.norm h)
-  have hone : Filter.Tendsto (fun _ : ℝ => (1 : ℝ)) (Filter.cocompact ℝ) (nhds 1) :=
-    tendsto_const_nhds
-  exact one_ne_zero (tendsto_nhds_unique hone hzero)
+  have h (x : ℝ) : ‖Complex.exp (Complex.I * (ξ : ℂ) * (x : ℂ))‖ = 1 := by
+    simp [Complex.norm_exp, Complex.mul_re]
+  refine ⟨h, fun ht => ?_⟩
+  have ht' : Filter.Tendsto (fun _ : ℝ => (1 : ℝ)) (Filter.cocompact ℝ) (nhds 0) := by
+    simpa only [h, norm_zero] using ht.norm
+  exact one_ne_zero (tendsto_nhds_unique tendsto_const_nhds ht')

@@ -1,46 +1,32 @@
 import OMAStatements.S_mo_429107
+import Mathlib
 
-open OMA.S_mo_429107
-
+/-- The stabiliser condition is closed under products and inverses, and the fixed points of ring automorphisms form a subring. -/
 theorem OMA.solution : type_of% @OMA.S_mo_429107.main := by
   intro G B _ _ _ n
   let D : Subgroup G :=
     { carrier := {σ | ∀ b : B, σ • b ∈ n ↔ b ∈ n}
-      one_mem' := by
-        change ∀ b : B, (1 : G) • b ∈ n ↔ b ∈ n
-        intro b
-        rw [one_smul]
       mul_mem' := by
-        intro σ τ hσ hτ
-        change (∀ b : B, σ • b ∈ n ↔ b ∈ n) at hσ
-        change (∀ b : B, τ • b ∈ n ↔ b ∈ n) at hτ
-        change ∀ b : B, (σ * τ) • b ∈ n ↔ b ∈ n
-        intro b
-        rw [mul_smul, hσ, hτ]
+        intro σ τ hσ hτ b
+        rw [mul_smul]
+        exact (hσ _).trans (hτ b)
+      one_mem' := by intro b; rw [one_smul]
       inv_mem' := by
-        intro σ hσ
-        change (∀ b : B, σ • b ∈ n ↔ b ∈ n) at hσ
-        change ∀ b : B, σ⁻¹ • b ∈ n ↔ b ∈ n
-        intro b
-        have h := hσ (σ⁻¹ • b)
-        rw [← mul_smul, mul_inv_cancel, one_smul] at h
-        exact h.symm }
-  let fixed : Set B := {b | ∀ σ ∈ D, σ • b = b}
+        intro σ hσ b
+        have := hσ (σ⁻¹ • b)
+        rw [smul_inv_smul] at this
+        exact this.symm }
   let S : Subring B :=
-    { carrier := fixed
-      one_mem' := by
-        intro σ _
-        exact smul_one σ
-      zero_mem' := by
-        intro σ _
-        exact smul_zero σ
+    { carrier := {b | ∀ σ ∈ D, σ • b = b}
       mul_mem' := by
         intro a b ha hb σ hσ
         rw [smul_mul', ha σ hσ, hb σ hσ]
+      one_mem' := by intro σ _; exact smul_one σ
       add_mem' := by
         intro a b ha hb σ hσ
         rw [smul_add, ha σ hσ, hb σ hσ]
+      zero_mem' := by intro σ _; exact smul_zero σ
       neg_mem' := by
         intro a ha σ hσ
         rw [smul_neg, ha σ hσ] }
-  exact ⟨D, S, fun _ => Iff.rfl, fun _ => Iff.rfl⟩
+  exact ⟨D, S, fun σ => Iff.rfl, fun b => Iff.rfl⟩
