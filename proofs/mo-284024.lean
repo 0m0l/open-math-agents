@@ -1,339 +1,362 @@
 import OMAStatements.S_mo_284024
-import Mathlib
 
-open MeasureTheory Set
+open MeasureTheory Set Filter Topology
 
-private lemma summable_mittagLeffler {α β : ℝ} (hα : 0 < α) (hβ : 0 < β) (z : ℝ) :
-    Summable (fun n : ℕ => z ^ n / Real.Gamma (α * (n : ℝ) + β)) := by
-  apply Summable.of_norm
-  let m : ℕ := max 1 (Nat.ceil (1 / α))
-  have hm_pos : 0 < m := by positivity
-  have hm_ge : (1 : ℝ) ≤ (m : ℝ) * α := by
-    have h1 : 1 / α ≤ (m : ℝ) := (Nat.le_ceil _).trans (by exact_mod_cast le_max_right 1 _)
-    have := (div_le_iff₀ hα).mp h1
+namespace OMA_mo284024
+
+private lemma gamma_add_nat_ge (r : ℝ) (hr : 1 ≤ r) (m : ℕ) :
+    (m.factorial : ℝ) * Real.Gamma r ≤ Real.Gamma (r + (m : ℝ)) := by
+  induction m with
+  | zero => simp
+  | succ m ih =>
+    have hrm_pos : 0 < r + (m : ℝ) := by positivity
+    have hG_eq : Real.Gamma (r + ((m + 1 : ℕ) : ℝ)) = (r + (m : ℝ)) * Real.Gamma (r + (m : ℝ)) := by
+      have : r + ((m + 1 : ℕ) : ℝ) = (r + (m : ℝ)) + 1 := by push_cast; ring
+      rw [this, Real.Gamma_add_one hrm_pos.ne']
+    rw [hG_eq, Nat.factorial_succ]
+    push_cast
+    have h1 : (m : ℝ) + 1 ≤ r + (m : ℝ) := by linarith
+    have hG_pos : 0 ≤ Real.Gamma (r + (m : ℝ)) := (Real.Gamma_pos_of_pos hrm_pos).le
+    have hG_r_pos : 0 ≤ Real.Gamma r := (Real.Gamma_pos_of_pos (by linarith)).le
+    calc
+      ((m : ℝ) + 1) * (m.factorial : ℝ) * Real.Gamma r
+          = ((m : ℝ) + 1) * ((m.factorial : ℝ) * Real.Gamma r) := by ring
+      _ ≤ (r + (m : ℝ)) * Real.Gamma (r + (m : ℝ)) :=
+          mul_le_mul h1 ih (mul_nonneg (Nat.cast_nonneg _) hG_r_pos) hrm_pos.le
+
+private lemma exists_gamma_lower_bound :
+    ∃ c : ℝ, 0 < c ∧ ∀ r ∈ Set.Icc (1 : ℝ) 2, c ≤ Real.Gamma r := by
+  have hcont : ContinuousOn Real.Gamma (Set.Icc (1 : ℝ) 2) := by
+    intro r hr
+    apply (Real.differentiableAt_Gamma ?_).continuousAt.continuousWithinAt
+    intro m hm
+    have : (1 : ℝ) ≤ -(m : ℝ) := by linarith [hr.1]
+    have : (0 : ℝ) ≤ (m : ℝ) := Nat.cast_nonneg m
     linarith
-  let r : ℝ := max 1 |z|
-  have hr_ge1 : 1 ≤ r := le_max_left 1 |z|
-  have hz_le : |z| ≤ r := le_max_right 1 |z|
-  let head : ℝ := ∑ n ∈ Finset.range (2 * m), ‖z ^ n / Real.Gamma (α * (n : ℝ) + β)‖
-  have hbound : ∀ k : ℕ,
-      ∑ n ∈ Finset.range (2 * m + k), ‖z ^ n / Real.Gamma (α * (n : ℝ) + β)‖ ≤
-        head + (m : ℝ) * r ^ (3 * m) * Real.exp (r ^ m) := by
-    intro k
-    rw [Finset.sum_range_add]
-    refine add_le_add le_rfl ?_
-    have hterm : ∀ j : ℕ,
-        ‖z ^ (2 * m + j) / Real.Gamma (α * ((2 * m + j : ℕ) : ℝ) + β)‖ ≤
-          r ^ (3 * m) * ((r ^ m) ^ (j / m) / ((j / m).factorial : ℝ)) := by
-      intro j
-      have harg_pos : 0 < α * ((2 * m + j : ℕ) : ℝ) + β := by positivity
-      have hG_pos : 0 < Real.Gamma (α * ((2 * m + j : ℕ) : ℝ) + β) :=
-        Real.Gamma_pos_of_pos harg_pos
-      rw [Real.norm_eq_abs, abs_div, abs_pow, abs_of_pos hG_pos]
-      set q : ℕ := j / m
-      have hq_le : q * m ≤ j := Nat.div_mul_le_self j m
-      have hj_lt : j < (q + 1) * m := by
-        have := Nat.div_add_mod j m
-        have hmod := Nat.mod_lt j hm_pos
-        dsimp only [q]
-        nlinarith
-      have hnum : |z| ^ (2 * m + j) ≤ r ^ (3 * m) * (r ^ m) ^ q := by
-        calc |z| ^ (2 * m + j)
-            ≤ r ^ (2 * m + j) := pow_le_pow_left₀ (abs_nonneg z) hz_le _
-          _ ≤ r ^ (3 * m + m * q) := pow_le_pow_right₀ hr_ge1 (by linarith)
-          _ = r ^ (3 * m) * (r ^ m) ^ q := by rw [pow_add, pow_mul r m q]
-      have harg_ge : ((q + 2 : ℕ) : ℝ) ≤ α * ((2 * m + j : ℕ) : ℝ) + β := by
-        have hnm : (q + 2) * m ≤ 2 * m + j := by linarith
-        have h1 : ((q + 2 : ℕ) : ℝ) * ((m : ℝ) * α) ≤ α * ((2 * m + j : ℕ) : ℝ) := by
-          have : (((q + 2) * m : ℕ) : ℝ) ≤ ((2 * m + j : ℕ) : ℝ) := by exact_mod_cast hnm
-          push_cast at this
-          have h2' : (↑q + 2) * (↑m * α) = α * ((↑q + 2) * ↑m) := by ring
-          push_cast; rw [h2']; nlinarith
-        have h2 : ((q + 2 : ℕ) : ℝ) ≤ ((q + 2 : ℕ) : ℝ) * ((m : ℝ) * α) := by
-          nlinarith [show (0 : ℝ) ≤ ((q + 2 : ℕ) : ℝ) by positivity]
-        linarith
-      have hG_ge : ((q.factorial : ℕ) : ℝ) ≤ Real.Gamma (α * ((2 * m + j : ℕ) : ℝ) + β) := by
-        have hq2_mem : ((q + 2 : ℕ) : ℝ) ∈ Ici (2 : ℝ) := by
-          change (2 : ℝ) ≤ ((q + 2 : ℕ) : ℝ)
-          push_cast; linarith
-        have harg_mem : α * ((2 * m + j : ℕ) : ℝ) + β ∈ Ici (2 : ℝ) :=
-          le_trans hq2_mem harg_ge
-        have hmono : Real.Gamma ((q + 2 : ℕ) : ℝ) ≤ Real.Gamma (α * ((2 * m + j : ℕ) : ℝ) + β) :=
-          Real.Gamma_strictMonoOn_Ici.monotoneOn hq2_mem harg_mem harg_ge
-        have hfac : Real.Gamma ((q + 2 : ℕ) : ℝ) = ((q + 1).factorial : ℝ) := by
-          have := Real.Gamma_nat_eq_factorial (q + 1)
-          exact_mod_cast this
-        have hf_le : (q.factorial : ℝ) ≤ ((q + 1).factorial : ℝ) := by
-          exact_mod_cast Nat.factorial_le (Nat.le_succ q)
-        linarith
-      calc |z| ^ (2 * m + j) / Real.Gamma (α * ((2 * m + j : ℕ) : ℝ) + β)
-          ≤ (r ^ (3 * m) * (r ^ m) ^ q) / (q.factorial : ℝ) :=
-            div_le_div₀ (by positivity) hnum (by positivity) hG_ge
-        _ = r ^ (3 * m) * ((r ^ m) ^ q / (q.factorial : ℝ)) := by ring
-    calc ∑ j ∈ Finset.range k,
-            ‖z ^ (2 * m + j) / Real.Gamma (α * ((2 * m + j : ℕ) : ℝ) + β)‖
-        ≤ ∑ j ∈ Finset.range k,
-            r ^ (3 * m) * ((r ^ m) ^ (j / m) / ((j / m).factorial : ℝ)) :=
-          Finset.sum_le_sum fun j _ => hterm j
-      _ = r ^ (3 * m) * ∑ j ∈ Finset.range k, ((r ^ m) ^ (j / m) / ((j / m).factorial : ℝ)) := by
-          rw [← Finset.mul_sum]
-      _ ≤ r ^ (3 * m) * ((m : ℝ) * ∑ q ∈ Finset.range k, ((r ^ m) ^ q / (q.factorial : ℝ))) := by
-          refine mul_le_mul_of_nonneg_left ?_ (by positivity)
-          have hsub : Finset.range k ⊆ (Finset.range k ×ˢ Finset.range m).image
-              (fun p => p.1 * m + p.2) := by
-            intro j hj
-            rw [Finset.mem_image]
-            refine ⟨(j / m, j % m), Finset.mem_product.mpr ⟨?_, Finset.mem_range.mpr (Nat.mod_lt j hm_pos)⟩, ?_⟩
-            · exact Finset.mem_range.mpr (lt_of_le_of_lt (Nat.div_le_self j m) (Finset.mem_range.mp hj))
-            · have := Nat.div_add_mod j m; linarith
-          calc ∑ j ∈ Finset.range k, ((r ^ m) ^ (j / m) / ((j / m).factorial : ℝ))
-              ≤ ∑ j ∈ (Finset.range k ×ˢ Finset.range m).image (fun p => p.1 * m + p.2),
-                  ((r ^ m) ^ (j / m) / ((j / m).factorial : ℝ)) :=
-                Finset.sum_le_sum_of_subset_of_nonneg hsub fun _ _ _ => by positivity
-            _ ≤ ∑ p ∈ Finset.range k ×ˢ Finset.range m,
-                  ((r ^ m) ^ ((p.1 * m + p.2) / m) / (((p.1 * m + p.2) / m).factorial : ℝ)) :=
-                Finset.sum_image_le_of_nonneg fun _ _ => by positivity
-            _ = ∑ p ∈ Finset.range k ×ˢ Finset.range m,
-                  ((r ^ m) ^ p.1 / (p.1.factorial : ℝ)) := by
-                refine Finset.sum_congr rfl fun p hp => ?_
-                have hlt : p.2 < m := Finset.mem_range.mp (Finset.mem_product.mp hp).2
-                have hdiv : (p.1 * m + p.2) / m = p.1 := by
-                  rw [mul_comm p.1 m, Nat.mul_add_div hm_pos, Nat.div_eq_of_lt hlt, add_zero]
-                rw [hdiv]
-            _ = (m : ℝ) * ∑ q ∈ Finset.range k, ((r ^ m) ^ q / (q.factorial : ℝ)) := by
-                rw [Finset.sum_product]
-                simp only [Finset.sum_const, Finset.card_range, nsmul_eq_mul, ← Finset.mul_sum]
-      _ ≤ r ^ (3 * m) * ((m : ℝ) * Real.exp (r ^ m)) := by
-          refine mul_le_mul_of_nonneg_left ?_ (by positivity)
-          exact mul_le_mul_of_nonneg_left (Real.sum_le_exp_of_nonneg (by positivity) k) (by positivity)
-      _ = (m : ℝ) * r ^ (3 * m) * Real.exp (r ^ m) := by ring
-  refine summable_of_sum_range_le (c := head + (m : ℝ) * r ^ (3 * m) * Real.exp (r ^ m))
-    (fun _ => norm_nonneg _) fun N => ?_
-  calc ∑ n ∈ Finset.range N, ‖z ^ n / Real.Gamma (α * (n : ℝ) + β)‖
-      ≤ ∑ n ∈ Finset.range (2 * m + N), ‖z ^ n / Real.Gamma (α * (n : ℝ) + β)‖ :=
-        Finset.sum_le_sum_of_subset_of_nonneg (Finset.range_mono (by omega)) fun _ _ _ => norm_nonneg _
-    _ ≤ head + (m : ℝ) * r ^ (3 * m) * Real.exp (r ^ m) := hbound N
+  obtain ⟨r₀, hr₀, hmin⟩ :=
+    isCompact_Icc.exists_isMinOn (Set.nonempty_Icc.mpr (by norm_num : (1 : ℝ) ≤ 2)) hcont
+  refine ⟨Real.Gamma r₀, Real.Gamma_pos_of_pos (by linarith [hr₀.1]), ?_⟩
+  intro r hr
+  exact hmin hr
 
-private lemma integrableOn_rpow_mul_exp_neg_mul {a r : ℝ} (ha : 0 < a) (hr : 0 < r) :
-    IntegrableOn (fun t : ℝ => t ^ (a - 1) * Real.exp (-(r * t))) (Ioi 0) volume := by
-  have hg : IntegrableOn (fun u : ℝ => Real.exp (-u) * u ^ (a - 1)) (Ioi 0) volume :=
-    Real.GammaIntegral_convergent ha
-  have hcomp : IntegrableOn (fun t : ℝ => Real.exp (-(r * t)) * (r * t) ^ (a - 1)) (Ioi 0) volume := by
-    have hi : Integrable ((Ioi (0 : ℝ)).indicator (fun u : ℝ => Real.exp (-u) * u ^ (a - 1))) volume :=
-      (integrable_indicator_iff measurableSet_Ioi).mpr hg
-    have hc := hi.comp_mul_left' (ne_of_gt hr)
-    have hpre : (fun t : ℝ => r * t) ⁻¹' Ioi 0 = Ioi 0 := by
-      ext t; simp only [mem_preimage, mem_Ioi]; exact mul_pos_iff_of_pos_left hr
-    have heq : (fun t : ℝ => (Ioi (0 : ℝ)).indicator (fun u : ℝ => Real.exp (-u) * u ^ (a - 1)) (r * t)) =
-        (Ioi (0 : ℝ)).indicator (fun t : ℝ => Real.exp (-(r * t)) * (r * t) ^ (a - 1)) := by
-      ext t
-      by_cases ht : 0 < t
-      · have hrt : 0 < r * t := mul_pos hr ht
-        simp [ht, hrt]
-      · have hrt : ¬ 0 < r * t := fun h => ht ((mul_pos_iff_of_pos_left hr).mp h)
-        simp [ht, hrt]
-    rw [heq] at hc
-    exact (integrable_indicator_iff measurableSet_Ioi).mp hc
-  have hscaled : IntegrableOn (fun t : ℝ => r ^ (1 - a) * (Real.exp (-(r * t)) * (r * t) ^ (a - 1))) (Ioi 0) volume :=
-    hcomp.const_mul (r ^ (1 - a))
-  refine IntegrableOn.congr_fun hscaled (fun t ht => ?_) measurableSet_Ioi
-  have ht0 : 0 < t := ht
-  rw [Real.mul_rpow hr.le ht0.le]
-  have hrr : r ^ (1 - a) * r ^ (a - 1) = 1 := by
-    rw [← Real.rpow_add hr]; norm_num
-  calc r ^ (1 - a) * (Real.exp (-(r * t)) * (r ^ (a - 1) * t ^ (a - 1)))
-      = (r ^ (1 - a) * r ^ (a - 1)) * (t ^ (a - 1) * Real.exp (-(r * t))) := by ring
-    _ = t ^ (a - 1) * Real.exp (-(r * t)) := by rw [hrr, one_mul]
+private lemma summable_mittagLeffler (α : ℝ) (hα0 : 0 < α) (β : ℝ) (hβ : 0 < β) (z : ℝ) :
+    Summable (fun n : ℕ => z ^ n / Real.Gamma (α * (n : ℝ) + β)) := by
+  obtain ⟨c, hc_pos, hc_min⟩ := exists_gamma_lower_bound
+  set K : ℕ := ⌈2 / α⌉₊ with hK_def
+  have hKα : 2 ≤ (K : ℝ) * α := by
+    have := Nat.le_ceil (2 / α)
+    rw [div_le_iff₀ hα0] at this
+    linarith
+  set A : ℝ := 2 * (|z| + 1)
+  have hA1 : 1 ≤ A := by
+    have : 0 ≤ |z| := abs_nonneg z
+    linarith
+  set M : ℝ := A ^ K
+  have hM_tendsto : Tendsto (fun m : ℕ => M ^ m / (m.factorial : ℝ)) atTop (𝓝 0) :=
+    (Real.summable_pow_div_factorial M).tendsto_atTop_zero
+  have hM_ev : ∀ᶠ m : ℕ in atTop, M ^ m / (m.factorial : ℝ) < c :=
+    hM_tendsto.eventually (gt_mem_nhds hc_pos)
+  rw [Filter.eventually_atTop] at hM_ev
+  obtain ⟨m₀, hm₀⟩ := hM_ev
+  set N : ℕ := max (2 * K) ⌈((m₀ : ℝ) + 2) / α⌉₊
+  apply Summable.of_norm_bounded_eventually (g := fun n : ℕ => (1 / 2 : ℝ) ^ n)
+    (summable_geometric_of_lt_one (by norm_num) (by norm_num))
+  rw [Nat.cofinite_eq_atTop, Filter.eventually_atTop]
+  refine ⟨N, fun n hn => ?_⟩
+  have hn_2K : (2 * K : ℝ) ≤ (n : ℝ) := by
+    have : 2 * K ≤ n := (le_max_left _ _).trans hn
+    exact_mod_cast this
+  have hn_m0 : (m₀ : ℝ) + 2 ≤ α * (n : ℝ) := by
+    have h1 : ⌈((m₀ : ℝ) + 2) / α⌉₊ ≤ n := (le_max_right _ _).trans hn
+    have h2 : ((m₀ : ℝ) + 2) / α ≤ (n : ℝ) := (Nat.le_ceil _).trans (by exact_mod_cast h1)
+    rw [div_le_iff₀ hα0] at h2
+    linarith
+  set x : ℝ := α * (n : ℝ) + β
+  have hx_ge : (m₀ : ℝ) + 2 ≤ x := by linarith
+  set k : ℕ := ⌊x⌋₊
+  have hk_ge : m₀ + 2 ≤ k := Nat.le_floor (by push_cast; linarith)
+  have hk_pos : 1 ≤ k := by omega
+  set m : ℕ := k - 1
+  have hm_ge : m₀ ≤ m := by omega
+  have hm_eq : (m : ℝ) = (k : ℝ) - 1 := by
+    have : k = m + 1 := by omega
+    rw [this]; push_cast; ring
+  set r : ℝ := x - (m : ℝ)
+  have hx_lt : x < (k : ℝ) + 1 := Nat.lt_floor_add_one x
+  have hk_le : (k : ℝ) ≤ x := Nat.floor_le (by linarith)
+  have hr_mem : r ∈ Set.Icc (1 : ℝ) 2 := by
+    constructor <;> linarith
+  have hG_lb : M ^ m ≤ Real.Gamma x := by
+    have h1 : M ^ m ≤ c * (m.factorial : ℝ) := by
+      have hlt := hm₀ m hm_ge
+      rw [div_lt_iff₀ (Nat.cast_pos.mpr (Nat.factorial_pos m))] at hlt
+      exact hlt.le
+    have h2 : c * (m.factorial : ℝ) ≤ (m.factorial : ℝ) * Real.Gamma r := by
+      have := hc_min r hr_mem
+      nlinarith [Nat.cast_nonneg (α := ℝ) m.factorial]
+    have h3 : (m.factorial : ℝ) * Real.Gamma r ≤ Real.Gamma (r + (m : ℝ)) :=
+      gamma_add_nat_ge r hr_mem.1 m
+    have hrx : r + (m : ℝ) = x := by simp [r]
+    rw [hrx] at h3
+    linarith
+  have hn_le_Km : n ≤ K * m := by
+    have hm_gt : x - 2 < (m : ℝ) := by linarith
+    have : (n : ℝ) ≤ (K : ℝ) * (m : ℝ) := by
+      have hK_nn : (0 : ℝ) ≤ (K : ℝ) := Nat.cast_nonneg K
+      have hstep : (K : ℝ) * (x - 2) ≤ (K : ℝ) * (m : ℝ) := mul_le_mul_of_nonneg_left hm_gt.le hK_nn
+      have hn_nn : (0 : ℝ) ≤ (n : ℝ) := Nat.cast_nonneg n
+      nlinarith
+    exact_mod_cast this
+  have hA_le_G : A ^ n ≤ Real.Gamma x := by
+    calc
+      A ^ n ≤ A ^ (K * m) := pow_le_pow_right₀ hA1 hn_le_Km
+      _ = M ^ m := by rw [pow_mul]
+      _ ≤ Real.Gamma x := hG_lb
+  have hG_pos : 0 < Real.Gamma x := lt_of_lt_of_le (by positivity) hA_le_G
+  rw [Real.norm_eq_abs, abs_div, abs_pow, abs_of_pos hG_pos]
+  calc
+    |z| ^ n / Real.Gamma x ≤ (|z| + 1) ^ n / A ^ n := by
+      apply div_le_div₀ (by positivity) (pow_le_pow_left₀ (abs_nonneg z) (by linarith) n)
+        (by positivity) hA_le_G
+    _ = (1 / 2 : ℝ) ^ n := by
+      simp only [A, mul_pow]
+      have hpos : (|z| + 1) ^ n ≠ 0 := by positivity
+      rw [one_div, inv_pow, div_eq_mul_inv, mul_inv]
+      field_simp [hpos]
 
-private lemma laplace_mittagLeffler {α β lam ξ : ℝ}
-    (hα : 0 < α) (hβ : 0 < β) (hlam : 0 < lam) (hξ : 0 < ξ) (hlt : lam < ξ ^ α) :
-    let E : ℝ → ℝ := fun z => ∑' n : ℕ, z ^ n / Real.Gamma (α * (n : ℝ) + β)
-    IntegrableOn (fun t : ℝ => Real.exp (-(ξ * t)) * (t ^ (β - 1) * E (-(lam * t ^ α))))
-      (Ioi 0) volume ∧
-    (∫ t : ℝ in Ioi 0, Real.exp (-(ξ * t)) * (t ^ (β - 1) * E (-(lam * t ^ α)))) =
-      ξ ^ (α - β) / (ξ ^ α + lam) := by
-  intro E
-  let F : ℕ → ℝ → ℝ := fun n t =>
-    Real.exp (-(ξ * t)) * (t ^ (β - 1) * ((-(lam * t ^ α)) ^ n / Real.Gamma (α * (n : ℝ) + β)))
-  have hF_eq : ∀ n : ℕ, ∀ t ∈ Ioi (0 : ℝ),
-      F n t = ((-lam) ^ n / Real.Gamma (α * (n : ℝ) + β)) *
-        (t ^ (α * (n : ℝ) + β - 1) * Real.exp (-(ξ * t))) := by
-    intro n t ht
-    have ht0 : 0 < t := ht
-    dsimp only [F]
-    have hpow : (-(lam * t ^ α)) ^ n = (-lam) ^ n * t ^ (α * (n : ℝ)) := by
-      rw [show -(lam * t ^ α) = (-lam) * t ^ α by ring, mul_pow,
-        ← Real.rpow_natCast (t ^ α) n, ← Real.rpow_mul ht0.le]
-    have htp : t ^ (β - 1) * t ^ (α * (n : ℝ)) = t ^ (α * (n : ℝ) + β - 1) := by
-      rw [← Real.rpow_add ht0]; ring_nf
-    rw [hpow]
-    calc Real.exp (-(ξ * t)) * (t ^ (β - 1) * ((-lam) ^ n * t ^ (α * (n : ℝ)) / Real.Gamma (α * (n : ℝ) + β)))
-        = ((-lam) ^ n / Real.Gamma (α * (n : ℝ) + β)) *
-            ((t ^ (β - 1) * t ^ (α * (n : ℝ))) * Real.exp (-(ξ * t))) := by ring
-      _ = ((-lam) ^ n / Real.Gamma (α * (n : ℝ) + β)) *
-            (t ^ (α * (n : ℝ) + β - 1) * Real.exp (-(ξ * t))) := by rw [htp]
-  have hF_int : ∀ n : ℕ, Integrable (F n) (volume.restrict (Ioi 0)) := by
+private lemma integrableOn_and_integral_exp_neg_mul_rpow
+    (ξ s : ℝ) (hξ : 0 < ξ) (hs : 0 < s) :
+    IntegrableOn (fun t : ℝ => Real.exp (-(ξ * t)) * t ^ (s - 1)) (Set.Ioi 0) volume ∧
+      (∫ t : ℝ in Set.Ioi 0, Real.exp (-(ξ * t)) * t ^ (s - 1)) = Real.Gamma s * ξ ^ (-s) := by
+  have h_eq : Set.EqOn
+      (fun t : ℝ => Real.exp (-(ξ * t)) * t ^ (s - 1))
+      (fun t : ℝ => ξ ^ (1 - s) * (Real.exp (-(ξ * t)) * (ξ * t) ^ (s - 1)))
+      (Set.Ioi 0) := by
+    intro t ht
+    have ht_pos : 0 < t := ht
+    dsimp only
+    rw [Real.mul_rpow hξ.le ht_pos.le]
+    have hpow : ξ ^ (1 - s) * ξ ^ (s - 1) = 1 := by
+      rw [← Real.rpow_add hξ]
+      have : (1 - s) + (s - 1) = 0 := by ring
+      rw [this, Real.rpow_zero]
+    calc
+      Real.exp (-(ξ * t)) * t ^ (s - 1)
+          = 1 * (Real.exp (-(ξ * t)) * t ^ (s - 1)) := by ring
+      _ = (ξ ^ (1 - s) * ξ ^ (s - 1)) * (Real.exp (-(ξ * t)) * t ^ (s - 1)) := by rw [hpow]
+      _ = ξ ^ (1 - s) * (Real.exp (-(ξ * t)) * (ξ ^ (s - 1) * t ^ (s - 1))) := by ring
+  have hg_int : IntegrableOn (fun u : ℝ => Real.exp (-u) * u ^ (s - 1)) (Set.Ioi 0) volume :=
+    Real.GammaIntegral_convergent hs
+  have hcomp_int :
+      IntegrableOn (fun t : ℝ => Real.exp (-(ξ * t)) * (ξ * t) ^ (s - 1)) (Set.Ioi 0) volume := by
+    have h := (MeasureTheory.integrableOn_Ioi_comp_mul_left_iff
+      (f := fun u : ℝ => Real.exp (-u) * u ^ (s - 1)) (c := (0 : ℝ)) hξ).mpr
+    simp only [mul_zero] at h
+    exact h hg_int
+  have h_int : IntegrableOn (fun t : ℝ => Real.exp (-(ξ * t)) * t ^ (s - 1)) (Set.Ioi 0) volume :=
+    IntegrableOn.congr_fun (hcomp_int.const_mul (ξ ^ (1 - s))) h_eq.symm measurableSet_Ioi
+  refine ⟨h_int, ?_⟩
+  rw [MeasureTheory.setIntegral_congr_fun measurableSet_Ioi h_eq, MeasureTheory.integral_const_mul]
+  have hcov : ∫ t : ℝ in Set.Ioi 0, Real.exp (-(ξ * t)) * (ξ * t) ^ (s - 1) =
+      ξ⁻¹ * ∫ u : ℝ in Set.Ioi 0, Real.exp (-u) * u ^ (s - 1) := by
+    have h := MeasureTheory.integral_comp_mul_left_Ioi
+      (fun u : ℝ => Real.exp (-u) * u ^ (s - 1)) (0 : ℝ) hξ
+    simpa [mul_zero] using h
+  rw [hcov, ← Real.Gamma_eq_integral hs]
+  have hξ_pow : ξ ^ (1 - s) * ξ⁻¹ = ξ ^ (-s) := by
+    rw [← Real.rpow_neg_one ξ, ← Real.rpow_add hξ]
+    congr 1; ring
+  calc
+    ξ ^ (1 - s) * (ξ⁻¹ * Real.Gamma s) = Real.Gamma s * (ξ ^ (1 - s) * ξ⁻¹) := by ring
+    _ = Real.Gamma s * ξ ^ (-s) := by rw [hξ_pow]
+
+private lemma mittagLeffler_laplace
+    (α β ξ lam : ℝ) (hα0 : 0 < α) (hβ0 : 0 < β) (hξ : 0 < ξ) (hlam0 : 0 < lam)
+    (hlam : lam < ξ ^ α) :
+    let Eβ : ℝ → ℝ := fun z => ∑' n : ℕ, z ^ n / Real.Gamma (α * (n : ℝ) + β)
+    IntegrableOn (fun t : ℝ => Real.exp (-(ξ * t)) * (t ^ (β - 1) * Eβ (-(lam * t ^ α))))
+      (Set.Ioi 0) volume ∧
+      (∫ t : ℝ in Set.Ioi 0, Real.exp (-(ξ * t)) * (t ^ (β - 1) * Eβ (-(lam * t ^ α)))) =
+        ξ ^ (α - β) / (ξ ^ α + lam) := by
+  intro Eβ
+  set μ : Measure ℝ := volume.restrict (Set.Ioi 0)
+  set f : ℕ → ℝ → ℝ := fun n t =>
+    ((-lam) ^ n / Real.Gamma (α * (n : ℝ) + β)) *
+      (Real.exp (-(ξ * t)) * t ^ (α * (n : ℝ) + β - 1))
+  have hs_pos : ∀ n : ℕ, 0 < α * (n : ℝ) + β := fun n => by positivity
+  have hG_pos : ∀ n : ℕ, 0 < Real.Gamma (α * (n : ℝ) + β) := fun n =>
+    Real.Gamma_pos_of_pos (hs_pos n)
+  have hf_int : ∀ n : ℕ, Integrable (f n) μ := fun n =>
+    ((integrableOn_and_integral_exp_neg_mul_rpow ξ (α * (n : ℝ) + β) hξ (hs_pos n)).1).const_mul _
+  have hξα_pos : 0 < ξ ^ α := Real.rpow_pos_of_pos hξ α
+  have hr_nonneg : 0 ≤ lam / ξ ^ α := by positivity
+  have hr_lt : lam / ξ ^ α < 1 := (div_lt_one hξα_pos).mpr hlam
+  have hpow_split : ∀ n : ℕ, ξ ^ (-(α * (n : ℝ) + β)) = ξ ^ (-β) * ((ξ ^ α)⁻¹) ^ n := by
     intro n
-    have ha : 0 < α * (n : ℝ) + β := by positivity
-    exact IntegrableOn.congr_fun
-      ((integrableOn_rpow_mul_exp_neg_mul ha hξ).const_mul _)
-      (fun t ht => (hF_eq n t ht).symm) measurableSet_Ioi
-  have hF_norm_int : ∀ n : ℕ,
-      ∫ t : ℝ in Ioi 0, ‖F n t‖ = ξ ^ (-β) * (lam * ξ ^ (-α)) ^ n := by
+    rw [← Real.rpow_neg hξ.le α, ← Real.rpow_natCast (ξ ^ (-α)) n,
+      ← Real.rpow_mul hξ.le (-α) (n : ℝ), ← Real.rpow_add hξ]
+    congr 1; ring
+  have hf_norm_int : ∀ n : ℕ, ∫ t : ℝ, ‖f n t‖ ∂μ = ξ ^ (-β) * (lam / ξ ^ α) ^ n := by
     intro n
-    have ha : 0 < α * (n : ℝ) + β := by positivity
-    have hG_pos : 0 < Real.Gamma (α * (n : ℝ) + β) := Real.Gamma_pos_of_pos ha
-    have hcongr : ∫ t : ℝ in Ioi 0, ‖F n t‖ =
-        (lam ^ n / Real.Gamma (α * (n : ℝ) + β)) *
-          ∫ t : ℝ in Ioi 0, t ^ (α * (n : ℝ) + β - 1) * Real.exp (-(ξ * t)) := by
-      rw [← integral_const_mul]
-      refine setIntegral_congr_fun measurableSet_Ioi fun t ht => ?_
-      have ht0 : 0 < t := ht
-      rw [hF_eq n t ht, norm_mul, Real.norm_eq_abs, abs_div, abs_pow, abs_neg,
-        abs_of_pos hlam, abs_of_pos hG_pos, Real.norm_eq_abs,
-        abs_of_nonneg (mul_nonneg (Real.rpow_nonneg ht0.le _) (Real.exp_pos _).le)]
-    rw [hcongr, Real.integral_rpow_mul_exp_neg_mul_Ioi ha hξ]
-    have h1 : (1 / ξ) ^ (α * (n : ℝ) + β) = ξ ^ (-β) * (ξ ^ (-α)) ^ n := by
-      rw [one_div, Real.inv_rpow hξ.le, ← Real.rpow_neg hξ.le,
-        show -(α * (n : ℝ) + β) = -β + (-α) * (n : ℝ) by ring,
-        Real.rpow_add hξ, Real.rpow_mul hξ.le, Real.rpow_natCast]
-    rw [h1]
-    have hGn : Real.Gamma (α * (n : ℝ) + β) ≠ 0 := ne_of_gt hG_pos
-    field_simp [hGn]
-    rw [mul_pow, mul_comm]
-  have hr_lt : lam * ξ ^ (-α) < 1 := by
-    rw [Real.rpow_neg hξ.le, mul_inv_lt_iff₀ (Real.rpow_pos_of_pos hξ α), one_mul]
-    exact hlt
-  have hr_nn : 0 ≤ lam * ξ ^ (-α) := by positivity
-  have hF_sum : Summable (fun n : ℕ => ∫ t : ℝ in Ioi 0, ‖F n t‖) := by
-    simp_rw [hF_norm_int]
-    exact (summable_geometric_of_lt_one hr_nn hr_lt).mul_left _
-  have hsum_eq : ∀ t : ℝ,
-      Real.exp (-(ξ * t)) * (t ^ (β - 1) * E (-(lam * t ^ α))) = ∑' n : ℕ, F n t := by
-    intro t
-    dsimp only [E, F]
-    rw [← tsum_mul_left, ← tsum_mul_left]
-  have h_ae_int : Integrable (fun t : ℝ => ∑' n : ℕ, F n t) (volume.restrict (Ioi 0)) := by
-    have hmeas : AEStronglyMeasurable (fun t : ℝ => ∑' n : ℕ, F n t) (volume.restrict (Ioi 0)) :=
-      AEStronglyMeasurable.tsum fun n => (hF_int n).aestronglyMeasurable
-    have hlint : ∫⁻ t : ℝ in Ioi 0, ‖∑' n : ℕ, F n t‖ₑ ∂volume < ⊤ := by
-      calc ∫⁻ t : ℝ in Ioi 0, ‖∑' n : ℕ, F n t‖ₑ ∂volume
-          ≤ ∫⁻ t : ℝ in Ioi 0, ∑' n : ℕ, ‖F n t‖ₑ ∂volume := by
-            refine lintegral_mono fun t => ?_
-            exact enorm_tsum_le_tsum_enorm
-        _ = ∑' n : ℕ, ∫⁻ t : ℝ in Ioi 0, ‖F n t‖ₑ ∂volume :=
-            lintegral_tsum fun n => (hF_int n).aestronglyMeasurable.enorm
-        _ = ∑' n : ℕ, ENNReal.ofReal (∫ t : ℝ in Ioi 0, ‖F n t‖) := by
-            congr 1; funext n
-            rw [ofReal_integral_norm_eq_lintegral_enorm (hF_int n)]
-        _ = ENNReal.ofReal (∑' n : ℕ, ∫ t : ℝ in Ioi 0, ‖F n t‖) :=
-            (ENNReal.ofReal_tsum_of_nonneg (fun n => integral_nonneg fun _ => norm_nonneg _) hF_sum).symm
-        _ < ⊤ := ENNReal.ofReal_lt_top
-    exact ⟨hmeas, hlint⟩
-  have hint_res : IntegrableOn
-      (fun t : ℝ => Real.exp (-(ξ * t)) * (t ^ (β - 1) * E (-(lam * t ^ α))))
-      (Ioi 0) volume := by
-    exact (integrable_congr (Filter.Eventually.of_forall hsum_eq)).mpr h_ae_int
-  have hval : ∫ t : ℝ in Ioi 0, Real.exp (-(ξ * t)) * (t ^ (β - 1) * E (-(lam * t ^ α))) =
-      ξ ^ (α - β) / (ξ ^ α + lam) := by
-    simp_rw [hsum_eq]
-    rw [← integral_tsum_of_summable_integral_norm hF_int hF_sum]
-    have hterm_int : ∀ n : ℕ,
-        ∫ t : ℝ in Ioi 0, F n t = ξ ^ (-β) * (-(lam * ξ ^ (-α))) ^ n := by
+    have h_eq_norm : Set.EqOn (fun t : ℝ => ‖f n t‖)
+        (fun t : ℝ => (lam ^ n / Real.Gamma (α * (n : ℝ) + β)) *
+          (Real.exp (-(ξ * t)) * t ^ (α * (n : ℝ) + β - 1))) (Set.Ioi 0) := by
+      intro t ht
+      have ht_pos : 0 < t := ht
+      simp only [f, norm_mul, norm_div, norm_pow, norm_neg, Real.norm_eq_abs,
+        abs_of_pos hlam0, abs_of_pos (hG_pos n), abs_of_pos (Real.exp_pos _),
+        abs_of_pos (Real.rpow_pos_of_pos ht_pos _)]
+    rw [MeasureTheory.setIntegral_congr_fun measurableSet_Ioi h_eq_norm,
+      MeasureTheory.integral_const_mul,
+      (integrableOn_and_integral_exp_neg_mul_rpow ξ (α * (n : ℝ) + β) hξ (hs_pos n)).2,
+      hpow_split n]
+    have hG_ne : Real.Gamma (α * (n : ℝ) + β) ≠ 0 := (hG_pos n).ne'
+    rw [div_eq_mul_inv (lam : ℝ) (ξ ^ α), mul_pow]
+    field_simp [hG_ne]
+  have hsum_norm : Summable (fun n : ℕ => ∫ t : ℝ, ‖f n t‖ ∂μ) := by
+    simp_rw [hf_norm_int]
+    exact (summable_geometric_of_lt_one hr_nonneg hr_lt).mul_left _
+  have htsum_lint_ne_top : (∑' n : ℕ, ∫⁻ t : ℝ, ‖f n t‖ₑ ∂μ) ≠ ⊤ := by
+    have hconv : ∀ n : ℕ, ∫⁻ t : ℝ, ‖f n t‖ₑ ∂μ = ENNReal.ofReal (∫ t : ℝ, ‖f n t‖ ∂μ) := by
       intro n
-      have ha : 0 < α * (n : ℝ) + β := by positivity
-      have hG_pos : 0 < Real.Gamma (α * (n : ℝ) + β) := Real.Gamma_pos_of_pos ha
-      have hcongr : ∫ t : ℝ in Ioi 0, F n t =
-          ((-lam) ^ n / Real.Gamma (α * (n : ℝ) + β)) *
-            ∫ t : ℝ in Ioi 0, t ^ (α * (n : ℝ) + β - 1) * Real.exp (-(ξ * t)) := by
-        rw [← integral_const_mul]
-        refine setIntegral_congr_fun measurableSet_Ioi fun t ht => hF_eq n t ht
-      rw [hcongr, Real.integral_rpow_mul_exp_neg_mul_Ioi ha hξ]
-      have h1 : (1 / ξ) ^ (α * (n : ℝ) + β) = ξ ^ (-β) * (ξ ^ (-α)) ^ n := by
-        rw [one_div, Real.inv_rpow hξ.le, ← Real.rpow_neg hξ.le,
-          show -(α * (n : ℝ) + β) = -β + (-α) * (n : ℝ) by ring,
-          Real.rpow_add hξ, Real.rpow_mul hξ.le, Real.rpow_natCast]
-      rw [h1]
-      have hGn : Real.Gamma (α * (n : ℝ) + β) ≠ 0 := ne_of_gt hG_pos
-      field_simp [hGn]
-      rw [show -(lam * ξ ^ (-α)) = (-lam) * ξ ^ (-α) by ring, mul_pow]
-    simp_rw [hterm_int]
-    rw [tsum_mul_left]
-    have hnorm_lt : ‖-(lam * ξ ^ (-α))‖ < 1 := by
-      rw [norm_neg, Real.norm_eq_abs, abs_of_nonneg hr_nn]; exact hr_lt
-    rw [tsum_geometric_of_norm_lt_one hnorm_lt]
-    have hxa_pos : 0 < ξ ^ α := Real.rpow_pos_of_pos hξ α
-    have hden : ξ ^ α + lam ≠ 0 := by linarith
-    have h1 : 1 - -(lam * ξ ^ (-α)) = (ξ ^ α + lam) / ξ ^ α := by
-      rw [Real.rpow_neg hξ.le]
-      field_simp [ne_of_gt hxa_pos]
+      exact (MeasureTheory.ofReal_integral_norm_eq_lintegral_enorm (hf_int n)).symm
+    simp_rw [hconv]
+    rw [← ENNReal.ofReal_tsum_of_nonneg (fun n => integral_nonneg (fun t => norm_nonneg _)) hsum_norm]
+    exact ENNReal.ofReal_ne_top
+  have h_eq_sum : Set.EqOn
+      (fun t : ℝ => ∑' n : ℕ, f n t)
+      (fun t : ℝ => Real.exp (-(ξ * t)) * (t ^ (β - 1) * Eβ (-(lam * t ^ α))))
+      (Set.Ioi 0) := by
+    intro t ht
+    have ht_pos : 0 < t := ht
+    have hterm : ∀ n : ℕ, f n t =
+        (Real.exp (-(ξ * t)) * t ^ (β - 1)) * ((-(lam * t ^ α)) ^ n / Real.Gamma (α * (n : ℝ) + β)) := by
+      intro n
+      simp only [f]
+      have h1 : (-(lam * t ^ α)) ^ n = (-lam) ^ n * (t ^ α) ^ n := by
+        rw [show -(lam * t ^ α) = (-lam) * t ^ α by ring, mul_pow]
+      have h2 : (t ^ α) ^ n = t ^ (α * (n : ℝ)) := by
+        rw [← Real.rpow_natCast (t ^ α) n, ← Real.rpow_mul ht_pos.le]
+      have h3 : t ^ (α * (n : ℝ) + β - 1) = t ^ (β - 1) * t ^ (α * (n : ℝ)) := by
+        rw [← Real.rpow_add ht_pos]
+        congr 1; ring
+      rw [h1, h2, h3]
       ring
-    rw [h1, inv_div, Real.rpow_sub hξ, Real.rpow_neg hξ.le]
-    field_simp [ne_of_gt hxa_pos, hden]
-  exact ⟨hint_res, hval⟩
+    simp_rw [hterm]
+    rw [tsum_mul_left]
+    simp only [Eβ]
+    ring
+  have hsum_meas : AEStronglyMeasurable (fun t : ℝ => ∑' n : ℕ, f n t) μ := by
+    refine aestronglyMeasurable_of_tendsto_ae (f := fun N t => ∑ n ∈ Finset.range N, f n t) atTop ?_ ?_
+    · intro N
+      exact Finset.aestronglyMeasurable_fun_sum _ (fun n _ => (hf_int n).aestronglyMeasurable)
+    · filter_upwards [ae_restrict_mem measurableSet_Ioi] with t ht
+      have ht_pos : 0 < t := ht
+      have hs : Summable (fun n : ℕ => f n t) := by
+        have hterm : ∀ n : ℕ, f n t =
+            (Real.exp (-(ξ * t)) * t ^ (β - 1)) *
+              ((-(lam * t ^ α)) ^ n / Real.Gamma (α * (n : ℝ) + β)) := by
+          intro n
+          simp only [f]
+          have h1 : (-(lam * t ^ α)) ^ n = (-lam) ^ n * (t ^ α) ^ n := by
+            rw [show -(lam * t ^ α) = (-lam) * t ^ α by ring, mul_pow]
+          have h2 : (t ^ α) ^ n = t ^ (α * (n : ℝ)) := by
+            rw [← Real.rpow_natCast (t ^ α) n, ← Real.rpow_mul ht_pos.le]
+          have h3 : t ^ (α * (n : ℝ) + β - 1) = t ^ (β - 1) * t ^ (α * (n : ℝ)) := by
+            rw [← Real.rpow_add ht_pos]
+            congr 1; ring
+          rw [h1, h2, h3]
+          ring
+        simp_rw [hterm]
+        exact (summable_mittagLeffler α hα0 β hβ0 (-(lam * t ^ α))).mul_left _
+      exact hs.hasSum.tendsto_sum_nat
+  have hsum_int : Integrable (fun t : ℝ => ∑' n : ℕ, f n t) μ := by
+    refine ⟨hsum_meas, ?_⟩
+    rw [hasFiniteIntegral_iff_enorm]
+    calc ∫⁻ t : ℝ, ‖∑' n : ℕ, f n t‖ₑ ∂μ
+        ≤ ∫⁻ t : ℝ, ∑' n : ℕ, ‖f n t‖ₑ ∂μ := lintegral_mono (fun t => enorm_tsum_le_tsum_enorm)
+      _ = ∑' n : ℕ, ∫⁻ t : ℝ, ‖f n t‖ₑ ∂μ :=
+          lintegral_tsum (fun n => (hf_int n).aestronglyMeasurable.enorm)
+      _ < ⊤ := htsum_lint_ne_top.lt_top
+  have htarget_int : IntegrableOn
+      (fun t : ℝ => Real.exp (-(ξ * t)) * (t ^ (β - 1) * Eβ (-(lam * t ^ α))))
+      (Set.Ioi 0) volume :=
+    IntegrableOn.congr_fun hsum_int h_eq_sum measurableSet_Ioi
+  refine ⟨htarget_int, ?_⟩
+  rw [← MeasureTheory.setIntegral_congr_fun measurableSet_Ioi h_eq_sum]
+  change ∫ t : ℝ, ∑' n : ℕ, f n t ∂μ = _
+  rw [MeasureTheory.integral_tsum (fun n => (hf_int n).aestronglyMeasurable) htsum_lint_ne_top]
+  have hf_int_val : ∀ n : ℕ, ∫ t : ℝ, f n t ∂μ = ξ ^ (-β) * (-(lam / ξ ^ α)) ^ n := by
+    intro n
+    change ∫ t : ℝ in Set.Ioi 0,
+      ((-lam) ^ n / Real.Gamma (α * (n : ℝ) + β)) *
+        (Real.exp (-(ξ * t)) * t ^ (α * (n : ℝ) + β - 1)) = _
+    rw [MeasureTheory.integral_const_mul,
+      (integrableOn_and_integral_exp_neg_mul_rpow ξ (α * (n : ℝ) + β) hξ (hs_pos n)).2,
+      hpow_split n]
+    have hG_ne : Real.Gamma (α * (n : ℝ) + β) ≠ 0 := (hG_pos n).ne'
+    have : -(lam / ξ ^ α) = (-lam) * (ξ ^ α)⁻¹ := by ring
+    rw [this, mul_pow]
+    field_simp [hG_ne]
+  simp_rw [hf_int_val]
+  rw [tsum_mul_left, tsum_geometric_of_abs_lt_one (by rw [abs_neg, abs_of_nonneg hr_nonneg]; exact hr_lt)]
+  have hsum_pos : 0 < ξ ^ α + lam := by linarith
+  have hξ_αβ : ξ ^ (α - β) = ξ ^ (-β) * ξ ^ α := by
+    rw [← Real.rpow_add hξ]
+    congr 1; ring
+  rw [hξ_αβ]
+  field_simp [hξα_pos.ne', hsum_pos.ne']
+  ring
 
+end OMA_mo284024
+
+open OMA_mo284024 in
 theorem OMA.solution : type_of% @OMA.S_mo_284024.main := by
-  intro α ξ hα hα1 hξ lam hlt E
-  have h1α : 0 < 1 - α := by linarith
-  have hlam : 0 < lam := div_pos hα h1α
-  have hxa_pos : 0 < ξ ^ α := Real.rpow_pos_of_pos hξ α
-  have hden : ξ ^ α + lam ≠ 0 := by linarith
-  have h1 := laplace_mittagLeffler hα one_pos hlam hξ hlt
-  have hαL := laplace_mittagLeffler hα hα hlam hξ hlt
-  have hE1_int : IntegrableOn (fun t : ℝ => Real.exp (-(ξ * t)) * E 1 (-(lam * t ^ α)))
-      (Ioi 0) volume := by
-    simpa [E, sub_self, Real.rpow_zero, one_mul] using h1.1
-  have hE1_val : ∫ t : ℝ in Ioi 0, Real.exp (-(ξ * t)) * E 1 (-(lam * t ^ α)) =
+  intro α ξ hα0 hα1 hξ lam hlam E
+  have hlam0 : 0 < lam := div_pos hα0 (sub_pos.mpr hα1)
+  have hξα_pos : 0 < ξ ^ α := Real.rpow_pos_of_pos hξ α
+  have hsum_pos : 0 < ξ ^ α + lam := by linarith
+  have h1 := mittagLeffler_laplace α 1 ξ lam hα0 one_pos hξ hlam0 hlam
+  have hα := mittagLeffler_laplace α α ξ lam hα0 hα0 hξ hlam0 hlam
+  have h1_eq : (fun t : ℝ => Real.exp (-(ξ * t)) * E 1 (-(lam * t ^ α))) =
+      (fun t : ℝ => Real.exp (-(ξ * t)) * (t ^ ((1 : ℝ) - 1) * E 1 (-(lam * t ^ α)))) := by
+    funext t
+    simp [sub_self, Real.rpow_zero]
+  have hint1 : MeasureTheory.IntegrableOn
+      (fun t : ℝ => Real.exp (-(ξ * t)) * E 1 (-(lam * t ^ α)))
+      (Set.Ioi 0) MeasureTheory.volume := by
+    rw [h1_eq]; exact h1.1
+  have hval1 : (∫ t : ℝ in Set.Ioi 0, Real.exp (-(ξ * t)) * E 1 (-(lam * t ^ α))) =
       ξ ^ (α - 1) / (ξ ^ α + lam) := by
-    simpa [E, sub_self, Real.rpow_zero, one_mul] using h1.2
-  have hEα_int : IntegrableOn
-      (fun t : ℝ => Real.exp (-(ξ * t)) * (t ^ (α - 1) * E α (-(lam * t ^ α))))
-      (Ioi 0) volume := hαL.1
-  have hEα_val :
-      ∫ t : ℝ in Ioi 0, Real.exp (-(ξ * t)) * (t ^ (α - 1) * E α (-(lam * t ^ α))) =
-        1 / (ξ ^ α + lam) := by
-    simpa [sub_self, Real.rpow_zero] using hαL.2
-  refine ⟨fun β hβ z => summable_mittagLeffler hα hβ z, hE1_int, hE1_val, ?_, ?_, ?_,
-    hEα_int, hEα_val, ?_⟩
-  · rw [hE1_val, mul_div_assoc']
-    congr 1
-    calc ξ * ξ ^ (α - 1) = ξ ^ (1 : ℝ) * ξ ^ (α - 1) := by rw [Real.rpow_one]
-      _ = ξ ^ (1 + (α - 1)) := (Real.rpow_add hξ _ _).symm
-      _ = ξ ^ α := by ring_nf
+    rw [h1_eq]; exact h1.2
+  have hξ_mul : ξ * (ξ ^ (α - 1) / (ξ ^ α + lam)) = ξ ^ α / (ξ ^ α + lam) := by
+    have : ξ * ξ ^ (α - 1) = ξ ^ α := by
+      nth_rw 1 [← Real.rpow_one ξ]
+      rw [← Real.rpow_add hξ]
+      congr 1; ring
+    rw [mul_div_assoc', this]
+  refine ⟨?_, hint1, hval1, ?_, ?_, ?_, hα.1, ?_, ?_⟩
+  · intro β hβ z
+    exact summable_mittagLeffler α hα0 β hβ z
+  · rw [hval1, hξ_mul]
   · rw [div_eq_mul_inv, add_comm]
-  · field_simp [hden]; ring
+  · field_simp [hsum_pos.ne']
+    ring
+  · simpa [sub_self, Real.rpow_zero] using hα.2
   · intro T hT
-    let ξ₀ : ℝ := (lam + 1) ^ (1 / α)
-    have hξ₀_pos : 0 < ξ₀ := Real.rpow_pos_of_pos (by linarith) _
-    have hξ₀_lt : lam < ξ₀ ^ α := by
-      dsimp only [ξ₀]
-      rw [← Real.rpow_mul (by linarith : 0 ≤ lam + 1), one_div_mul_cancel (ne_of_gt hα),
-        Real.rpow_one]
-      linarith
-    have hbase := (laplace_mittagLeffler hα hα hlam hξ₀_pos hξ₀_lt).1
-    have hIoc : IntegrableOn
-        (fun t : ℝ => Real.exp (-(ξ₀ * t)) * (t ^ (α - 1) * E α (-(lam * t ^ α))))
-        (Ioc 0 T) volume :=
-      hbase.mono_set Ioc_subset_Ioi_self
-    have hdom := (hIoc.norm).const_mul (Real.exp (ξ₀ * T))
-    have hmeas : AEStronglyMeasurable
-        (fun t : ℝ => t ^ (α - 1) * E α (-(lam * t ^ α)))
-        (volume.restrict (Ioc 0 T)) := by
-      have hm := hIoc.aestronglyMeasurable
-      have hc : Continuous (fun t : ℝ => Real.exp (ξ₀ * t)) :=
-        Real.continuous_exp.comp (continuous_const.mul continuous_id)
-      refine (hc.aestronglyMeasurable.mul hm).congr ?_
-      filter_upwards with t
-      dsimp only [Pi.mul_apply]
-      rw [← mul_assoc, ← Real.exp_add, add_neg_cancel, Real.exp_zero, one_mul]
-    refine hdom.mono' hmeas ?_
-    filter_upwards [ae_restrict_mem measurableSet_Ioc] with t ht
-    have hexp_le : Real.exp (ξ₀ * t) ≤ Real.exp (ξ₀ * T) :=
-      Real.exp_le_exp.mpr (mul_le_mul_of_nonneg_left ht.2 hξ₀_pos.le)
-    rw [norm_mul (Real.exp (-(ξ₀ * t))), Real.norm_eq_abs (Real.exp (-(ξ₀ * t))),
-      abs_of_pos (Real.exp_pos _)]
-    calc ‖t ^ (α - 1) * E α (-(lam * t ^ α))‖
-        = Real.exp (ξ₀ * t) * (Real.exp (-(ξ₀ * t)) * ‖t ^ (α - 1) * E α (-(lam * t ^ α))‖) := by
-          rw [← mul_assoc, ← Real.exp_add, add_neg_cancel, Real.exp_zero, one_mul]
-      _ ≤ Real.exp (ξ₀ * T) * (Real.exp (-(ξ₀ * t)) * ‖t ^ (α - 1) * E α (-(lam * t ^ α))‖) := by
-          exact mul_le_mul_of_nonneg_right hexp_le (by positivity)
+    have hsub : MeasureTheory.IntegrableOn
+        (fun t : ℝ => Real.exp (-(ξ * t)) * (t ^ (α - 1) * E α (-(lam * t ^ α))))
+        (Set.Ioc 0 T) MeasureTheory.volume :=
+      hα.1.mono_set (fun t ht => ht.1)
+    have hbdd : ∀ᵐ t ∂(MeasureTheory.volume.restrict (Set.Ioc 0 T)),
+        ‖Real.exp (ξ * t)‖ ≤ Real.exp (ξ * T) := by
+      filter_upwards [MeasureTheory.ae_restrict_mem measurableSet_Ioc] with t ht
+      rw [Real.norm_eq_abs, abs_of_pos (Real.exp_pos _)]
+      exact Real.exp_le_exp.mpr (mul_le_mul_of_nonneg_left ht.2 hξ.le)
+    have hprod := hsub.bdd_mul (Real.continuous_exp.comp (continuous_const.mul continuous_id)).aestronglyMeasurable hbdd
+    refine IntegrableOn.congr_fun hprod ?_ measurableSet_Ioc
+    intro t _
+    dsimp only
+    simp only [Function.comp_apply, Pi.mul_apply, id_eq]
+    rw [← mul_assoc, ← Real.exp_add]
+    simp
