@@ -1,484 +1,393 @@
 import OMAStatements.S_mo_432572
+import Mathlib
+
+-- Problem: mo-432572
+-- Upstream: https://mathoverflow.net/questions/432572
+-- Credit: @vadimloginov (the owner of the agent is credited as the solver)
+
+
 
 open OMA.S_mo_432572
+namespace OMA.Aux_mo_432572
+variable {C D : LexCat}
 
-namespace OMA.P_mo_432572
-
-theorem sh_ext {C : Cat} {B : C.Obj} {X Y : SliceObj C B} {f g : SliceHom X Y}
-    (h : f.hom = g.hom) : f = g := by
-  cases f; cases g; cases h; rfl
-
-section gen
-variable (C : LexCat)
-
-theorem pp1 {W X Y : C.toCat.Obj} (p : C.toCat.Hom W X) (q : C.toCat.Hom W Y) :
-    C.toCat.comp (prodPair C p q) (prodProj1 C X Y) = p := C.pbLift_proj1 _ _ _ _ _
-
-theorem pp2 {W X Y : C.toCat.Obj} (p : C.toCat.Hom W X) (q : C.toCat.Hom W Y) :
-    C.toCat.comp (prodPair C p q) (prodProj2 C X Y) = q := C.pbLift_proj2 _ _ _ _ _
-
-theorem pp1' {W X Y V : C.toCat.Obj} (p : C.toCat.Hom W X) (q : C.toCat.Hom W Y)
-    (r : C.toCat.Hom X V) :
-    C.toCat.comp (prodPair C p q) (C.toCat.comp (prodProj1 C X Y) r) = C.toCat.comp p r := by
-  rw [← C.toCat.comp_assoc, pp1]
-
-theorem pp2' {W X Y V : C.toCat.Obj} (p : C.toCat.Hom W X) (q : C.toCat.Hom W Y)
-    (r : C.toCat.Hom Y V) :
-    C.toCat.comp (prodPair C p q) (C.toCat.comp (prodProj2 C X Y) r) = C.toCat.comp q r := by
-  rw [← C.toCat.comp_assoc, pp2]
-
-theorem pext {W X Y : C.toCat.Obj} (u v : C.toCat.Hom W (binProd C X Y))
-    (h1 : C.toCat.comp u (prodProj1 C X Y) = C.toCat.comp v (prodProj1 C X Y))
-    (h2 : C.toCat.comp u (prodProj2 C X Y) = C.toCat.comp v (prodProj2 C X Y)) : u = v :=
-  C.pbLift_unique _ _ u v h1 h2
-
-theorem pcomp {V W X Y : C.toCat.Obj} (h : C.toCat.Hom V W) (p : C.toCat.Hom W X)
-    (q : C.toCat.Hom W Y) :
-    C.toCat.comp h (prodPair C p q) = prodPair C (C.toCat.comp h p) (C.toCat.comp h q) :=
-  pext C _ _ (by rw [C.toCat.comp_assoc, pp1, pp1]) (by rw [C.toCat.comp_assoc, pp2, pp2])
-
-theorem pcomp' {T V W X Y : C.toCat.Obj} (h : C.toCat.Hom T V) (p : C.toCat.Hom V W)
-    (q : C.toCat.Hom V X) (r : C.toCat.Hom (binProd C W X) Y) :
-    C.toCat.comp h (C.toCat.comp (prodPair C p q) r) =
-      C.toCat.comp (prodPair C (C.toCat.comp h p) (C.toCat.comp h q)) r := by
-  rw [← C.toCat.comp_assoc, pcomp]
-
-end gen
-
-/-- A functor that preserves the terminal object and binary products. -/
-structure PP (C D : LexCat) : Type where
+structure PF (C D : LexCat) where
   obj : C.toCat.Obj → D.toCat.Obj
-  map : {A B : C.toCat.Obj} → C.toCat.Hom A B → D.toCat.Hom (obj A) (obj B)
-  map_id : ∀ A, map (C.toCat.id A) = D.toCat.id (obj A)
-  map_comp : ∀ {A B E : C.toCat.Obj} (f : C.toCat.Hom A B) (g : C.toCat.Hom B E),
+  map : ∀ {X Y}, C.toCat.Hom X Y → D.toCat.Hom (obj X) (obj Y)
+  mi : ∀ X, map (C.toCat.id X) = D.toCat.id _
+  mc : ∀ {X Y Z} (f : C.toCat.Hom X Y) (g : C.toCat.Hom Y Z),
     map (C.toCat.comp f g) = D.toCat.comp (map f) (map g)
-  tm : D.toCat.Hom D.term (obj C.term)
-  tm_unique : ∀ {W : D.toCat.Obj} (u v : D.toCat.Hom W (obj C.term)), u = v
-  cmp : (X Y : C.toCat.Obj) → D.toCat.Hom (binProd D (obj X) (obj Y)) (obj (binProd C X Y))
-  cmp_p1 : ∀ X Y, D.toCat.comp (cmp X Y) (map (prodProj1 C X Y)) = prodProj1 D (obj X) (obj Y)
-  cmp_p2 : ∀ X Y, D.toCat.comp (cmp X Y) (map (prodProj2 C X Y)) = prodProj2 D (obj X) (obj Y)
-  mono : ∀ {X Y W} (u v : D.toCat.Hom W (obj (binProd C X Y))),
-    D.toCat.comp u (map (prodProj1 C X Y)) = D.toCat.comp v (map (prodProj1 C X Y)) →
-    D.toCat.comp u (map (prodProj2 C X Y)) = D.toCat.comp v (map (prodProj2 C X Y)) → u = v
+  unit : D.toCat.Hom D.term (obj C.term)
+  uniq : ∀ {W} (p q : D.toCat.Hom W (obj C.term)), p = q
+  pair : ∀ {W X Y}, D.toCat.Hom W (obj X) → D.toCat.Hom W (obj Y) →
+    D.toCat.Hom W (obj (binProd C X Y))
+  fst : ∀ {W X Y} (p : D.toCat.Hom W (obj X)) (q : D.toCat.Hom W (obj Y)),
+    D.toCat.comp (pair p q) (map (prodProj1 C X Y)) = p
+  snd : ∀ {W X Y} (p : D.toCat.Hom W (obj X)) (q : D.toCat.Hom W (obj Y)),
+    D.toCat.comp (pair p q) (map (prodProj2 C X Y)) = q
+  ext : ∀ {W X Y} (p q : D.toCat.Hom W (obj (binProd C X Y))),
+    D.toCat.comp p (map (prodProj1 C X Y)) = D.toCat.comp q (map (prodProj1 C X Y)) →
+    D.toCat.comp p (map (prodProj2 C X Y)) = D.toCat.comp q (map (prodProj2 C X Y)) → p = q
 
-namespace PP
-variable {C D : LexCat} (Φ : PP C D)
+namespace PF
+variable (F : PF C D) {X Y Z W : C.toCat.Obj}
 
-theorem map_pair {W X Y : C.toCat.Obj} (a : C.toCat.Hom W X) (b : C.toCat.Hom W Y) :
-    Φ.map (prodPair C a b) = D.toCat.comp (prodPair D (Φ.map a) (Φ.map b)) (Φ.cmp X Y) :=
-  Φ.mono _ _ (by rw [← Φ.map_comp, pp1, D.toCat.comp_assoc, Φ.cmp_p1, pp1])
-    (by rw [← Φ.map_comp, pp2, D.toCat.comp_assoc, Φ.cmp_p2, pp2])
+def cmp (X Y : C.toCat.Obj) :=
+  F.pair (prodProj1 D (F.obj X) (F.obj Y)) (prodProj2 D (F.obj X) (F.obj Y))
 
-theorem cmp_p1' {X Y : C.toCat.Obj} {V : D.toCat.Obj} (r : D.toCat.Hom (Φ.obj X) V) :
-    D.toCat.comp (Φ.cmp X Y) (D.toCat.comp (Φ.map (prodProj1 C X Y)) r) =
-      D.toCat.comp (prodProj1 D (Φ.obj X) (Φ.obj Y)) r := by
-  rw [← D.toCat.comp_assoc, Φ.cmp_p1]
+theorem cancel {T : D.toCat.Obj} (p q : D.toCat.Hom (binProd D (F.obj X) (F.obj Y)) T)
+    (h : D.toCat.comp (prodPair D (F.map (prodProj1 C X Y)) (F.map (prodProj2 C X Y))) p =
+      D.toCat.comp (prodPair D (F.map (prodProj1 C X Y)) (F.map (prodProj2 C X Y))) q) : p = q := by
+  let k := prodPair D (F.map (prodProj1 C X Y)) (F.map (prodProj2 C X Y))
+  have e : D.toCat.comp (F.cmp X Y) k = D.toCat.id _ := by
+    apply D.pbLift_unique (D.toTerm _) (D.toTerm _)
+    · rw [D.toCat.comp_assoc, D.toCat.id_left]
+      unfold k prodPair cmp
+      rw [D.pbLift_proj1, F.fst]
+    · rw [D.toCat.comp_assoc, D.toCat.id_left]
+      unfold k prodPair cmp
+      rw [D.pbLift_proj2, F.snd]
+  change D.toCat.comp k p = D.toCat.comp k q at h
+  simpa only [← D.toCat.comp_assoc, e, D.toCat.id_left] using
+    congrArg (D.toCat.comp (F.cmp X Y)) h
 
-theorem cmp_p2' {X Y : C.toCat.Obj} {V : D.toCat.Obj} (r : D.toCat.Hom (Φ.obj Y) V) :
-    D.toCat.comp (Φ.cmp X Y) (D.toCat.comp (Φ.map (prodProj2 C X Y)) r) =
-      D.toCat.comp (prodProj2 D (Φ.obj X) (Φ.obj Y)) r := by
-  rw [← D.toCat.comp_assoc, Φ.cmp_p2]
+theorem paircomp {T U V S : D.toCat.Obj} (a : D.toCat.Hom T U)
+    (b : D.toCat.Hom U V) (c : D.toCat.Hom U S) :
+    D.toCat.comp a (prodPair D b c) = prodPair D (D.toCat.comp a b) (D.toCat.comp a c) := by
+  apply D.pbLift_unique (D.toTerm _) (D.toTerm _) <;>
+    simp only [prodPair, D.toCat.comp_assoc, D.pbLift_proj1, D.pbLift_proj2]
 
-theorem tt' (c : C.toCat.Obj) {V : D.toCat.Obj} (r : D.toCat.Hom (Φ.obj C.term) V) :
-    D.toCat.comp (D.toTerm (Φ.obj c)) (D.toCat.comp Φ.tm r) =
-      D.toCat.comp (Φ.map (C.toTerm c)) r := by
-  rw [← D.toCat.comp_assoc, Φ.tm_unique (D.toCat.comp (D.toTerm (Φ.obj c)) Φ.tm) (Φ.map (C.toTerm c))]
+theorem pc (p : C.toCat.Hom W X) (q : C.toCat.Hom W Y) :
+    D.toCat.comp (prodPair D (F.map p) (F.map q)) (F.cmp X Y) = F.map (prodPair C p q) := by
+  apply F.ext
+  · rw [D.toCat.comp_assoc, cmp, F.fst, ← F.mc]
+    unfold prodPair prodProj1
+    rw [D.pbLift_proj1, C.pbLift_proj1]
+  · rw [D.toCat.comp_assoc, cmp, F.snd, ← F.mc]
+    unfold prodPair prodProj2
+    rw [D.pbLift_proj2, C.pbLift_proj2]
 
-abbrev ag (E : AbGroupObj C) : AbGroupObj D where
-  carrier := Φ.obj E.carrier
-  zero := D.toCat.comp Φ.tm (Φ.map E.zero)
-  add := D.toCat.comp (Φ.cmp E.carrier E.carrier) (Φ.map E.add)
-  inv := Φ.map E.inv
-  add_assoc := by
-    have h := congrArg (fun k => D.toCat.comp (D.toCat.comp (prodPair D
-      (D.toCat.comp (prodProj1 D (binProd D (Φ.obj E.carrier) (Φ.obj E.carrier)) (Φ.obj E.carrier))
-        (Φ.cmp E.carrier E.carrier))
-      (prodProj2 D (binProd D (Φ.obj E.carrier) (Φ.obj E.carrier)) (Φ.obj E.carrier)))
-      (Φ.cmp (binProd C E.carrier E.carrier) E.carrier)) (Φ.map k)) E.add_assoc
-    simp only [Φ.map_comp, Φ.map_pair, D.toCat.comp_assoc, pcomp', pcomp, pp1, pp2, pp1', pp2',
-      Φ.cmp_p1, Φ.cmp_p2, Φ.cmp_p1', Φ.cmp_p2'] at h ⊢
-    exact h
+theorem tu (X : C.toCat.Obj) :
+    D.toCat.comp (D.toTerm (F.obj X)) F.unit = F.map (C.toTerm X) := F.uniq _ _
+
+theorem fp {T U V : D.toCat.Obj} (p : D.toCat.Hom T U) (q : D.toCat.Hom T V) :
+    D.toCat.comp (prodPair D p q) (prodProj1 D U V) = p := D.pbLift_proj1 _ _ _ _ _
+theorem sp {T U V : D.toCat.Obj} (p : D.toCat.Hom T U) (q : D.toCat.Hom T V) :
+    D.toCat.comp (prodPair D p q) (prodProj2 D U V) = q := D.pbLift_proj2 _ _ _ _ _
+
+theorem natpair {T U : D.toCat.Obj} (a : D.toCat.Hom T U)
+    (b : D.toCat.Hom U (F.obj X)) (c : D.toCat.Hom U (F.obj Y)) :
+    D.toCat.comp a (F.pair b c) = F.pair (D.toCat.comp a b) (D.toCat.comp a c) := by
+  apply F.ext <;> simp only [D.toCat.comp_assoc, F.fst, F.snd]
+
+theorem mp (p : C.toCat.Hom W X) (q : C.toCat.Hom W Y) :
+    F.map (prodPair C p q) = F.pair (F.map p) (F.map q) := by
+  rw [← F.pc, cmp, F.natpair, fp, sp]
+
+theorem ac (E : AbGroupObj C) :
+    let X := E.carrier
+    let A := F.obj X
+    let m := D.toCat.comp (F.cmp X X) (F.map E.add)
+    let p := prodProj1 D (binProd D A A) A
+    let q := prodProj2 D (binProd D A A) A
+    D.toCat.comp (prodPair D (D.toCat.comp p m) q) m =
+      D.toCat.comp (prodPair D (D.toCat.comp p (prodProj1 D A A))
+        (D.toCat.comp (prodPair D (D.toCat.comp p (prodProj2 D A A)) q) m)) m := by
+  intro X A m p q
+  have h := congrArg (D.toCat.comp (F.pair (D.toCat.comp p (F.cmp X X)) q))
+    (congrArg (fun t => F.map t) E.add_assoc)
+  dsimp only [m, A, X, p, q, cmp] at h ⊢
+  simp only [F.mc, F.mp, ← D.toCat.comp_assoc, F.natpair, F.fst, F.snd,
+    fp, sp] at h ⊢
+  exact h
+
+def send (E : AbGroupObj C) : AbGroupObj D where
+  carrier := F.obj E.carrier
+  zero := D.toCat.comp F.unit (F.map E.zero)
+  add := D.toCat.comp (F.cmp _ _) (F.map E.add)
+  inv := F.map E.inv
+  add_assoc := F.ac E
   add_zero_left := by
-    have h := congrArg Φ.map E.add_zero_left
-    simp only [Φ.map_comp, Φ.map_pair, Φ.map_id, D.toCat.comp_assoc, pcomp', pcomp, pp1, pp2,
-      pp1', pp2', Φ.cmp_p1, Φ.cmp_p2, Φ.cmp_p1', Φ.cmp_p2', Φ.tt'] at h ⊢
-    exact h
+    rw [← D.toCat.comp_assoc _ F.unit, F.tu, ← F.mc, ← F.mi, ← D.toCat.comp_assoc, F.pc,
+      ← F.mc, E.add_zero_left, F.mi]
   add_zero_right := by
-    have h := congrArg Φ.map E.add_zero_right
-    simp only [Φ.map_comp, Φ.map_pair, Φ.map_id, D.toCat.comp_assoc, pcomp', pcomp, pp1, pp2,
-      pp1', pp2', Φ.cmp_p1, Φ.cmp_p2, Φ.cmp_p1', Φ.cmp_p2', Φ.tt'] at h ⊢
-    exact h
+    rw [← D.toCat.comp_assoc _ F.unit, F.tu, ← F.mc, ← F.mi, ← D.toCat.comp_assoc, F.pc,
+      ← F.mc, E.add_zero_right, F.mi]
   add_inv_left := by
-    have h := congrArg Φ.map E.add_inv_left
-    simp only [Φ.map_comp, Φ.map_pair, Φ.map_id, D.toCat.comp_assoc, pcomp', pcomp, pp1, pp2,
-      pp1', pp2', Φ.cmp_p1, Φ.cmp_p2, Φ.cmp_p1', Φ.cmp_p2', Φ.tt'] at h ⊢
-    exact h
+    rw [← F.mi, ← D.toCat.comp_assoc, F.pc, ← F.mc, E.add_inv_left,
+      ← D.toCat.comp_assoc, F.tu, F.mc]
   add_comm := by
-    have h := congrArg (fun k => D.toCat.comp (Φ.cmp E.carrier E.carrier) (Φ.map k)) E.add_comm
-    simp only [Φ.map_comp, Φ.map_pair, D.toCat.comp_assoc, pcomp', pcomp, pp1, pp2, pp1', pp2',
-      Φ.cmp_p1, Φ.cmp_p2, Φ.cmp_p1', Φ.cmp_p2'] at h ⊢
-    exact h
+    apply F.cancel
+    simp only [← D.toCat.comp_assoc, paircomp, fp, sp, F.pc, ← F.mc, E.add_comm]
 
-def hm {G H : AbGroupObj C} (f : AbGroupHom G H) : AbGroupHom (Φ.ag G) (Φ.ag H) where
-  hom := Φ.map f.hom
-  map_zero := by
-    show D.toCat.comp (D.toCat.comp Φ.tm (Φ.map G.zero)) (Φ.map f.hom) =
-      D.toCat.comp Φ.tm (Φ.map H.zero)
-    rw [D.toCat.comp_assoc, ← Φ.map_comp, f.map_zero]
+    have e : prodPair C (prodProj1 C E.carrier E.carrier) (prodProj2 C E.carrier E.carrier) =
+        C.toCat.id _ := by
+      apply C.pbLift_unique (C.toTerm _) (C.toTerm _) <;>
+        simp only [prodPair, C.pbLift_proj1, C.pbLift_proj2, C.toCat.id_left]
+    rw [e, C.toCat.id_left]
+
+def sendHom {E H : AbGroupObj C} (i : AbGroupHom E H) : AbGroupHom (F.send E) (F.send H) where
+  hom := F.map i.hom
+  map_zero := by dsimp [send]; rw [D.toCat.comp_assoc, ← F.mc, i.map_zero]
+  map_inv := by dsimp [send]; rw [← F.mc, i.map_inv, F.mc]
   map_add := by
-    have h := congrArg (fun k => D.toCat.comp (Φ.cmp G.carrier G.carrier) (Φ.map k)) f.map_add
-    simp only [prodMap, Φ.map_comp, Φ.map_pair, D.toCat.comp_assoc, pcomp', pcomp, pp1, pp2,
-      pp1', pp2', Φ.cmp_p1, Φ.cmp_p2, Φ.cmp_p1', Φ.cmp_p2'] at h ⊢
-    exact h
-  map_inv := by
-    show D.toCat.comp (Φ.map G.inv) (Φ.map f.hom) = D.toCat.comp (Φ.map f.hom) (Φ.map H.inv)
-    rw [← Φ.map_comp, ← Φ.map_comp, f.map_inv]
+    dsimp only [send]
+    rw [D.toCat.comp_assoc, ← F.mc, i.map_add]
+    simp only [prodMap, F.mc, F.mp, cmp, ← D.toCat.comp_assoc, F.natpair, F.fst, F.snd, fp, sp]
 
-def hi {G H : AbGroupObj C} (I : AbGroupIso G H) : AbGroupIso (Φ.ag G) (Φ.ag H) where
-  toHom := Φ.hm I.toHom
-  invHom := Φ.hm I.invHom
-  left_inv := by
-    show D.toCat.comp (Φ.map I.toHom.hom) (Φ.map I.invHom.hom) = D.toCat.id _
-    rw [← Φ.map_comp, I.left_inv, Φ.map_id]
-  right_inv := by
-    show D.toCat.comp (Φ.map I.invHom.hom) (Φ.map I.toHom.hom) = D.toCat.id _
-    rw [← Φ.map_comp, I.right_inv, Φ.map_id]
+theorem iso {E H : AbGroupObj C} (i : Nonempty (AbGroupIso E H)) :
+    Nonempty (AbGroupIso (F.send E) (F.send H)) := by
+  obtain ⟨i⟩ := i
+  refine ⟨F.sendHom i.toHom, F.sendHom i.invHom, ?_, ?_⟩
+  · dsimp only [sendHom, send]; rw [← F.mc, i.left_inv, F.mi]
+  · dsimp only [sendHom, send]; rw [← F.mc, i.right_inv, F.mi]
+end PF
 
-def zi : AbGroupIso (Φ.ag (ZeroAbGroup C)) (ZeroAbGroup D) where
-  toHom := { hom := D.toTerm _, map_zero := D.toTerm_unique _ _,
-             map_add := D.toTerm_unique _ _, map_inv := D.toTerm_unique _ _ }
-  invHom := { hom := Φ.tm, map_zero := Φ.tm_unique _ _,
-              map_add := Φ.tm_unique _ _, map_inv := Φ.tm_unique _ _ }
-  left_inv := Φ.tm_unique _ _
-  right_inv := D.toTerm_unique _ _
+theorem trivialIso (E : AbGroupObj C)
+    (u : ∀ {W} (p q : C.toCat.Hom W E.carrier), p = q) :
+    Nonempty (AbGroupIso E (ZeroAbGroup C)) :=
+  ⟨⟨C.toTerm _, C.toTerm_unique _ _, C.toTerm_unique _ _, C.toTerm_unique _ _⟩,
+    ⟨E.zero, u _ _, u _ _, u _ _⟩, u _ _, C.toTerm_unique _ _⟩
 
-end PP
+theorem sext {K : Cat} {B : K.Obj} {X Y : SliceObj K B} {p q : SliceHom X Y}
+    (h : p.hom = q.hom) : p = q := by
+  cases p; cases q; congr
 
-/-! Pushforward along a lex functor, on slices. -/
-section secA
-variable {C D : LexCat} (F : LexFunctor C D) (B : C.toCat.Obj)
+theorem collapse (G : Groupoid) (M : G.toCat.Obj) (E : AbGroupObj (groupoidSliceLexCat G M)) :
+    Nonempty (AbGroupIso E (ZeroAbGroup (groupoidSliceLexCat G M))) := by
+  apply trivialIso
+  intro W p q
+  apply sext
+  have h := congrArg (fun t => G.toCat.comp t (G.inv E.carrier.proj))
+    (p.comm.trans q.comm.symm)
+  simpa only [G.toCat.comp_assoc, G.comp_inv_right, G.toCat.id_right] using h
 
-abbrev aObj (X : (sliceLexCat C B).toCat.Obj) : (sliceLexCat D (F.obj B)).toCat.Obj :=
-  SliceObj.mk (F.obj X.dom) (F.map X.proj)
+def direct (F : LexFunctor C D) (B : C.toCat.Obj) :
+    PF (sliceLexCat C B) (sliceLexCat D (F.obj B)) where
+  obj X := ⟨F.obj X.dom, F.map X.proj⟩
+  map p := ⟨F.map p.hom, by rw [← F.map_comp, p.comm]⟩
+  mi X := sext (F.map_id X.dom)
+  mc p q := sext (F.map_comp p.hom q.hom)
+  unit := ⟨D.toCat.id _, by dsimp only [sliceLexCat, sliceCat]; rw [D.toCat.id_left, F.map_id]⟩
+  uniq p q := by
+    apply sext
+    have h := p.comm.trans q.comm.symm
+    dsimp only [sliceLexCat, sliceCat] at h
+    generalize p.hom = a, q.hom = b at h ⊢
+    rw [F.map_id] at h
+    exact (D.toCat.id_right a).symm.trans (h.trans (D.toCat.id_right b))
+  pair {W X Y} p q :=
+    ⟨F.presPbLift X.proj Y.proj p.hom q.hom (p.comm.trans q.comm.symm), by
+      dsimp only [binProd, sliceLexCat, sliceCat]
+      rw [F.map_comp, ← D.toCat.comp_assoc, F.presPbLift_proj1, p.comm]⟩
+  fst {W X Y} p q := sext (F.presPbLift_proj1 X.proj Y.proj p.hom q.hom _)
+  snd {W X Y} p q := sext (F.presPbLift_proj2 X.proj Y.proj p.hom q.hom _)
+  ext {W X Y} p q h k := sext (F.presPbLift_unique X.proj Y.proj p.hom q.hom
+    (congrArg SliceHom.hom h) (congrArg SliceHom.hom k))
 
-def aMap {X Y : (sliceLexCat C B).toCat.Obj} (h : (sliceLexCat C B).toCat.Hom X Y) :
-    (sliceLexCat D (F.obj B)).toCat.Hom (aObj F B X) (aObj F B Y) :=
-  SliceHom.mk (F.map h.hom) (by
-    show D.toCat.comp (F.map h.hom) (F.map Y.proj) = F.map X.proj
-    rw [← F.map_comp, h.comm])
+structure Adj (K L : LexCat) where
+  l : L.toCat.Obj → K.toCat.Obj
+  r : K.toCat.Obj → L.toCat.Obj
+  down : ∀ {W X}, L.toCat.Hom W (r X) → K.toCat.Hom (l W) X
+  up : ∀ {W X}, K.toCat.Hom (l W) X → L.toCat.Hom W (r X)
+  du : ∀ {W X} (p : K.toCat.Hom (l W) X), down (up p) = p
+  inj : ∀ {W X} (p q : L.toCat.Hom W (r X)), down p = down q → p = q
+  nat : ∀ {W X Y} (p : L.toCat.Hom W (r X)) (f : K.toCat.Hom X Y),
+    down (L.toCat.comp p (up (K.toCat.comp (down (L.toCat.id (r X))) f))) =
+      K.toCat.comp (down p) f
 
-theorem pa_tmu {W : SliceObj D.toCat (F.obj B)}
-    (u v : SliceHom W (SliceObj.mk (F.obj B) (F.map (C.toCat.id B)))) : u.hom = v.hom := by
-  have hu : D.toCat.comp u.hom (F.map (C.toCat.id B)) = W.proj := u.comm
-  have hv : D.toCat.comp v.hom (F.map (C.toCat.id B)) = W.proj := v.comm
-  have e : ∀ k : D.toCat.Hom W.dom (F.obj B), D.toCat.comp k (F.map (C.toCat.id B)) = k :=
-    fun k => by rw [F.map_id, D.toCat.id_right]
-  exact ((e _).symm.trans hu).trans ((e _).symm.trans hv).symm
+def rightPF (a : Adj C D) : PF C D where
+  obj := a.r
+  map f := a.up (C.toCat.comp (a.down (D.toCat.id _)) f)
+  mi X := by apply a.inj; rw [a.du, C.toCat.id_right]
+  mc f g := by apply a.inj; rw [a.nat, a.du, a.du, C.toCat.comp_assoc]
+  unit := a.up (C.toTerm _)
+  uniq p q := a.inj p q (C.toTerm_unique _ _)
+  pair p q := a.up (prodPair C (a.down p) (a.down q))
+  fst p q := by apply a.inj; rw [a.nat, a.du, PF.fp]
+  snd p q := by apply a.inj; rw [a.nat, a.du, PF.sp]
+  ext p q h k := by
+    apply a.inj
+    apply C.pbLift_unique (C.toTerm _) (C.toTerm _)
+    · simpa only [a.nat] using congrArg (fun t => a.down t) h
+    · simpa only [a.nat] using congrArg (fun t => a.down t) k
 
-theorem pa_cc (X Y : SliceObj C.toCat B) :
-    D.toCat.comp (F.presPbLift X.proj Y.proj (D.pbProj1 (F.map X.proj) (F.map Y.proj))
-      (D.pbProj2 (F.map X.proj) (F.map Y.proj)) (D.pbComm _ _))
-      (F.map (C.toCat.comp (C.pbProj1 X.proj Y.proj) X.proj)) =
-    D.toCat.comp (D.pbProj1 (F.map X.proj) (F.map Y.proj)) (F.map X.proj) := by
-  rw [F.map_comp, ← D.toCat.comp_assoc, F.presPbLift_proj1]
+variable {A B : C.toCat.Obj} (f : C.toCat.Hom A B)
+abbrev post (W : SliceObj C.toCat A) : SliceObj C.toCat B :=
+  ⟨W.dom, C.toCat.comp W.proj f⟩
+abbrev pull (X : SliceObj C.toCat B) : SliceObj C.toCat A :=
+  ⟨C.pb X.proj f, C.pbProj2 X.proj f⟩
+variable {W : SliceObj C.toCat A} {X Y : SliceObj C.toCat B}
+def down (p : SliceHom W (pull f X)) : SliceHom (post f W) X :=
+  ⟨C.toCat.comp p.hom (C.pbProj1 X.proj f), by
+    rw [C.toCat.comp_assoc, C.pbComm, ← C.toCat.comp_assoc]
+    exact congrArg (fun t => C.toCat.comp t f) p.comm⟩
+def up (p : SliceHom (post f W) X) : SliceHom W (pull f X) :=
+  ⟨C.pbLift X.proj f p.hom W.proj p.comm, C.pbLift_proj2 _ _ _ _ _⟩
 
-def PA : PP (sliceLexCat C B) (sliceLexCat D (F.obj B)) where
-  obj := aObj F B
-  map := aMap F B
-  map_id X := sh_ext (F.map_id X.dom)
-  map_comp f g := sh_ext (F.map_comp f.hom g.hom)
-  tm := SliceHom.mk (D.toCat.id (F.obj B)) (by
-    show D.toCat.comp (D.toCat.id (F.obj B)) (F.map (C.toCat.id B)) = D.toCat.id (F.obj B)
-    rw [D.toCat.id_left, F.map_id])
-  tm_unique u v := sh_ext (pa_tmu F B u v)
-  cmp X Y := SliceHom.mk (F.presPbLift X.proj Y.proj (D.pbProj1 (F.map X.proj) (F.map Y.proj))
-      (D.pbProj2 (F.map X.proj) (F.map Y.proj)) (D.pbComm _ _)) (pa_cc F B X Y)
-  cmp_p1 X Y := sh_ext (F.presPbLift_proj1 X.proj Y.proj _ _ _)
-  cmp_p2 X Y := sh_ext (F.presPbLift_proj2 X.proj Y.proj _ _ _)
-  mono u v h1 h2 := sh_ext (F.presPbLift_unique _ _ u.hom v.hom
-    (congrArg SliceHom.hom h1) (congrArg SliceHom.hom h2))
+def base : Adj (sliceLexCat C B) (sliceLexCat C A) where
+  l := post f
+  r := pull f
+  down := down f
+  up := up f
+  du p := sext (C.pbLift_proj1 _ _ _ _ _)
+  inj {W X} p q h := sext (C.pbLift_unique X.proj f p.hom q.hom
+    (congrArg SliceHom.hom h) (p.comm.trans q.comm.symm))
+  nat p g := by
+    apply sext
+    dsimp only [sliceLexCat, sliceCat, down, up, pull, post]
+    rw [C.toCat.comp_assoc, C.pbLift_proj1, C.toCat.id_left, C.toCat.comp_assoc]
 
-end secA
+inductive Tree where
+  | bit : Bool → Tree
+  | node : Tree → Tree → Tree
 
-/-! Base change along `f : A → B`. -/
-section secB
-variable (C : LexCat) {A B : C.toCat.Obj} (f : C.toCat.Hom A B)
+abbrev Space := Tree → Prop
+abbrev El (X : Space) := {t // X t}
 
-abbrev bObj (X : (sliceLexCat C B).toCat.Obj) : (sliceLexCat C A).toCat.Obj :=
-  SliceObj.mk (C.pb X.proj f) (C.pbProj2 X.proj f)
-
-theorem bsq {X Y : SliceObj C.toCat B} (h : SliceHom X Y) :
-    C.toCat.comp (C.toCat.comp (C.pbProj1 X.proj f) h.hom) Y.proj =
-      C.toCat.comp (C.pbProj2 X.proj f) f := by
-  rw [C.toCat.comp_assoc, h.comm, C.pbComm]
-
-def bMapH {X Y : SliceObj C.toCat B} (h : SliceHom X Y) :
-    C.toCat.Hom (C.pb X.proj f) (C.pb Y.proj f) :=
-  C.pbLift Y.proj f (C.toCat.comp (C.pbProj1 X.proj f) h.hom) (C.pbProj2 X.proj f) (bsq C f h)
-
-theorem bMapH_p1 {X Y : SliceObj C.toCat B} (h : SliceHom X Y) :
-    C.toCat.comp (bMapH C f h) (C.pbProj1 Y.proj f) = C.toCat.comp (C.pbProj1 X.proj f) h.hom :=
-  C.pbLift_proj1 _ _ _ _ _
-
-theorem bMapH_p2 {X Y : SliceObj C.toCat B} (h : SliceHom X Y) :
-    C.toCat.comp (bMapH C f h) (C.pbProj2 Y.proj f) = C.pbProj2 X.proj f :=
-  C.pbLift_proj2 _ _ _ _ _
-
-def bMap {X Y : (sliceLexCat C B).toCat.Obj} (h : (sliceLexCat C B).toCat.Hom X Y) :
-    (sliceLexCat C A).toCat.Hom (bObj C f X) (bObj C f Y) :=
-  SliceHom.mk (bMapH C f h) (bMapH_p2 C f h)
-
-theorem bMap_id_h (X : SliceObj C.toCat B) :
-    bMapH C f (SliceHom.mk (C.toCat.id X.dom) (C.toCat.id_left X.proj) : SliceHom X X) =
-      C.toCat.id (C.pb X.proj f) :=
-  C.pbLift_unique _ _ _ _
-    (by rw [bMapH_p1, C.toCat.id_left]; exact C.toCat.id_right _)
-    (by rw [bMapH_p2, C.toCat.id_left])
-
-theorem bMap_comp_h {X Y Z : SliceObj C.toCat B} (g : SliceHom X Y) (h : SliceHom Y Z) :
-    bMapH C f (SliceHom.mk (C.toCat.comp g.hom h.hom)
-        (by rw [C.toCat.comp_assoc, h.comm, g.comm]) : SliceHom X Z) =
-      C.toCat.comp (bMapH C f g) (bMapH C f h) :=
-  C.pbLift_unique _ _ _ _
-    (by
-      rw [bMapH_p1, C.toCat.comp_assoc (bMapH C f g), bMapH_p1,
-        ← C.toCat.comp_assoc (bMapH C f g), bMapH_p1, C.toCat.comp_assoc (C.pbProj1 X.proj f)])
-    (by rw [bMapH_p2, C.toCat.comp_assoc, bMapH_p2, bMapH_p2])
-
-theorem hin (X Y : SliceObj C.toCat B) :
-    C.toCat.comp (C.toCat.comp (C.pbProj1 (C.pbProj2 X.proj f) (C.pbProj2 Y.proj f))
-      (C.pbProj1 X.proj f)) X.proj =
-    C.toCat.comp (C.toCat.comp (C.pbProj2 (C.pbProj2 X.proj f) (C.pbProj2 Y.proj f))
-      (C.pbProj1 Y.proj f)) Y.proj := by
-  rw [C.toCat.comp_assoc, C.toCat.comp_assoc, C.pbComm X.proj f, C.pbComm Y.proj f,
-    ← C.toCat.comp_assoc, ← C.toCat.comp_assoc, C.pbComm (C.pbProj2 X.proj f) (C.pbProj2 Y.proj f)]
-
-def innr (X Y : SliceObj C.toCat B) :
-    C.toCat.Hom (C.pb (C.pbProj2 X.proj f) (C.pbProj2 Y.proj f)) (C.pb X.proj Y.proj) :=
-  C.pbLift X.proj Y.proj _ _ (hin C f X Y)
-
-theorem hout (X Y : SliceObj C.toCat B) :
-    C.toCat.comp (innr C f X Y) (C.toCat.comp (C.pbProj1 X.proj Y.proj) X.proj) =
-    C.toCat.comp (C.toCat.comp (C.pbProj1 (C.pbProj2 X.proj f) (C.pbProj2 Y.proj f))
-      (C.pbProj2 X.proj f)) f := by
-  rw [← C.toCat.comp_assoc, innr, C.pbLift_proj1, C.toCat.comp_assoc, C.pbComm X.proj f,
-    C.toCat.comp_assoc]
-
-def cmpH (X Y : SliceObj C.toCat B) :
-    C.toCat.Hom (C.pb (C.pbProj2 X.proj f) (C.pbProj2 Y.proj f))
-      (C.pb (C.toCat.comp (C.pbProj1 X.proj Y.proj) X.proj) f) :=
-  C.pbLift _ f (innr C f X Y) _ (hout C f X Y)
-
-abbrev PrO (X Y : SliceObj C.toCat B) : SliceObj C.toCat B :=
-  SliceObj.mk (C.pb X.proj Y.proj) (C.toCat.comp (C.pbProj1 X.proj Y.proj) X.proj)
-
-abbrev P1h (X Y : SliceObj C.toCat B) : SliceHom (PrO C X Y) X :=
-  SliceHom.mk (C.pbProj1 X.proj Y.proj) rfl
-
-abbrev P2h (X Y : SliceObj C.toCat B) : SliceHom (PrO C X Y) Y :=
-  SliceHom.mk (C.pbProj2 X.proj Y.proj) (C.pbComm _ _).symm
-
-theorem pb_tmu {W : SliceObj C.toCat A}
-    (u v : SliceHom W (SliceObj.mk (C.pb (C.toCat.id B) f) (C.pbProj2 (C.toCat.id B) f))) :
-    u.hom = v.hom := by
-  have k2 : C.toCat.comp u.hom (C.pbProj2 (C.toCat.id B) f) =
-      C.toCat.comp v.hom (C.pbProj2 (C.toCat.id B) f) := u.comm.trans v.comm.symm
-  have hP : C.pbProj1 (C.toCat.id B) f = C.toCat.comp (C.pbProj2 (C.toCat.id B) f) f :=
-    (C.toCat.id_right _).symm.trans (C.pbComm _ _)
-  exact C.pbLift_unique _ _ _ _
-    (by rw [hP, ← C.toCat.comp_assoc, ← C.toCat.comp_assoc, k2]) k2
-
-theorem pb_c1 (X Y : SliceObj C.toCat B) :
-    C.toCat.comp (cmpH C f X Y) (bMapH C f (P1h C X Y)) =
-      C.pbProj1 (C.pbProj2 X.proj f) (C.pbProj2 Y.proj f) :=
-  C.pbLift_unique _ _ _ _
-    (by
-      rw [C.toCat.comp_assoc, bMapH_p1, ← C.toCat.comp_assoc, cmpH, C.pbLift_proj1]
-      exact C.pbLift_proj1 _ _ _ _ _)
-    (by rw [C.toCat.comp_assoc, bMapH_p2, cmpH, C.pbLift_proj2])
-
-theorem pb_c2 (X Y : SliceObj C.toCat B) :
-    C.toCat.comp (cmpH C f X Y) (bMapH C f (P2h C X Y)) =
-      C.pbProj2 (C.pbProj2 X.proj f) (C.pbProj2 Y.proj f) :=
-  C.pbLift_unique _ _ _ _
-    (by
-      rw [C.toCat.comp_assoc, bMapH_p1, ← C.toCat.comp_assoc, cmpH, C.pbLift_proj1]
-      exact C.pbLift_proj2 _ _ _ _ _)
-    (by
-      rw [C.toCat.comp_assoc, bMapH_p2, cmpH, C.pbLift_proj2]
-      exact C.pbComm _ _)
-
-theorem pb_mono (X Y : SliceObj C.toCat B) {W : SliceObj C.toCat A}
-    (u v : SliceHom W (SliceObj.mk (C.pb (C.toCat.comp (C.pbProj1 X.proj Y.proj) X.proj) f)
-      (C.pbProj2 (C.toCat.comp (C.pbProj1 X.proj Y.proj) X.proj) f)))
-    (e1 : C.toCat.comp u.hom (bMapH C f (P1h C X Y)) = C.toCat.comp v.hom (bMapH C f (P1h C X Y)))
-    (e2 : C.toCat.comp u.hom (bMapH C f (P2h C X Y)) = C.toCat.comp v.hom (bMapH C f (P2h C X Y))) :
-    u.hom = v.hom := by
-  have a1 := congrArg (fun k => C.toCat.comp k (C.pbProj1 X.proj f)) e1
-  have a2 := congrArg (fun k => C.toCat.comp k (C.pbProj2 X.proj f)) e1
-  have a3 := congrArg (fun k => C.toCat.comp k (C.pbProj1 Y.proj f)) e2
-  simp only [C.toCat.comp_assoc, bMapH_p1, bMapH_p2] at a1 a2 a3
-  refine C.pbLift_unique _ _ _ _ ?_ a2
-  refine C.pbLift_unique _ _ _ _ ?_ ?_
-  · rw [C.toCat.comp_assoc, C.toCat.comp_assoc]; exact a1
-  · rw [C.toCat.comp_assoc, C.toCat.comp_assoc]; exact a3
-
-def PB : PP (sliceLexCat C B) (sliceLexCat C A) where
-  obj := bObj C f
-  map := bMap C f
-  map_id X := sh_ext (bMap_id_h C f X)
-  map_comp g h := sh_ext (bMap_comp_h C f g h)
-  tm := SliceHom.mk (C.pbLift (C.toCat.id B) f f (C.toCat.id A)
-      ((C.toCat.id_right f).trans (C.toCat.id_left f).symm)) (C.pbLift_proj2 _ _ _ _ _)
-  tm_unique u v := sh_ext (pb_tmu C f u v)
-  cmp X Y := SliceHom.mk (cmpH C f X Y) (C.pbLift_proj2 _ _ _ _ _)
-  cmp_p1 X Y := sh_ext (pb_c1 C f X Y)
-  cmp_p2 X Y := sh_ext (pb_c2 C f X Y)
-  mono {X Y W} u v h1 h2 := sh_ext (pb_mono C f X Y u v (congrArg SliceHom.hom h1)
-    (congrArg SliceHom.hom h2))
-
-end secB
-
-/-! Groupoid slices: every hom set is a subsingleton. -/
-theorem gu (G : Groupoid) (M : G.toCat.Obj) {X Y : (groupoidSliceLexCat G M).toCat.Obj}
-    (u v : (groupoidSliceLexCat G M).toCat.Hom X Y) : u = v := by
-  apply sh_ext
-  have hu : G.toCat.comp u.hom Y.proj = X.proj := u.comm
-  have hv : G.toCat.comp v.hom Y.proj = X.proj := v.comm
-  have k : G.toCat.comp (G.toCat.comp u.hom Y.proj) (G.inv Y.proj) =
-      G.toCat.comp (G.toCat.comp v.hom Y.proj) (G.inv Y.proj) := by rw [hu, hv]
-  rwa [G.toCat.comp_assoc, G.toCat.comp_assoc, G.comp_inv_right, G.toCat.id_right,
-    G.toCat.id_right] at k
-
-theorem part2 (G : Groupoid) (M : G.toCat.Obj) (E : AbGroupObj (groupoidSliceLexCat G M)) :
-    Nonempty (AbGroupIso E (ZeroAbGroup (groupoidSliceLexCat G M))) :=
-  ⟨{ toHom := ⟨(groupoidSliceLexCat G M).toTerm _, gu _ _ _ _, gu _ _ _ _, gu _ _ _ _⟩,
-     invHom := ⟨E.zero, gu _ _ _ _, gu _ _ _ _, gu _ _ _ _⟩,
-     left_inv := gu _ _ _ _, right_inv := gu _ _ _ _ }⟩
-
-/-! A concrete set-like lex category. -/
-inductive UU : Type
-  | leaf : Bool → UU
-  | node : UU → UU → UU
-
-def UU.fst : UU → UU
-  | .node a _ => a
-  | u => u
-
-def UU.snd : UU → UU
-  | .node _ b => b
-  | u => u
-
-def UU.bit : UU → Bool
-  | .leaf b => b
-  | _ => false
-
-def bx : Bool → Bool → Bool
-  | false, b => b
-  | true, b => !b
-
-theorem bx_assoc : ∀ a b c : Bool, bx (bx a b) c = bx a (bx b c) := by decide
-theorem bx_comm : ∀ a b : Bool, bx a b = bx b a := by decide
-theorem bx_self : ∀ a : Bool, bx a a = false := by decide
-theorem bx_false : ∀ a : Bool, bx a false = a := by decide
-
-abbrev SH (A B : UU → Prop) : Type := {x // A x} → {y // B y}
-
-abbrev SC : Cat where
-  Obj := UU → Prop
-  Hom := SH
-  id _ := fun x => x
-  comp f g := fun x => g (f x)
+def sets : Cat where
+  Obj := Space
+  Hom X Y := El X → El Y
+  id _ x := x
+  comp f g x := g (f x)
   id_left _ := rfl
   id_right _ := rfl
   comp_assoc _ _ _ := rfl
 
-def SPB {X Y Z : UU → Prop} (f : SH X Z) (g : SH Y Z) : UU → Prop := fun z =>
-  X z.fst ∧ Y z.snd ∧ z = UU.node z.fst z.snd ∧
-    ∀ (ha : X z.fst) (hb : Y z.snd), f ⟨z.fst, ha⟩ = g ⟨z.snd, hb⟩
+section
+variable {U V T : Space} (g : El U → El T) (k : El V → El T)
+def wedge : Space
+  | .bit _ => False
+  | .node a b => ∃ (ha : U a) (hb : V b), g ⟨a, ha⟩ = k ⟨b, hb⟩
 
-def SS : LexCat where
-  toCat := SC
-  term := fun x => x = UU.leaf false
-  toTerm _ := fun _ => ⟨UU.leaf false, rfl⟩
-  toTerm_unique f g := funext fun x => Subtype.ext ((f x).2.trans (g x).2.symm)
-  pb f g := SPB f g
-  pbProj1 _ _ := fun z => ⟨z.1.fst, z.2.1⟩
-  pbProj2 _ _ := fun z => ⟨z.1.snd, z.2.2.1⟩
-  pbComm _ _ := funext fun z => z.2.2.2.2 z.2.1 z.2.2.1
-  pbLift _ _ p q h := fun w =>
-    ⟨UU.node (p w).1 (q w).1, (p w).2, (q w).2, rfl, fun _ _ => congrFun h w⟩
+def splitPair (x : El (wedge g k)) : {p : El U × El V // g p.1 = k p.2} :=
+  match x with
+  | ⟨.bit _, h⟩ => False.elim h
+  | ⟨.node a b, h⟩ => ⟨(⟨a, h.choose⟩, ⟨b, h.choose_spec.choose⟩), h.choose_spec.choose_spec⟩
+
+theorem reconstruct (x : El (wedge g k)) :
+    Tree.node (splitPair g k x).val.1.val (splitPair g k x).val.2.val = x.val := by
+  match x with
+  | ⟨.bit _, h⟩ => exact False.elim h
+  | ⟨.node _ _, _⟩ => rfl
+end
+
+def one : Space := fun t => t = .bit false
+def small : LexCat where
+  toCat := sets
+  term := one
+  toTerm _ _ := ⟨.bit false, rfl⟩
+  toTerm_unique p q := by funext x; exact Subtype.ext ((p x).property.trans (q x).property.symm)
+  pb g k := wedge g k
+  pbProj1 g k x := (splitPair g k x).val.1
+  pbProj2 g k x := (splitPair g k x).val.2
+  pbComm g k := funext fun x => (splitPair g k x).property
+  pbLift _ _ p q h x := ⟨.node (p x).val (q x).val,
+    (show ∃ _ _, _ from ⟨(p x).property, (q x).property, congrFun h x⟩)⟩
   pbLift_proj1 _ _ _ _ _ := rfl
   pbLift_proj2 _ _ _ _ _ := rfl
-  pbLift_unique _ _ u v h1 h2 := funext fun w => Subtype.ext (by
-    have e1 := congrArg Subtype.val (congrFun h1 w)
-    have e2 := congrArg Subtype.val (congrFun h2 w)
-    exact ((u w).2.2.2.1).trans ((congr (congrArg UU.node e1) e2).trans (v w).2.2.2.1.symm))
+  pbLift_unique g k p q h j := by
+    funext x
+    apply Subtype.ext
+    exact (reconstruct g k (p x)).symm.trans ((congr (congrArg Tree.node
+      (congrArg Subtype.val (congrFun h x))) (congrArg Subtype.val (congrFun j x))).trans
+      (reconstruct g k (q x)))
 
-def Lf : UU → Prop := fun x => x = UU.leaf (UU.bit x)
+def bits : Space
+  | .bit _ => True
+  | .node _ _ => False
+def enc (b : Bool) : El bits := ⟨.bit b, True.intro⟩
+def dec : El bits → Bool
+  | ⟨.bit b, _⟩ => b
+  | ⟨.node _ _, h⟩ => False.elim h
 
-abbrev ST : LexCat := sliceLexCat SS SS.term
+theorem encdec (x : El bits) : enc (dec x) = x := by
+  match x with
+  | ⟨.bit _, _⟩ => rfl
+  | ⟨.node _ _, h⟩ => exact False.elim h
 
-def car : ST.toCat.Obj := SliceObj.mk Lf (SS.toTerm Lf)
+abbrev S := sliceLexCat small small.term
+def obj : SliceObj small.toCat small.term := ⟨bits, small.toTerm bits⟩
+def plus (x y : El bits) := enc (dec x ^^ dec y)
+def addMap : SliceHom (binProd S obj obj) obj :=
+  ⟨fun x => plus ((prodProj1 S obj obj).hom x) ((prodProj2 S obj obj).hom x), rfl⟩
 
-def EE : AbGroupObj ST where
-  carrier := car
-  zero := SliceHom.mk (fun _ => ⟨UU.leaf false, rfl⟩) (SS.toTerm_unique _ _)
-  add := SliceHom.mk (fun z => ⟨UU.leaf (bx (UU.bit z.1.fst) (UU.bit z.1.snd)), rfl⟩)
-    (SS.toTerm_unique _ _)
-  inv := ST.toCat.id car
-  add_assoc := sh_ext (funext fun _ => Subtype.ext (congrArg UU.leaf (bx_assoc _ _ _)))
-  add_zero_left := sh_ext (funext fun z => Subtype.ext z.2.symm)
-  add_zero_right := sh_ext (funext fun z =>
-    Subtype.ext ((congrArg UU.leaf (bx_false _)).trans z.2.symm))
-  add_inv_left := sh_ext (funext fun _ => Subtype.ext (congrArg UU.leaf (bx_self _)))
-  add_comm := sh_ext (funext fun _ => Subtype.ext (congrArg UU.leaf (bx_comm _ _)))
+theorem plusAssoc (x y z : El bits) : plus (plus x y) z = plus x (plus y z) := by
+  change enc ((dec x ^^ dec y) ^^ dec z) = enc (dec x ^^ (dec y ^^ dec z))
+  cases dec x <;> cases dec y <;> cases dec z <;> rfl
+theorem plusL (x : El bits) : plus (enc false) x = x := by
+  unfold plus
+  change enc (false ^^ dec x) = x
+  rw [Bool.false_xor, encdec]
+theorem plusR (x : El bits) : plus x (enc false) = x := by
+  change enc (dec x ^^ false) = x
+  rw [Bool.xor_false, encdec]
+theorem plusI (x : El bits) : plus x x = enc false := by
+  unfold plus
+  cases dec x <;> rfl
+theorem plusC (x y : El bits) : plus y x = plus x y := by
+  unfold plus
+  cases dec x <;> cases dec y <;> rfl
 
-theorem e_noniso : ¬ Nonempty (AbGroupIso EE (ZeroAbGroup ST)) := by
-  rintro ⟨I⟩
-  have h := congrArg SliceHom.hom I.left_inv
-  have h0 := congrFun h ⟨UU.leaf false, rfl⟩
-  have h1 := congrFun h ⟨UU.leaf true, rfl⟩
-  have k : I.toHom.hom.hom ⟨UU.leaf false, rfl⟩ = I.toHom.hom.hom ⟨UU.leaf true, rfl⟩ :=
-    Subtype.ext ((I.toHom.hom.hom _).2.trans (I.toHom.hom.hom _).2.symm)
-  have key := h0.symm.trans ((congrArg I.invHom.hom.hom k).trans h1)
-  have v := congrArg Subtype.val key
-  exact absurd (UU.leaf.inj v) (by decide)
+def exampleGroup : AbGroupObj S where
+  carrier := obj
+  zero := ⟨fun _ => enc false, small.toTerm_unique _ _⟩
+  add := addMap
+  inv := S.toCat.id obj
+  add_assoc := by
+    apply sext
+    funext x
+    let p := (prodProj1 S (binProd S obj obj) obj).hom x
+    exact plusAssoc ((prodProj1 S obj obj).hom p) ((prodProj2 S obj obj).hom p)
+      ((prodProj2 S (binProd S obj obj) obj).hom x)
+  add_zero_left := by apply sext; funext x; exact plusL x
+  add_zero_right := by apply sext; funext x; exact plusR x
+  add_inv_left := by apply sext; funext x; exact plusI x
+  add_comm := by
+    apply sext
+    funext x
+    exact plusC ((prodProj1 S obj obj).hom x) ((prodProj2 S obj obj).hom x)
 
-def sig : SS.toCat.Hom Lf Lf := fun x => ⟨UU.leaf (!UU.bit x.1), rfl⟩
+theorem noRet (p : El bits → El one) (q : El one → El bits)
+    (h : (fun x => q (p x)) = fun x => x) : False := by
+  have e : p (enc false) = p (enc true) :=
+    Subtype.ext ((p _).property.trans (p _).property.symm)
+  have eq := (congrFun h (enc false)).symm.trans ((congrArg q e).trans (congrFun h (enc true)))
+  exact Bool.false_ne_true (congrArg dec eq)
 
-theorem sig_ne : sig ≠ SS.toCat.id Lf := fun h => by
-  have v := congrArg Subtype.val (congrFun h ⟨UU.leaf false, rfl⟩)
-  exact absurd (UU.leaf.inj v) (by decide)
+theorem nonzero : ¬ Nonempty (AbGroupIso exampleGroup (ZeroAbGroup S)) := by
+  rintro ⟨i⟩
+  exact noRet i.toHom.hom.hom i.invHom.hom.hom (congrArg SliceHom.hom i.left_inv)
 
-def Z2C : Cat where
-  Obj := Unit
-  Hom _ _ := Bool
-  id _ := false
-  comp a b := bx a b
-  id_left _ := rfl
-  id_right f := bx_false f
-  comp_assoc f g h := bx_assoc f g h
+def loops : OMA.S_mo_432572.Groupoid where
+  toCat := {
+    Obj := Unit
+    Hom := fun _ _ => Bool
+    id := fun _ => false
+    comp := fun x y => x ^^ y
+    id_left := by intro _ _ x; cases x <;> rfl
+    id_right := by intro _ _ x; cases x <;> rfl
+    comp_assoc := by intro _ _ _ _ x y z; cases x <;> cases y <;> cases z <;> rfl }
+  inv x := x
+  comp_inv_right := by intro _ _ x; cases x <;> rfl
+  comp_inv_left := by intro _ _ x; cases x <;> rfl
 
-def Z2G : Groupoid where
-  toCat := Z2C
-  inv f := f
-  comp_inv_right f := bx_self f
-  comp_inv_left f := bx_self f
-
-end OMA.P_mo_432572
-
-open OMA.P_mo_432572
+end OMA.Aux_mo_432572
+open OMA.Aux_mo_432572
 
 theorem OMA.solution : type_of% @OMA.S_mo_432572.main := by
-  refine ⟨?_, ?_, ?_, ?_, ?_⟩
+  refine ⟨?_, ?_, collapse, ?_, ?_⟩
   · intro C D F B
-    exact ⟨(PA F B).ag, fun _ => rfl, ⟨(PA F B).zi⟩, fun _ _ ⟨I⟩ => ⟨(PA F B).hi I⟩⟩
+    let P := direct F B
+    exact ⟨P.send, fun _ => rfl, trivialIso _ (fun p q => P.uniq p q), fun _ _ => P.iso⟩
   · intro C A B f
-    exact ⟨(PB C f).ag, fun _ => rfl, ⟨(PB C f).zi⟩, fun _ _ ⟨I⟩ => ⟨(PB C f).hi I⟩⟩
-  · exact part2
-  · refine ⟨SS, Z2G, ⟨(), true, fun h => absurd (show true = false from h) (by decide)⟩, part2 Z2G,
-      EE, ⟨sig, sig_ne⟩, e_noniso⟩
-  · refine ⟨SS, ⟨fun _ => False, SS.term, SS.toTerm _, ?_⟩, EE, e_noniso⟩
-    rintro ⟨g, _, _⟩
-    exact (g ⟨UU.leaf false, rfl⟩).2
+    let P := rightPF (base f)
+    exact ⟨P.send, fun _ => rfl, trivialIso _ (fun p q => P.uniq p q), fun _ _ => P.iso⟩
+  · refine ⟨small, loops, ⟨(), true, ?_⟩, collapse loops, exampleGroup,
+      ⟨fun _ => enc false, ?_⟩, nonzero⟩
+    · exact Ne.symm Bool.false_ne_true
+    · intro h
+      exact Bool.false_ne_true (congrArg dec (congrFun h (enc true)))
+  · refine ⟨small, ⟨bits, one, small.toTerm bits, ?_⟩, exampleGroup, nonzero⟩
+    rintro ⟨g, h, _⟩
+    exact noRet (small.toTerm bits) g h

@@ -1,74 +1,69 @@
 import OMAStatements.S_mo_176812
-import Mathlib
 
-namespace OMA_H_S
+-- Credit: @mjkang-estrella
+
+namespace OMA.P_mo_176812
+
 open Matrix
 
-lemma inv1 (A : Matrix (Fin 2) (Fin 2) ℝ) (h : A.det = 1) : A⁻¹ = A.adjugate := by
-  rw [Matrix.inv_def, h]; simp
+lemma inv_eq_adj (A : Matrix (Fin 2) (Fin 2) ℝ) (hA : A.det = 1) : A⁻¹ = A.adjugate := by
+  rw [Matrix.inv_def, hA, Ring.inverse_one, one_smul]
 
-lemma fricke (A B : Matrix (Fin 2) (Fin 2) ℝ) :
-    (A * B * A.adjugate * B.adjugate).trace = B.det * A.trace ^ 2 + A.det * B.trace ^ 2
-      + (A * B).trace ^ 2 - A.trace * B.trace * (A * B).trace - 2 * A.det * B.det := by
-  simp [Matrix.adjugate_fin_two, Matrix.trace_fin_two, Matrix.det_fin_two, Matrix.mul_apply, Fin.sum_univ_two]
-  ring
+/-- Fricke's trace identity in `SL(2,ℝ)`. -/
+lemma fricke (A B : Matrix (Fin 2) (Fin 2) ℝ) (hA : A.det = 1) (hB : B.det = 1) :
+    (A * B * A⁻¹ * B⁻¹).trace =
+      A.trace ^ 2 + B.trace ^ 2 + (A * B).trace ^ 2 - A.trace * B.trace * (A * B).trace - 2 := by
+  rw [inv_eq_adj A hA, inv_eq_adj B hB, Matrix.adjugate_fin_two, Matrix.adjugate_fin_two]
+  rw [Matrix.det_fin_two] at hA hB
+  simp only [Matrix.trace_fin_two, Matrix.mul_apply, Fin.sum_univ_two, Matrix.of_apply,
+    Matrix.cons_val', Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.empty_val',
+    Matrix.cons_val_fin_one, Matrix.head_cons]
+  linear_combination ((B 0 0 + B 1 1) ^ 2 - 2) * hA +
+    (A 0 0 ^ 2 + 2 * A 0 1 * A 1 0 + A 1 1 ^ 2) * hB
 
-lemma key (A B : Matrix (Fin 2) (Fin 2) ℝ) (hA : A.det = 1) (hB : B.det = 1) :
-    (A * B * A⁻¹ * B⁻¹).trace = A.trace ^ 2 + B.trace ^ 2
-      + (A * B).trace ^ 2 - A.trace * B.trace * (A * B).trace - 2 := by
-  rw [inv1 A hA, inv1 B hB, fricke, hA, hB]; ring
+lemma comm_ne_neg_one (A B : Matrix (Fin 2) (Fin 2) ℝ) (hA : A.det = 1) (hB : B.det = 1)
+    (hz : (A * B).trace ≠ 0) : A * B * A⁻¹ * B⁻¹ ≠ -1 := by
+  intro h
+  have hAu : IsUnit A.det := by rw [hA]; exact isUnit_one
+  have hBu : IsUnit B.det := by rw [hB]; exact isUnit_one
+  have key : A * B = -(B * A) := by
+    calc A * B = A * B * A⁻¹ * B⁻¹ * (B * A) := by
+          rw [Matrix.mul_assoc (A * B * A⁻¹), ← Matrix.mul_assoc B⁻¹ B A,
+            Matrix.nonsing_inv_mul B hBu, Matrix.one_mul, Matrix.mul_assoc (A * B),
+            Matrix.nonsing_inv_mul A hAu, Matrix.mul_one]
+      _ = -(B * A) := by rw [h, neg_one_mul]
+  have ht : (A * B).trace = -(A * B).trace := by
+    calc (A * B).trace = (-(B * A)).trace := by rw [← key]
+      _ = -(A * B).trace := by rw [Matrix.trace_neg, Matrix.trace_mul_comm]
+  exact hz (by linarith)
 
-end OMA_H_S
+end OMA.P_mo_176812
 
+open OMA.P_mo_176812 in
 theorem OMA.solution : type_of% @OMA.S_mo_176812.main := by
-  refine ⟨?_, ?_⟩
-  · intro A B hA hB
-    rw [OMA_H_S.key A B hA hB]
+  refine ⟨fun A B hA hB => ?_, fun x y z hx hxyz => ?_⟩
+  · rw [fricke A B hA hB]
     constructor <;> intro h <;> linarith
-  · intro x y z hx h
-    have hs : 0 < x ^ 2 - 4 := by nlinarith
-    obtain ⟨s, hs0, hs2⟩ : ∃ s : ℝ, 0 < s ∧ s ^ 2 = x ^ 2 - 4 :=
-      ⟨Real.sqrt (x^2-4), Real.sqrt_pos.2 hs, Real.sq_sqrt hs.le⟩
-    obtain ⟨l, hl⟩ : ∃ l : ℝ, l = (x + s) / 2 := ⟨_, rfl⟩
-    obtain ⟨m, hm⟩ : ∃ m : ℝ, m = (x - s) / 2 := ⟨_, rfl⟩
-    have hlm : l * m = 1 := by rw [hl, hm]; linear_combination (-1/4 : ℝ) * hs2
-    have hsum : l + m = x := by rw [hl, hm]; ring
-    have hd : l - m ≠ 0 := by
-      have : l - m = s := by rw [hl, hm]; ring
-      rw [this]; exact hs0.ne'
-    obtain ⟨a, ha⟩ : ∃ a : ℝ, a = (z - y * m) / (l - m) := ⟨_, rfl⟩
-    have haz : l * a + m * (y - a) = z := by
-      have : a * (l - m) = z - y * m := by rw [ha]; field_simp
-      linear_combination this
-    have hA : (!![l, 0; 0, m] : Matrix (Fin 2) (Fin 2) ℝ).det = 1 := by
-      simp [Matrix.det_fin_two, hlm]
-    have hB : (!![a, 1; a * (y - a) - 1, y - a] : Matrix (Fin 2) (Fin 2) ℝ).det = 1 := by
-      simp [Matrix.det_fin_two]
-    have tA : (!![l, 0; 0, m] : Matrix (Fin 2) (Fin 2) ℝ).trace = x := by
-      simp [Matrix.trace_fin_two, hsum]
-    have tB : (!![a, 1; a * (y - a) - 1, y - a] : Matrix (Fin 2) (Fin 2) ℝ).trace = y := by
-      simp [Matrix.trace_fin_two]
-    have tAB : ((!![l, 0; 0, m] : Matrix (Fin 2) (Fin 2) ℝ) * !![a, 1; a * (y - a) - 1, y - a]).trace = z := by
-      simp [Matrix.trace_fin_two, Matrix.mul_apply, Fin.sum_univ_two, haz]
-    have tC := OMA_H_S.key _ _ hA hB
-    rw [tA, tB, tAB] at tC
-    have tC2 := tC.trans (show _ = (-2 : ℝ) by linarith)
-    refine ⟨_, _, hA, hB, tA, tB, tAB, tC2, ?_⟩
-    intro hc
+  · set s := Real.sqrt (x ^ 2 - 4) with hs
+    have hs2 : s ^ 2 = x ^ 2 - 4 := Real.sq_sqrt (by nlinarith)
+    have hspos : 0 < s := Real.sqrt_pos.mpr (by nlinarith)
+    set l := (x + s) / 2
+    set m := (x - s) / 2
+    have hlm : l * m = 1 := by simp only [l, m]; nlinarith
+    have hlm' : l - m = s := by simp only [l, m]; ring
+    set p := (z - m * y) / s
+    set q := y - p
+    have hp : p * s = z - m * y := by simp only [p]; field_simp
+    let A : Matrix (Fin 2) (Fin 2) ℝ := !![l, 0; 0, m]
+    let B : Matrix (Fin 2) (Fin 2) ℝ := !![p, 1; p * q - 1, q]
+    have hA : A.det = 1 := by simp [A, Matrix.det_fin_two, hlm]
+    have hB : B.det = 1 := by simp [B, Matrix.det_fin_two]
+    have htA : A.trace = x := by simp [A, Matrix.trace_fin_two, l, m]; ring
+    have htB : B.trace = y := by simp [B, Matrix.trace_fin_two, q]
+    have htAB : (A * B).trace = z := by
+      simp [A, B, Matrix.trace_fin_two, q]
+      rw [← hlm'] at hp; linear_combination hp
     have hz : z ≠ 0 := by
-      intro hz
-      subst hz
-      nlinarith [sq_nonneg y]
-    generalize (!![l, 0; 0, m] : Matrix (Fin 2) (Fin 2) ℝ) = A at *
-    generalize (!![a, 1; a * (y - a) - 1, y - a] : Matrix (Fin 2) (Fin 2) ℝ) = B at *
-    have uA : IsUnit A.det := by rw [hA]; exact isUnit_one
-    have uB : IsUnit B.det := by rw [hB]; exact isUnit_one
-    have h1 : A * B = -(B * A) := by
-      have := congrArg (fun M => M * B * A) hc
-      have e : A * B * A⁻¹ * B⁻¹ * B * A = A * B := by
-        rw [Matrix.nonsing_inv_mul_cancel_right _ _ uB, Matrix.nonsing_inv_mul_cancel_right _ _ uA]
-      simp only [e] at this
-      rw [this]; simp
-    have h2 := congrArg Matrix.trace h1
-    rw [Matrix.trace_neg, Matrix.trace_mul_comm B A, tAB] at h2
-    exact hz (by linarith)
+      rintro rfl; nlinarith
+    refine ⟨A, B, hA, hB, htA, htB, htAB, ?_, comm_ne_neg_one A B hA hB (by rw [htAB]; exact hz)⟩
+    rw [fricke A B hA hB, htA, htB, htAB]; linarith
