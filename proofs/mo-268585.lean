@@ -1,416 +1,299 @@
 import OMAStatements.S_mo_268585
-
-/- Crux:
-  ∀ (n : Nat) (lam : Partition n) (G : GTPattern n lam) (r c k : Nat),
-    r < n → c < lam.part r → k < n →
-      (gtToSsytEntry G r c ≤ k + 1 ↔ c < G.val k r).
--/
+import Mathlib
 
 open OMA.S_mo_268585
 
-private theorem count_le (b : Nat) (p : Nat → Bool) : countBelow b p ≤ b := by
+namespace OMA.P_mo_268585
+
+lemma cnt_congr (b : Nat) (p q : Nat → Bool) (h : ∀ x < b, p x = q x) :
+    countBelow b p = countBelow b q := by
+  induction b with
+  | zero => rfl
+  | succ b ih => simp only [countBelow, h b (by omega), ih (fun x hx => h x (by omega))]
+
+lemma cnt_bound (b : Nat) (p : Nat → Bool) : countBelow b p ≤ b := by
   induction b with
   | zero => simp [countBelow]
-  | succ b ih =>
-    simp only [countBelow]
-    split <;> omega
+  | succ b ih => simp only [countBelow]; split <;> omega
 
-private theorem count_prefix {P : Nat → Prop} [DecidablePred P] (b : Nat)
-    (hP : ∀ a d, a ≤ d → d < b → P d → P a) :
-    ∀ a, a < b → (a < countBelow b (fun j => decide (P j)) ↔ P a) := by
-  induction b with
-  | zero => intro a ha; omega
-  | succ b ih =>
-    have prev := ih (fun a d had hd => hP a d had (by omega))
-    have bounded := count_le b (fun j => decide (P j))
-    intro a ha
-    by_cases hb : P b
-    · have hc : countBelow b (fun j => decide (P j)) = b := by
-        by_contra hne
-        have hlt : countBelow b (fun j => decide (P j)) < b := by omega
-        have hp := hP _ b (by omega) (by omega) hb
-        exact (Nat.lt_irrefl _) ((prev _ hlt).mpr hp)
-      have hap : P a := hP a b (by omega) (by omega) hb
-      simp [countBelow, hb, hc, hap, ha]
-    · have hc : countBelow (b + 1) (fun j => decide (P j)) =
-          countBelow b (fun j => decide (P j)) := by simp [countBelow, hb]
-      rw [hc]
-      by_cases hab : a < b
-      · exact prev a hab
-      · have heq : a = b := by omega
-        subst a
-        simp [hb, Nat.not_lt_of_ge bounded]
-
-private theorem count_split {P : Nat → Prop} [DecidablePred P] (r b : Nat)
-    (h : ∀ k, k < b → k < r → P k) :
-    countBelow b (fun k => decide (P k)) =
-      min b r + countBelow b (fun k => decide (r ≤ k ∧ P k)) := by
+lemma cnt_interval (b r t : Nat) (h : r ≤ t) :
+    countBelow b (fun x => decide (r ≤ x ∧ x < t)) = min b t - min b r := by
   induction b with
   | zero => simp [countBelow]
-  | succ b ih =>
-    have prev := ih (fun k hk hkr => h k (by omega) hkr)
-    by_cases hr : b < r
-    · have hp := h b (by omega) hr
-      have hnr : ¬ r ≤ b := by omega
-      simp [countBelow, hp, hnr, prev, Nat.min_eq_left (Nat.le_of_lt hr),
-        Nat.min_eq_left (show b + 1 ≤ r by omega)]
-      omega
-    · have hle : r ≤ b := by omega
-      simp [countBelow, hle, prev, Nat.min_eq_right hle,
-        Nat.min_eq_right (show r ≤ b + 1 by omega), Nat.add_assoc]
+  | succ b ih => simp only [countBelow, ih, decide_eq_true_eq]; split <;> omega
 
-private theorem gt_val_mono {n : Nat} {lam : Partition n} (G : GTPattern n lam)
-    {a b r : Nat} (hab : a ≤ b) (hb : b < n) : G.val a r ≤ G.val b r := by
+lemma prefix_count (b : Nat) (p : Nat → Prop) [DecidablePred p]
+    (h : ∀ x y, x ≤ y → y < b → p y → p x) (c : Nat) :
+    c < countBelow b (fun x => decide (p x)) ↔ c < b ∧ p c := by
+  induction b generalizing c with
+  | zero => simp [countBelow]
+  | succ b ih =>
+    have hi := ih (fun x y hxy hy => h x y hxy (by omega))
+    have hb := cnt_bound b (fun x => decide (p x))
+    by_cases hp : p b
+    · have he : countBelow b (fun x => decide (p x)) = b := by
+        by_contra hn
+        have hh := (hi (countBelow b (fun x => decide (p x)))).2
+          ⟨by omega, h _ b (by omega) (by omega) hp⟩
+        omega
+      simp only [countBelow, hp, decide_true, if_true, he]
+      constructor
+      · intro hc; exact ⟨hc, h c b (by omega) (by omega) hp⟩
+      · omega
+    · simp only [countBelow, hp, decide_false, Bool.false_eq_true, if_false, Nat.add_zero]
+      rw [hi c]
+      by_cases hc : c < b
+      · simp [hc, show c < b + 1 by omega]
+      · have : c < b + 1 ∧ p c → False := by
+          rintro ⟨hc', hpc⟩; have : c = b := by omega
+          exact hp (this ▸ hpc)
+        exact ⟨fun hh => (hc hh.1).elim, fun hh => (this hh).elim⟩
+
+lemma gm {n lam} (G : GTPattern n lam) (a b r : Nat) (hab : a ≤ b) (hb : b < n) :
+    G.val a r ≤ G.val b r := by
   induction b with
   | zero =>
-    have heq : a = 0 := by omega
+    have : a = 0 := by omega
     subst a
-    exact le_rfl
+    rfl
   | succ b ih =>
-    by_cases heq : a = b + 1
-    · rw [heq]
-    · have step : G.val b r ≤ G.val (b + 1) r := by
-        by_cases hr : r ≤ b
-        · exact G.interlace_left b r hb hr
-        · rw [G.zero_outside b r (Or.inr (by omega))]
-          exact Nat.zero_le _
-      exact Nat.le_trans (ih (by omega) (by omega)) step
+    by_cases h : a = b + 1
+    · subst a; rfl
+    · have ha := ih (by omega) (by omega)
+      by_cases hr : r ≤ b
+      · exact ha.trans (G.interlace_left b r hb hr)
+      · rw [G.zero_outside b r (Or.inr (by omega))] at ha
+        omega
 
-private theorem entry_threshold {n : Nat} {lam : Partition n} (G : GTPattern n lam)
-    {r c k : Nat} (hr : r < n) (hc : c < lam.part r) (hk : k < n) :
-    gtToSsytEntry G r c ≤ k + 1 ↔ c < G.val k r := by
-  have splitCount := count_split (P := fun a => G.val a r ≤ c) r n (by
-    intro a _ ha
-    rw [G.zero_outside a r (Or.inr ha)]
-    exact Nat.zero_le _)
-  rw [Nat.min_eq_right (Nat.le_of_lt hr)] at splitCount
-  have counted := count_prefix (P := fun a => G.val a r ≤ c) n (by
-    intro a d had hd hdc
-    exact Nat.le_trans (gt_val_mono G had hd) hdc) k hk
+lemma threshold {n lam} (G : GTPattern n lam) (r c : Nat) (hr : r < n) (hc : c < lam.part r) :
+    ∃ t, r ≤ t ∧ t < n ∧ (∀ k, k < n → (c < G.val k r ↔ t ≤ k)) ∧
+      gtToSsytEntry G r c = t + 1 := by
+  have hex : ∃ k, k < n ∧ c < G.val k r := ⟨n-1, by omega, by rw [G.top_eq r hr]; exact hc⟩
+  let t := Nat.find hex
+  have ht : t < n ∧ c < G.val t r := Nat.find_spec hex
+  have hrt : r ≤ t := by
+    by_contra h; rw [G.zero_outside t r (Or.inr (by omega))] at ht; omega
+  have hh (k : Nat) (hk : k < n) : c < G.val k r ↔ t ≤ k :=
+    ⟨fun h => Nat.find_min' hex ⟨hk, h⟩, fun h => lt_of_lt_of_le ht.2 (gm G t k r h hk)⟩
+  refine ⟨t, hrt, ht.1, hh, ?_⟩
   simp only [gtToSsytEntry, hr, hc, and_self, if_true]
+  rw [cnt_congr n _ (fun k => decide (r ≤ k ∧ k < t)) (by intro k hk; simp only [decide_eq_decide]; have := hh k hk; omega), cnt_interval n r t hrt]
   omega
 
-private theorem count_mono {P Q : Nat → Prop} [DecidablePred P] [DecidablePred Q]
-    (b : Nat) (h : ∀ c, c < b → P c → Q c) :
-    countBelow b (fun c => decide (P c)) ≤ countBelow b (fun c => decide (Q c)) := by
-  induction b with
-  | zero => simp [countBelow]
-  | succ b ih =>
-    have prev := ih (fun c hc => h c (by omega))
-    by_cases hp : P b
-    · have hq := h b (by omega) hp
-      simpa [countBelow, hp, hq] using prev
-    · simp [countBelow, hp]
-      omega
+lemma forward_le {n lam} (G : GTPattern n lam) {r c k : Nat} (hr : r < n) (hc : c < lam.part r) (hk : k < n) :
+    gtToSsytEntry G r c ≤ k + 1 ↔ c < G.val k r := by
+  obtain ⟨t, _, _, h, he⟩ := threshold G r c hr hc
+  rw [he, h k hk]; omega
 
-private theorem count_bound_mono (p : Nat → Bool) {a b : Nat} (h : a ≤ b) :
-    countBelow a p ≤ countBelow b p := by
-  induction b with
-  | zero =>
-    have heq : a = 0 := by omega
-    subst a
-    exact le_rfl
-  | succ b ih =>
-    by_cases heq : a = b + 1
-    · rw [heq]
-    · have prev := ih (by omega)
-      simp only [countBelow]
-      omega
-
-private theorem count_cutoff (b t : Nat) :
-    countBelow b (fun a => decide (a < t)) = min b t := by
-  induction b with
-  | zero => simp [countBelow]
-  | succ b ih =>
-    by_cases h : b < t
-    · simp [countBelow, ih, h, Nat.min_eq_left (Nat.le_of_lt h),
-        Nat.min_eq_left (show b + 1 ≤ t by omega)]
-    · simp [countBelow, ih, h, Nat.min_eq_right (show t ≤ b by omega),
-        Nat.min_eq_right (show t ≤ b + 1 by omega)]
-
-private theorem count_eq_cutoff {P : Nat → Prop} [DecidablePred P] {b t : Nat}
-    (ht : t ≤ b) (h : ∀ c, c < b → (P c ↔ c < t)) :
-    countBelow b (fun c => decide (P c)) = t := by
-  have hle := count_mono (P := P) (Q := fun c => c < t) b
-    (fun c hc => (h c hc).mp)
-  have hge := count_mono (P := fun c => c < t) (Q := P) b
-    (fun c hc => (h c hc).mpr)
-  rw [count_cutoff, Nat.min_eq_right ht] at hle hge
-  exact Nat.le_antisymm hle hge
-
-private theorem gt_entry_range {n : Nat} {lam : Partition n} (G : GTPattern n lam)
-    {r c : Nat} (hr : r < n) (hc : c < lam.part r) :
-    1 ≤ gtToSsytEntry G r c ∧ gtToSsytEntry G r c ≤ n := by
-  have ht : n - 1 < n := by omega
-  have top := G.top_eq r hr
-  have upper := (entry_threshold G hr hc ht).mpr (by omega)
-  constructor
-  · simp only [gtToSsytEntry, hr, hc, and_self, if_true]
-    omega
-  · omega
-
-private def tableauOfGT {n : Nat} {lam : Partition n} (G : GTPattern n lam) :
-    SSYT n lam where
+def F {n lam} (G : GTPattern n lam) : SSYT n lam where
   entry := gtToSsytEntry G
-  in_range := fun _ _ hr hc => gt_entry_range G hr hc
-  zero_outside := by
-    intro r c h
-    have hout : ¬ (r < n ∧ c < lam.part r) := by omega
-    simp [gtToSsytEntry, hout]
-  row_weak := by
-    intro r c hr hc
-    have hc' : c < lam.part r := by omega
-    simp only [gtToSsytEntry, hr, hc, hc', and_self, if_true]
-    have hmono := count_mono (P := fun k => r ≤ k ∧ G.val k r ≤ c)
-      (Q := fun k => r ≤ k ∧ G.val k r ≤ c + 1) n (by
-        intro k _ h
-        exact ⟨h.1, by have := h.2; omega⟩)
-    omega
-  col_strict := by
-    intro r c hr hc
-    have hr' : r < n := by omega
-    have hw := lam.antitone r (r + 1) (by omega) hr
-    have hc' : c < lam.part r := by omega
-    let e := gtToSsytEntry G (r + 1) c
-    have hlow : r + 2 ≤ e := by
-      simp only [e, gtToSsytEntry, hr, hc, and_self, if_true]
-      omega
-    have hup : e ≤ n := (gt_entry_range G hr hc).2
-    let k := e - 2
-    have hk : k + 1 < n := by dsimp [k]; omega
-    have hrk : r ≤ k := by dsimp [k]; omega
-    have he : e = (k + 1) + 1 := by dsimp [k]; omega
-    have below := (entry_threshold G hr hc hk).mp (show e ≤ (k + 1) + 1 by omega)
-    have interlace := G.interlace_right k r hk hrk
-    have above := (entry_threshold G hr' hc' (show k < n by omega)).mpr (by omega)
-    change gtToSsytEntry G r c < e
-    omega
+  in_range r c hr hc := by obtain ⟨t, _, _, _, he⟩ := threshold G r c hr hc; omega
+  zero_outside r c h := by unfold gtToSsytEntry; split <;> omega
+  row_weak r c hr hc := by
+    obtain ⟨t, _, ht, hh, he⟩ := threshold G r (c+1) hr hc
+    rw [he, forward_le G hr (by omega) ht]
+    have := (hh t ht).2 (le_refl t); omega
+  col_strict r c hr hc := by
+    have hc' : c < lam.part r := lt_of_lt_of_le hc (lam.antitone r (r+1) (by omega) hr)
+    obtain ⟨t, hrt, ht, hh, he⟩ := threshold G (r+1) c hr hc
+    have hv := (hh t ht).2 (le_refl t)
+    have hi := G.interlace_right (t-1) r (by omega) (by omega)
+    have hte : t - 1 + 1 = t := by omega
+    rw [hte] at hi
+    have hf := (forward_le G (by omega) hc' (show t-1 < n by omega)).2 (lt_of_lt_of_le hv hi)
+    rw [he]; omega
 
-private theorem ssyt_entry_lower {n : Nat} {lam : Partition n} (T : SSYT n lam)
-    {r c : Nat} (hr : r < n) (hc : c < lam.part r) : r + 1 ≤ T.entry r c := by
+lemma rowmono {n lam} (T : SSYT n lam) (r x y : Nat) (hr : r < n) (hxy : x ≤ y) (hy : y < lam.part r) :
+    T.entry r x ≤ T.entry r y := by
+  induction y with
+  | zero =>
+    have : x = 0 := by omega
+    subst x
+    rfl
+  | succ y ih => by_cases h : x = y+1
+                 · subst x; rfl
+                 · exact (ih (by omega) (by omega)).trans (T.row_weak r y hr hy)
+
+lemma rowbound {n lam} (T : SSYT n lam) (r c : Nat) (hr : r < n) (hc : c < lam.part r) :
+    r + 1 ≤ T.entry r c := by
   induction r with
   | zero => exact (T.in_range 0 c hr hc).1
   | succ r ih =>
-    have hr' : r < n := by omega
-    have hw := lam.antitone r (r + 1) (by omega) hr
-    have prev := ih hr' (by omega)
-    have step := T.col_strict r c hr hc
+    have h := ih (by omega) (lt_of_lt_of_le hc (lam.antitone r (r+1) (by omega) hr))
+    have := T.col_strict r c hr hc
     omega
 
-private theorem ssyt_row_mono {n : Nat} {lam : Partition n} (T : SSYT n lam)
-    {r a b : Nat} (hr : r < n) (hab : a ≤ b) (hb : b < lam.part r) :
-    T.entry r a ≤ T.entry r b := by
-  induction b with
-  | zero =>
-    have heq : a = 0 := by omega
-    subst a
-    exact le_rfl
-  | succ b ih =>
-    by_cases heq : a = b + 1
-    · rw [heq]
-    · exact Nat.le_trans (ih (by omega) (by omega)) (T.row_weak r b hr hb)
+lemma rowcount {n lam} (T : SSYT n lam) (r k c : Nat) (hr : r < n) :
+    c < countBelow (lam.part r) (fun x => decide (T.entry r x ≤ k+1)) ↔
+    c < lam.part r ∧ T.entry r c ≤ k+1 :=
+  prefix_count _ _ (fun x y hxy hy hp => (rowmono T r x y hr hxy hy).trans hp) c
 
-private def rowCount {n : Nat} {lam : Partition n} (T : SSYT n lam) (i r : Nat) : Nat :=
-  countBelow (lam.part r) (fun c => decide (T.entry r c ≤ i))
+lemma inverse_char {n lam} (T : SSYT n lam) {k r c : Nat} (hk : k < n) (hr : r < n) :
+    c < ssytToGtVal T k r ↔ c < lam.part r ∧ T.entry r c ≤ k+1 := by
+  by_cases h : r ≤ k
+  · simpa only [ssytToGtVal, hk, h, and_self, if_true] using rowcount T r k c hr
+  · simp only [ssytToGtVal, h, and_false, if_false, Nat.not_lt_zero, false_iff]
+    rintro ⟨hc, hval⟩; have := rowbound T r c hr hc; omega
 
-private theorem rowCount_zero_of_le {n : Nat} {lam : Partition n} (T : SSYT n lam)
-    {i r : Nat} (h : i ≤ r) : rowCount T i r = 0 := by
-  by_cases hr : r < n
-  · apply count_eq_cutoff (Nat.zero_le (lam.part r))
-    intro c hc
-    have hl := ssyt_entry_lower T hr hc
-    omega
-  · simp [rowCount, lam.zero_outside r (by omega), countBelow]
-
-private theorem gtVal_eq_rowCount {n : Nat} {lam : Partition n} (T : SSYT n lam)
-    {k r : Nat} (hk : k < n) : ssytToGtVal T k r = rowCount T (k + 1) r := by
-  by_cases hr : r ≤ k
-  · simp [ssytToGtVal, hk, hr, rowCount]
-  · rw [rowCount_zero_of_le T (show k + 1 ≤ r by omega)]
-    simp [ssytToGtVal, hr]
-
-private def gtOfTableau {n : Nat} {lam : Partition n} (T : SSYT n lam) :
-    GTPattern n lam where
+def B {n lam} (T : SSYT n lam) : GTPattern n lam where
   val := ssytToGtVal T
-  top_eq := by
-    intro j hj
-    change ssytToGtVal T (n - 1) j = lam.part j
-    rw [gtVal_eq_rowCount T (show n - 1 < n by omega)]
-    apply count_eq_cutoff (Nat.le_refl (lam.part j))
-    intro c hc
-    have hu := (T.in_range j c hj hc).2
-    omega
-  interlace_left := by
-    intro k j hk _
-    change ssytToGtVal T k j ≤ ssytToGtVal T (k + 1) j
-    rw [gtVal_eq_rowCount T (show k < n by omega), gtVal_eq_rowCount T hk]
-    apply count_mono
-    intro c _ h
-    omega
-  interlace_right := by
-    intro k j hk hj
-    change ssytToGtVal T (k + 1) (j + 1) ≤ ssytToGtVal T k j
-    rw [gtVal_eq_rowCount T hk, gtVal_eq_rowCount T (show k < n by omega)]
-    have hj' : j + 1 < n := by omega
-    have widths := lam.antitone j (j + 1) (by omega) hj'
-    have hcount := count_mono (P := fun c => T.entry (j + 1) c ≤ k + 1 + 1)
-      (Q := fun c => T.entry j c ≤ k + 1) (lam.part (j + 1)) (by
-        intro c hc h
-        have strict := T.col_strict j c hj' hc
-        omega)
-    exact Nat.le_trans hcount (count_bound_mono _ widths)
-  zero_outside := by
-    intro k j h
-    have hout : ¬ (k < n ∧ j ≤ k) := by omega
-    simp [ssytToGtVal, hout]
-
-private theorem gt_ext {n : Nat} {lam : Partition n} {G H : GTPattern n lam}
-    (h : ∀ k j, G.val k j = H.val k j) : G = H := by
-  have heq : G.val = H.val := funext fun k => funext (h k)
-  cases G
-  cases H
-  cases heq
-  rfl
-
-private theorem ssyt_ext {n : Nat} {lam : Partition n} {T U : SSYT n lam}
-    (h : ∀ r c, T.entry r c = U.entry r c) : T = U := by
-  have heq : T.entry = U.entry := funext fun r => funext (h r)
-  cases T
-  cases U
-  cases heq
-  rfl
-
-private theorem gt_tableau_inverse {n : Nat} {lam : Partition n} (G : GTPattern n lam) :
-    gtOfTableau (tableauOfGT G) = G := by
-  apply gt_ext
-  intro k r
-  change ssytToGtVal (tableauOfGT G) k r = G.val k r
-  by_cases h : k < n ∧ r ≤ k
-  · have hr : r < n := by omega
-    have hv : G.val k r ≤ lam.part r := by
-      rw [← G.top_eq r hr]
-      exact gt_val_mono G (by omega) (by omega)
-    rw [gtVal_eq_rowCount _ h.1]
-    apply count_eq_cutoff hv
-    intro c hc
-    exact entry_threshold G hr hc h.1
-  · have hout : n ≤ k ∨ k < r := by omega
-    simp [ssytToGtVal, h, G.zero_outside k r hout]
-
-private theorem tableau_gt_inverse {n : Nat} {lam : Partition n} (T : SSYT n lam) :
-    tableauOfGT (gtOfTableau T) = T := by
-  apply ssyt_ext
-  intro r c
-  let G := gtOfTableau T
-  change gtToSsytEntry G r c = T.entry r c
-  by_cases h : r < n ∧ c < lam.part r
-  · have rangG := gt_entry_range G h.1 h.2
-    have rangT := T.in_range r c h.1 h.2
-    have threshold (k : Nat) (hk : k < n) :
-        gtToSsytEntry G r c ≤ k + 1 ↔ T.entry r c ≤ k + 1 := by
-      rw [entry_threshold G h.1 h.2 hk]
-      change c < ssytToGtVal T k r ↔ T.entry r c ≤ k + 1
-      rw [gtVal_eq_rowCount T hk]
-      apply count_prefix (P := fun a => T.entry r a ≤ k + 1)
-      · intro a b hab hb hbk
-        exact Nat.le_trans (ssyt_row_mono T h.1 hab hb) hbk
-      · exact h.2
-    have fromT := threshold (T.entry r c - 1) (by omega)
-    have fromG := threshold (gtToSsytEntry G r c - 1) (by omega)
-    omega
-  · have hout : n ≤ r ∨ lam.part r ≤ c := by omega
-    simp [gtToSsytEntry, h, T.zero_outside r c hout]
-
-private theorem count_succ_threshold (b i : Nat) (f : Nat → Nat) :
-    countBelow b (fun c => decide (f c ≤ i + 1)) =
-      countBelow b (fun c => decide (f c ≤ i)) +
-      countBelow b (fun c => decide (f c = i + 1)) := by
-  induction b with
-  | zero => simp [countBelow]
-  | succ b ih =>
-    by_cases hlo : f b ≤ i
-    · have hhi : f b ≤ i + 1 := by omega
-      have hne : f b ≠ i + 1 := by omega
-      simp [countBelow, hlo, hhi, hne]
+  top_eq r hr := by
+    apply Nat.le_antisymm
+    · by_contra h; have := (inverse_char T (k := n-1) (r := r) (c := lam.part r) (by omega) hr).1 (by omega); omega
+    · by_contra h
+      have hc : ssytToGtVal T (n-1) r < lam.part r := by omega
+      have hv := (T.in_range r _ hr hc).2
+      have := (inverse_char T (k := n-1) (r := r) (c := ssytToGtVal T (n-1) r) (by omega) hr).2 ⟨hc, by omega⟩
       omega
-    · by_cases heq : f b = i + 1
-      · have hn : ¬ i + 1 ≤ i := by omega
-        simp [countBelow, heq, hn]
+  interlace_left k r hk hr := by
+    by_contra h
+    have hh := (inverse_char T (k := k) (r := r) (c := ssytToGtVal T (k+1) r) (by omega) (by omega)).1 (by omega)
+    have := (inverse_char T (k := k+1) (r := r) (c := ssytToGtVal T (k+1) r) hk (by omega)).2 ⟨hh.1, by omega⟩
+    omega
+  interlace_right k r hk hr := by
+    by_contra h
+    have hh := (inverse_char T (k := k+1) (r := r+1) (c := ssytToGtVal T k r) hk (by omega)).1 (by omega)
+    have hv := T.col_strict r _ (by omega) hh.1
+    have hc := lt_of_lt_of_le hh.1 (lam.antitone r (r+1) (by omega) (by omega))
+    have := (inverse_char T (k := k) (r := r) (c := ssytToGtVal T k r) (by omega) (by omega)).2 ⟨hc, by omega⟩
+    omega
+  zero_outside k r h := by unfold ssytToGtVal; split <;> omega
+
+lemma val_bound {n lam} (G : GTPattern n lam) {k r : Nat} (hk : k < n) (hr : r < n) : G.val k r ≤ lam.part r := by
+  rw [← G.top_eq r hr]; exact gm G k (n-1) r (by omega) (by omega)
+
+lemma BF {n lam} (G : GTPattern n lam) : B (F G) = G := by
+  have he : (B (F G)).val = G.val := by
+    funext k r
+    by_cases h : k < n ∧ r ≤ k
+    · have hr : r < n := by omega
+      apply Nat.le_antisymm
+      · by_contra hh
+        have hv := (inverse_char (F G) h.1 hr (c := G.val k r)).1 (by simpa [B] using (show G.val k r < (B (F G)).val k r by omega))
+        have := (forward_le G hr hv.1 h.1).1 hv.2; omega
+      · by_contra hh
+        have hc : (B (F G)).val k r < lam.part r := lt_of_lt_of_le (by omega : (B (F G)).val k r < G.val k r) (val_bound G h.1 hr)
+        have hv := (forward_le G hr hc h.1).2 (by omega)
+        have := (inverse_char (F G) h.1 hr (c := (B (F G)).val k r)).2 ⟨hc, hv⟩
+        change (B (F G)).val k r < (B (F G)).val k r at this
         omega
-      · have hhi : ¬ f b ≤ i + 1 := by omega
-        simpa [countBelow, hlo, heq, hhi] using ih
+    · have hh : n ≤ k ∨ k < r := by omega
+      rw [(B (F G)).zero_outside k r hh, G.zero_outside k r hh]
+  generalize B (F G) = X at he ⊢
+  cases X; cases G; simp_all
 
-private theorem sum_add (m : Nat) (f g : Nat → Nat) :
-    sumNat m (fun r => f r + g r) = sumNat m f + sumNat m g := by
-  induction m with
-  | zero => rfl
-  | succ m ih =>
-    simp only [sumNat, ih]
-    omega
+lemma FB {n lam} (T : SSYT n lam) : F (B T) = T := by
+  have he : (F (B T)).entry = T.entry := by
+    funext r c
+    by_cases h : r < n ∧ c < lam.part r
+    · have ha := (F (B T)).in_range r c h.1 h.2
+      have hb := T.in_range r c h.1 h.2
+      have hh (k : Nat) (hk : k < n) : (F (B T)).entry r c ≤ k+1 ↔ T.entry r c ≤ k+1 := by
+        change gtToSsytEntry (B T) r c ≤ k+1 ↔ _
+        rw [forward_le (B T) h.1 h.2 hk]
+        change c < ssytToGtVal T k r ↔ _
+        rw [inverse_char T hk h.1]; simp [h.2]
+      have h1 := (hh (T.entry r c - 1) (by omega)).2 (by omega)
+      have h2 := (hh ((F (B T)).entry r c - 1) (by omega)).1 (by omega)
+      omega
+    · have hh : n ≤ r ∨ lam.part r ≤ c := by omega
+      rw [(F (B T)).zero_outside r c hh, T.zero_outside r c hh]
+  generalize F (B T) = X at he ⊢
+  cases X; cases T; simp_all
 
-private theorem sum_zero (m : Nat) : sumNat m (fun _ => 0) = 0 := by
-  induction m with
-  | zero => rfl
-  | succ m ih => simp [sumNat, ih]
+lemma cnt_le {n lam} (G : GTPattern n lam) {k r : Nat} (hk : k < n) (hr : r < n) :
+    countBelow (lam.part r) (fun c => decide ((F G).entry r c ≤ k+1)) = G.val k r := by
+  rw [cnt_congr _ _ (fun c => decide (0 ≤ c ∧ c < G.val k r)) (by
+    intro c hc; simp only [Nat.zero_le, true_and, decide_eq_decide]; exact forward_le G hr hc hk), cnt_interval _ _ _ (Nat.zero_le _)]
+  have := val_bound G hk hr
+  omega
 
-private theorem sum_trim (f : Nat → Nat) {a b : Nat} (hab : a ≤ b)
-    (h : ∀ r, a < r → r ≤ b → f r = 0) : sumNat b f = sumNat a f := by
+lemma cnt_split (b i : Nat) (f : Nat → Nat) :
+    countBelow b (fun c => decide (f c = i+1)) + countBelow b (fun c => decide (f c ≤ i)) =
+      countBelow b (fun c => decide (f c ≤ i+1)) := by
   induction b with
-  | zero =>
-    have heq : a = 0 := by omega
-    rw [heq]
+  | zero => rfl
   | succ b ih =>
-    by_cases heq : a = b + 1
-    · rw [heq]
-    · have hb : a ≤ b := by omega
-      have last := h (b + 1) (by omega) (Nat.le_refl _)
-      simp [sumNat, last, ih hb (fun r har hrb => h r har (by omega))]
+    simp only [countBelow, decide_eq_true_eq]
+    split <;> split <;> split <;> omega
 
-private theorem total_row_count {n : Nat} {lam : Partition n} (T : SSYT n lam)
-    {k : Nat} (hk : k < n) :
-    sumNat (n - 1) (rowCount T (k + 1)) = sumNat k ((gtOfTableau T).val k) := by
-  have same : rowCount T (k + 1) = (gtOfTableau T).val k := by
-    funext r
-    exact (gtVal_eq_rowCount T hk).symm
-  rw [same]
-  exact sum_trim _ (by omega) (fun r hr _ => (gtOfTableau T).zero_outside k r (Or.inr hr))
-
-private theorem tableau_weight {n : Nat} {lam : Partition n} (T : SSYT n lam)
-    {i : Nat} (hi : i < n) : ssytWeight T i = gtWeight (gtOfTableau T) i := by
-  let eqCount := fun r => countBelow (lam.part r) (fun c => decide (T.entry r c = i + 1))
-  have hstep : rowCount T (i + 1) = fun r => rowCount T i r + eqCount r := by
-    funext r
-    exact count_succ_threshold (lam.part r) i (T.entry r)
-  have hweight : ssytWeight T i = sumNat (n - 1) eqCount := by
-    cases n with
-    | zero => omega
-    | succ n => rfl
-  have hsum : sumNat (n - 1) (rowCount T (i + 1)) =
-      sumNat (n - 1) (rowCount T i) + ssytWeight T i := by
-    rw [hstep, sum_add, hweight]
-  have upper := total_row_count T hi
-  by_cases heq : i = 0
-  · subst i
-    have hz : rowCount T 0 = fun _ => 0 :=
-      funext fun r => rowCount_zero_of_le T (Nat.zero_le r)
-    rw [hz, sum_zero, Nat.zero_add] at hsum
-    simpa [gtWeight, sumNat] using hsum.symm.trans upper
-  · have lower := total_row_count T (show i - 1 < n by omega)
-    rw [show i - 1 + 1 = i by omega] at lower
-    simp only [gtWeight, heq, if_false]
+lemma sum_add_rel (m : Nat) (f g h : Nat → Nat) (he : ∀ r ≤ m, f r + g r = h r) :
+    sumNat m f + sumNat m g = sumNat m h := by
+  induction m with
+  | zero => exact he 0 (by omega)
+  | succ m ih =>
+    simp only [sumNat]
+    have ha := ih (fun r hr => he r (by omega))
+    have hb := he (m+1) (by omega)
     omega
+
+lemma sum_trunc {n lam} (G : GTPattern n lam) (k m : Nat) (h : k ≤ m) :
+    sumNat m (G.val k) = sumNat k (G.val k) := by
+  induction m with
+  | zero =>
+    have : k = 0 := by omega
+    subst k
+    rfl
+  | succ m ih =>
+    by_cases he : k = m+1
+    · subst k; rfl
+    · rw [sumNat, ih (by omega), G.zero_outside k (m+1) (Or.inr (by omega)), Nat.add_zero]
+
+lemma weight {n lam} (G : GTPattern n lam) (i : Nat) (hi : i < n) : ssytWeight (F G) i = gtWeight G i := by
+  cases n with
+  | zero => omega
+  | succ m =>
+    let f := fun r => countBelow (lam.part r) (fun c => decide ((F G).entry r c = i+1))
+    let g := fun r => countBelow (lam.part r) (fun c => decide ((F G).entry r c ≤ i))
+    have he : sumNat m f + sumNat m g = sumNat m (G.val i) := by
+      apply sum_add_rel
+      intro r hr
+      exact (cnt_split (lam.part r) i ((F G).entry r)).trans (cnt_le G hi (by omega))
+    rw [sum_trunc G i m (by omega)] at he
+    change sumNat m f = gtWeight G i
+    unfold gtWeight
+    split
+    · rename_i h
+      have hg : ∀ r ≤ m, g r = 0 := by
+        intro r hr
+        change countBelow _ _ = 0
+        rw [cnt_congr _ _ (fun c => decide (0 ≤ c ∧ c < 0)) (by
+          intro c hc
+          simp only [decide_eq_decide]
+          have := ((F G).in_range r c (by omega) hc).1
+          omega), cnt_interval _ _ _ (le_refl 0)]
+        omega
+      have hz : sumNat m g = 0 := by
+        have := sum_add_rel m g g g (by intro r hr; rw [hg r hr])
+        omega
+      subst i; change sumNat m f = G.val 0 0
+      change sumNat m f + sumNat m g = G.val 0 0 at he
+      omega
+    · rename_i h
+      have hg : sumNat m g = sumNat m (G.val (i-1)) := by
+        have hh : ∀ r ≤ m, g r = G.val (i-1) r := by
+          intro r hr
+          have hv := cnt_le G (k := i-1) (r := r) (by omega) (by omega)
+          have h' : i-1+1=i := by omega
+          rw [h'] at hv
+          exact hv
+        have haux (b : Nat) (hb : b ≤ m) : sumNat b g = sumNat b (G.val (i-1)) := by
+          induction b with
+          | zero => exact hh 0 (by omega)
+          | succ b ih => simp only [sumNat, ih (by omega), hh (b+1) hb]
+        exact haux m (le_refl m)
+      rw [hg, sum_trunc G (i-1) m (by omega)] at he
+      omega
+
+end OMA.P_mo_268585
+
+open OMA.P_mo_268585
 
 theorem OMA.solution : type_of% @OMA.S_mo_268585.main := by
-  refine ⟨?_, ?_⟩
-  · intro n _ lam
-    refine ⟨tableauOfGT, gtOfTableau, ?_, ?_, gt_tableau_inverse, tableau_gt_inverse, ?_⟩
-    · intros
-      rfl
-    · intros
-      rfl
-    · intro G i hi
-      simpa only [gt_tableau_inverse] using tableau_weight (tableauOfGT G) hi
+  constructor
+  · intro n hn lam
+    exact ⟨F, B, fun _ _ _ => rfl, fun _ _ _ => rfl, BF, FB, weight⟩
   · refine ⟨by decide, by decide, by decide, by decide, ?_⟩
-    intro c heq
-    have second := congrArg Weight111Vec.c2 heq
-    simp [gl2CasimirAction, Weight111Vec.smul, ssytVec1] at second
+    intro c h
+    have hh := congrArg Weight111Vec.c2 h
+    simp [gl2CasimirAction, ssytVec1, Weight111Vec.smul] at hh
