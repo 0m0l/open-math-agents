@@ -1,518 +1,405 @@
 import OMAStatements.S_d_ascent_subdiagonal
 
-namespace OMA.D_ascent_subdiagonal
+-- Problem: A block criterion for the max-hat image of d-ascent sequences
+-- Credit: @rongou
+-- Community proposal #247912. Statement #347607. First proof #347734. Previous record #347845.
+-- Use the insertion rule of Cerbai, Claesson and Sagan, arXiv:2406.12610,
+-- Lemma 5.3. We extend the last-insertion argument of Theorem 6.2 to
+-- all d by counting the earlier entries in the gap at the final descent.
 
-open OMA.S_d_ascent_subdiagonal
+open OMA.S_d_ascent_subdiagonal Finset
+namespace HatBlocks
+variable {w a : List ℕ} {x n d i : ℕ}
 
-private def inc (x c : ℕ) : ℕ := if x ≤ c then c + 1 else c
-private def dec (x c : ℕ) : ℕ := if x < c then c - 1 else c
-private def step (w : List ℕ) (x : ℕ) : List ℕ := w.map (inc x) ++ [x]
+def bump (x y : ℕ) : ℕ := if x ≤ y then y+1 else y
 
-private def IsInvSeq (a : List ℕ) : Prop :=
-  ∀ i < a.length, 1 ≤ a.getD i 0 ∧ a.getD i 0 ≤ i + 1
+def push (w : List ℕ) (x : ℕ) := w.map (bump x) ++ [x]
 
-private lemma inc_strictMono (x : ℕ) : StrictMono (inc x) := by
-  intro a b h
-  simp only [inc]
+def Arrangement (w : List ℕ) := w.Perm (List.range' 1 w.length)
+
+theorem strict (x : ℕ) : StrictMono (bump x) := by
+  intro y z h
+  simp only [bump]
   split_ifs <;> omega
 
-private lemma inc_lt_iff (x a b : ℕ) : inc x a < inc x b ↔ a < b :=
-  (inc_strictMono x).lt_iff_lt
+@[simp] theorem push_len : (push w x).length = w.length + 1 := by simp [push]
 
-private lemma inc_dec (x c : ℕ) (h : c ≠ x) : inc x (dec x c) = c := by
-  simp only [inc, dec]
-  split_ifs <;> omega
+@[simp] theorem hat_snoc : hatmax (a ++ [x]) = push (hatmax a) x := by
+  simp [hatmax, List.foldl_append, push, bump]
 
-private lemma dec_inc (x c : ℕ) : dec x (inc x c) = c := by
-  simp only [inc, dec]
-  split_ifs <;> omega
+@[simp] theorem hat_len (a : List ℕ) : (hatmax a).length = a.length := by
+  induction a using List.reverseRecOn with
+  | nil => rfl
+  | append_singleton a x ih => simp [ih]
 
-private lemma getD_append_left' (a b : List ℕ) (i : ℕ) (hi : i < a.length) :
-    (a ++ b).getD i 0 = a.getD i 0 := by
-  simp [List.getD_eq_getElem?_getD, List.getElem?_append_left hi]
+theorem get_last (w : List ℕ) (x : ℕ) : (w ++ [x]).getD w.length 0 = x := by
+  rw [List.getD_eq_getElem _ _ (by simp), List.getElem_append_right (by omega)]
+  simp
 
-private lemma getD_append_singleton_last (a : List ℕ) (x i : ℕ) (hi : i = a.length) :
-    (a ++ [x]).getD i 0 = x := by
-  subst hi
-  simp [List.getD_eq_getElem?_getD]
+@[simp] theorem push_last (w : List ℕ) (x : ℕ) : (push w x).getD w.length 0 = x := by
+  simpa only [List.length_map, push] using get_last (w.map (bump x)) x
 
-private lemma getD_take_lt (a : List ℕ) (m i : ℕ) (hi : i < m) :
-    (a.take m).getD i 0 = a.getD i 0 := by
-  simp [List.getD_eq_getElem?_getD, List.getElem?_take_of_lt hi]
+theorem hat_last (a : List ℕ) :
+    (hatmax a).getD (a.length-1) 0 = a.getD (a.length-1) 0 := by
+  induction a using List.reverseRecOn with
+  | nil => rfl
+  | append_singleton u y _ =>
+    simpa only [hat_snoc, List.length_append, List.length_singleton, Nat.add_sub_cancel,
+      get_last, hat_len] using push_last (hatmax u) y
 
-private lemma hatmax_append_singleton (a : List ℕ) (x : ℕ) :
-    hatmax (a ++ [x]) = step (hatmax a) x := by
-  simp only [hatmax, step, List.foldl_append, List.foldl_cons, List.foldl_nil]
-  rfl
+theorem old_entry (hi : i < w.length) :
+    (push w x).getD i 0 = bump x (w.getD i 0) := by
+  unfold push
+  have hi' : i < (w.map (bump x)).length := by simpa
+  rw [List.getD_append _ _ _ _ hi', List.getD_eq_getElem _ _ hi',
+      List.getElem_map, List.getD_eq_getElem _ _ hi]
 
-private lemma step_length (w : List ℕ) (x : ℕ) : (step w x).length = w.length + 1 := by
-  simp [step]
+theorem old_take (hi : i ≤ w.length) :
+    (push w x).take i = (w.take i).map (bump x) := by
+  unfold push
+  rw [List.take_append_of_le_length (by simpa using hi), List.map_take]
 
-private lemma hatmax_length (a : List ℕ) : (hatmax a).length = a.length := by
+theorem Arrangement.bounds (hw : Arrangement w) {y : ℕ} (hy : y ∈ w) :
+    1 ≤ y ∧ y ≤ w.length := by
+  have := List.mem_range'_1.mp (hw.mem_iff.mp hy)
+  omega
+
+theorem Arrangement.fresh (hw : Arrangement w) : w.Nodup :=
+  hw.symm.nodup (List.nodup_range' 1)
+
+theorem Arrangement.has (hw : Arrangement w) {y : ℕ}
+    (lo : 1 ≤ y) (hi : y ≤ w.length) : y ∈ w :=
+  hw.mem_iff.mpr (List.mem_range'_1.mpr (by omega))
+
+theorem Arrangement.insert (hw : Arrangement w) (lo : 1 ≤ x) (hi : x ≤ w.length+1) :
+    Arrangement (push w x) := by
+  have nod : (push w x).Nodup := by
+    refine List.nodup_append.mpr ⟨hw.fresh.map (strict x).injective, by simp, ?_⟩
+    intro z hz t ht
+    obtain ⟨y, _, rfl⟩ := List.mem_map.mp hz
+    simp only [List.mem_singleton] at ht
+    unfold bump
+    split <;> omega
+  unfold Arrangement
+  rw [List.perm_ext_iff_of_nodup nod (List.nodup_range' 1)]
+  intro z
+  rw [List.mem_range'_1, push_len]
+  simp only [push, List.mem_append, List.mem_singleton, List.mem_map]
+  constructor
+  · rintro (⟨y, hy, rfl⟩|rfl)
+    · have := hw.bounds hy
+      unfold bump
+      split <;> omega
+    · omega
+  · intro hz
+    rcases lt_trichotomy z x with h|h|h
+    · left
+      exact ⟨z, hw.has hz.1 (by omega), if_neg (by omega)⟩
+    · exact Or.inr h
+    · left
+      refine ⟨z-1, hw.has (by omega) (by omega), ?_⟩
+      unfold bump
+      split <;> omega
+
+-- Delete the last rank by pulling the prefix back through the order embedding.
+theorem undo (h : Arrangement (w ++ [x])) :
+    ∃ v, Arrangement v ∧ v.length = w.length ∧ push v x = w ++ [x] ∧
+      1 ≤ x ∧ x ≤ v.length + 1 := by
+  obtain ⟨lo, hi⟩ := h.bounds (show x ∈ w ++ [x] by simp)
+  simp only [List.length_append, List.length_singleton] at hi
+  let r := List.range' 1 w.length
+  have hr : r.length = w.length := List.length_range'
+  have ar : Arrangement r := by rw [Arrangement, hr]
+  have hp := ar.insert lo (show x ≤ r.length + 1 by omega)
+  have eq : w.Perm (r.map (bump x)) := by
+    apply (List.perm_append_right_iff [x]).mp
+    unfold Arrangement at h hp
+    rw [push_len, hr] at hp
+    rw [List.length_append, List.length_singleton] at h
+    exact h.trans hp.symm
+  let lower (z : ℕ) := if z < x then z else z-1
+  have back (y : ℕ) : lower (bump x y) = y := by
+    unfold lower bump
+    split_ifs <;> omega
+  have hlen : (w.map lower).length = w.length := List.length_map lower
+  refine ⟨w.map lower, ?_, hlen, ?_, lo, by omega⟩
+  · rw [Arrangement, hlen]
+    have e : lower ∘ bump x = id := funext back
+    simpa only [List.map_map, e, List.map_id] using eq.map lower
+  · have restore : (w.map lower).map (bump x) = w := by
+      rw [List.map_map]
+      refine (List.map_congr_left (g := id) ?_).trans (List.map_id _)
+      intro z hz
+      obtain ⟨y, _, rfl⟩ := List.mem_map.mp (eq.mem_iff.mp hz)
+      simp only [Function.comp_apply, back, id_eq]
+    rw [push, restore]
+
+def Ranked (a : List ℕ) : Prop := ∀ i < a.length, 1 ≤ a.getD i 0 ∧ a.getD i 0 ≤ i+1
+
+theorem ranked_snoc : Ranked (a ++ [x]) ↔ Ranked a ∧ 1 ≤ x ∧ x ≤ a.length+1 := by
+  constructor
+  · intro h
+    refine ⟨fun i hi => ?_, ?_⟩
+    · simpa only [List.getD_append _ _ _ _ hi] using
+        h i (by simp; omega)
+    · simpa only [get_last] using h a.length (by simp)
+  · rintro ⟨ha, lo, hi⟩ i he
+    simp only [List.length_append, List.length_singleton] at he
+    rcases (show i < a.length ∨ i = a.length by omega) with h|rfl
+    · rw [List.getD_append _ _ _ _ h]; exact ha i h
+    · rw [get_last]; exact ⟨lo, hi⟩
+
+theorem ranked_hat (ha : Ranked a) : Arrangement (hatmax a) := by
+  induction a using List.reverseRecOn with
+  | nil => exact List.Perm.nil
+  | append_singleton a x ih =>
+    obtain ⟨h, lo, hi⟩ := ranked_snoc.mp ha
+    rw [hat_snoc]
+    exact (ih h).insert lo (by simpa only [hat_len] using hi)
+
+theorem has_ranks (hw : Arrangement w) : ∃ a : List ℕ, Ranked a ∧ hatmax a = w := by
+  suffices ∀ m, ∀ u : List ℕ, u.length = m → Arrangement u →
+      ∃ a : List ℕ, Ranked a ∧ hatmax a = u from this _ w rfl hw
+  intro m
+  induction m with
+  | zero =>
+    intro u h _
+    have : u = [] := List.length_eq_zero_iff.mp h
+    subst u
+    exact ⟨[], by simp [Ranked], rfl⟩
+  | succ m ih =>
+    intro u he hu
+    cases u using List.reverseRecOn with
+    | nil => simp at he
+    | append_singleton z x =>
+      obtain ⟨v, hv, len, e, lo, hi⟩ := undo hu
+      simp only [List.length_append, List.length_singleton] at he
+      obtain ⟨a, ha, rfl⟩ := ih v (by omega) hv
+      exact ⟨a ++ [x], ranked_snoc.mpr ⟨ha, lo, by simpa using hi⟩, by rw [hat_snoc, e]⟩
+
+theorem old_cut (hi : i < w.length) :
+    IsCut d (push w x) i ↔ IsCut d w i := by
+  have hprev : i-1 < w.length := by omega
+  unfold IsCut
+  rw [push_len, old_entry hi, old_entry hprev, (strict x).lt_iff_lt,
+      old_take hprev.le, List.countP_map]
+  have eq : ((w.take (i-1)).countP
+      ((fun z => decide (bump x (w.getD i 0) < z ∧ z < bump x (w.getD (i-1) 0))) ∘ bump x)) =
+      (w.take (i-1)).countP (fun z => decide (w.getD i 0 < z ∧ z < w.getD (i-1) 0)) := by
+    apply List.countP_congr
+    intro z _
+    simp only [Function.comp_apply, decide_eq_true_eq, (strict x).lt_iff_lt]
+  rw [eq]
+  simp [hi, show i < w.length+1 by omega]
+
+theorem count_between (hw : Arrangement w) (lo : 1 ≤ x) (y : ℕ) (hi : y ≤ w.length) :
+    w.countP (fun z => decide (x ≤ z ∧ z < y)) = y-x := by
+  let p := fun z => decide (x ≤ z ∧ z < y)
+  have f : (w.filter p).toFinset = Ico x y := by
+    ext z
+    simp only [List.mem_toFinset, List.mem_filter, p, decide_eq_true_eq, mem_Ico]
+    exact ⟨And.right, fun h => ⟨hw.has (by omega) (by omega), h⟩⟩
+  rw [List.countP_eq_length_filter, ← List.toFinset_card_of_nodup (hw.fresh.filter p),
+      f, Nat.card_Ico]
+
+theorem cut_count (hw : Arrangement w) (lo : 1 ≤ x) (pos : 1 ≤ w.length) :
+    ((push w x).take (w.length-1)).countP
+      (fun z => decide (x < z ∧ z < bump x (w.getD (w.length-1) 0))) =
+      w.getD (w.length-1) 0 - x := by
+  let y := w.getD (w.length-1) 0
+  have lt : w.length-1 < w.length := by omega
+  have hy : y ∈ w := by
+    unfold y
+    rw [List.getD_eq_getElem _ _ lt]
+    exact List.getElem_mem lt
+  let p := fun z => decide (x ≤ z ∧ z < y)
+  have undo : w.take (w.length-1) ++ [y] = w := by
+    unfold y
+    rw [List.getD_eq_getElem _ _ lt, List.take_append_getElem lt,
+      Nat.sub_add_cancel pos, List.take_length]
+  have full : (w.take (w.length-1)).countP p = w.countP p := by
+    have e := congrArg (List.countP p) undo
+    simpa [List.countP_append, p] using e
+  rw [old_take (Nat.sub_le ..), List.countP_map,
+      ← count_between hw lo _ (hw.bounds hy).2, ← full]
+  apply List.countP_congr
+  intro z _
+  have rel : x < bump x z ↔ x ≤ z := by unfold bump; split <;> omega
+  simp only [p, y, Function.comp_apply, decide_eq_true_eq, rel, (strict x).lt_iff_lt]
+
+theorem new_cut (hw : Arrangement w) (lo : 1 ≤ x) :
+    IsCut d (push w x) w.length ↔
+      1 ≤ w.length ∧ x+d ≤ w.getD (w.length-1) 0 := by
+  by_cases pos : 1 ≤ w.length
+  · have lt : w.length-1 < w.length := by omega
+    unfold IsCut
+    rw [push_len, push_last, old_entry lt]
+    have e := cut_count hw lo pos
+    rw [e]
+    unfold bump
+    split <;> omega
+  · simp [IsCut, pos]
+
+theorem asc_bounded (d : ℕ) (a : List ℕ) : ascD d a ≤ a.length := by
+  unfold ascD
+  exact (card_filter_le _ _).trans (card_range _).le
+
+theorem valid_ranked (ha : IsDAscentSeq d a) : Ranked a := by
+  intro i hi
+  obtain ⟨lo, h⟩ := ha i hi
+  have u := asc_bounded d (a.take i)
+  rw [List.length_take] at u
+  exact ⟨lo, by omega⟩
+
+theorem valid_snoc :
+    IsDAscentSeq d (a ++ [x]) ↔ IsDAscentSeq d a ∧ 1 ≤ x ∧ x ≤ 1 + ascD d a := by
+  constructor
+  · intro h
+    refine ⟨fun i hi => ?_, ?_⟩
+    · have b := h i (by simp; omega)
+      rwa [List.getD_append _ _ _ _ hi, List.take_append_of_le_length hi.le] at b
+    · have b := h a.length (by simp)
+      rwa [get_last, List.take_append_of_le_length le_rfl, List.take_length] at b
+  · rintro ⟨ha, lo, hi⟩ i he
+    simp only [List.length_append, List.length_singleton] at he
+    rcases (show i < a.length ∨ i = a.length by omega) with h|rfl
+    · rw [List.getD_append _ _ _ _ h, List.take_append_of_le_length h.le]
+      exact ha i h
+    · rw [get_last, List.take_append_of_le_length le_rfl, List.take_length]
+      exact ⟨lo, hi⟩
+
+theorem asc_snoc (d : ℕ) (a : List ℕ) (x : ℕ) :
+    ascD d (a ++ [x]) = ascD d a +
+      if a.length = 0 ∨ a.getD (a.length-1) 0 < x+d then 1 else 0 := by
+  let P (u : List ℕ) (j : ℕ) := j = 0 ∨ u.getD (j-1) 0 < u.getD j 0 + d
+  have keep : (range a.length).filter (P (a++[x])) = (range a.length).filter (P a) := by
+    apply filter_congr
+    intro j hj
+    have h := mem_range.mp hj
+    unfold P
+    rw [List.getD_append _ _ _ _ h, List.getD_append _ _ _ _ (show j-1 < a.length by omega)]
+  have last : P (a++[x]) a.length ↔
+      a.length = 0 ∨ a.getD (a.length-1) 0 < x+d := by
+    unfold P
+    rw [get_last]
+    by_cases h : a.length = 0
+    · simp [h]
+    · rw [List.getD_append _ _ _ _ (show a.length-1 < a.length by omega)]
+  change ((range (a++[x]).length).filter (P (a++[x]))).card =
+    ((range a.length).filter (P a)).card + _
+  rw [List.length_append, List.length_singleton, range_add_one, filter_insert, keep, if_congr last rfl rfl]
+  split
+  · rw [card_insert_of_notMem (by simp)]
+  · omega
+
+def cuts (d : ℕ) (w : List ℕ) :=
+  ((range w.length).filter (IsCut d w)).card
+
+theorem block_le (d : ℕ) (hi : i < w.length) :
+    blockIndex d w i ≤ 1 + cuts d w := by
+  unfold blockIndex cuts
+  exact Nat.add_le_add_left (card_le_card (filter_subset_filter _
+    (range_mono (show i+1 ≤ w.length by omega)))) _
+
+theorem final_block (d : ℕ) (h : 1 ≤ w.length) :
+    blockIndex d w (w.length-1) = 1 + cuts d w := by
+  unfold blockIndex cuts
+  rw [Nat.sub_add_cancel h]
+
+theorem old_block (d : ℕ) (x : ℕ) (hi : i < w.length) :
+    blockIndex d (push w x) i = blockIndex d w i := by
+  unfold blockIndex
+  congr 2
+  apply filter_congr
+  intro j hj
+  have := mem_range.mp hj
+  apply old_cut (by omega)
+
+theorem last_block (d : ℕ) (w : List ℕ) (x : ℕ) :
+    blockIndex d (push w x) w.length = 1 + cuts d (push w x) := by
+  unfold blockIndex cuts
+  rw [congrArg range (push_len (w := w) (x := x))]
+
+theorem cuts_snoc (d : ℕ) (hw : Arrangement w) (lo : 1 ≤ x) :
+    cuts d (push w x) = cuts d w +
+      if 1 ≤ w.length ∧ x+d ≤ w.getD (w.length-1) 0 then 1 else 0 := by
+  have keep : (range w.length).filter (IsCut d (push w x)) =
+      (range w.length).filter (IsCut d w) :=
+    filter_congr (fun _ hj => old_cut (mem_range.mp hj))
+  unfold cuts
+  rw [congrArg range (push_len (w := w) (x := x)), range_add_one, filter_insert, keep, if_congr (new_cut hw lo) rfl rfl]
+  split
+  · rw [card_insert_of_notMem (by simp)]
+  · omega
+
+-- A new cut automatically forces the last value to be small enough.
+-- In the reverse direction the final bound also controls unshifted old entries.
+theorem block_snoc (hw : Arrangement w) (lo : 1 ≤ x) :
+    IsBlockSubdiagonal d (push w x) ↔
+      IsBlockSubdiagonal d w ∧ x + cuts d w ≤ w.length + 1 := by
+  have ch := cuts_snoc d hw lo
+  constructor
+  · intro h
+    have last := h w.length (by simp)
+    rw [push_last, last_block, push_len] at last
+    have b : x + cuts d w ≤ w.length + 1 := by omega
+    refine ⟨?_, b⟩
+    intro i hi
+    have old := h i (by rw [push_len]; omega)
+    rw [old_entry hi, old_block d x hi, push_len] at old
+    have := block_le d hi
+    unfold bump at old
+    split at old <;> omega
+  · rintro ⟨h, b⟩ i hi
+    rw [push_len] at hi ⊢
+    rcases (show i < w.length ∨ i = w.length by omega) with hi|rfl
+    · rw [old_entry hi, old_block d x hi]
+      have := h i hi
+      unfold bump
+      split <;> omega
+    · rw [push_last, last_block, ch]
+      split
+      · next hc =>
+          have old := h (w.length-1) (by omega)
+          rw [final_block d hc.1] at old
+          omega
+      · omega
+
+theorem complement (d : ℕ) (ha : Ranked a) :
+    ascD d a + cuts d (hatmax a) = a.length := by
   induction a using List.reverseRecOn with
   | nil => rfl
   | append_singleton a x ih =>
-    rw [hatmax_append_singleton, step_length, ih, List.length_append, List.length_singleton]
-
-private lemma step_getD_lt (w : List ℕ) (x k : ℕ) (hk : k < w.length) :
-    (step w x).getD k 0 = inc x (w.getD k 0) := by
-  rw [step, getD_append_left' _ _ _ (by simp [hk])]
-  simp [List.getD_eq_getElem?_getD, hk]
-
-private lemma step_getD_last (w : List ℕ) (x k : ℕ) (hk : k = w.length) :
-    (step w x).getD k 0 = x := by
-  subst hk
-  rw [step, getD_append_singleton_last _ _ _ (by simp)]
-
-private lemma hatmax_getD_last (a : List ℕ) (x k : ℕ) (hk : k = a.length) :
-    (hatmax (a ++ [x])).getD k 0 = x := by
-  rw [hatmax_append_singleton, step_getD_last _ _ _ (by rw [hatmax_length a]; exact hk)]
-
-private lemma hatmax_getD_last' (a : List ℕ) (ha : 0 < a.length) :
-    (hatmax a).getD (a.length - 1) 0 = a.getD (a.length - 1) 0 := by
-  induction a using List.reverseRecOn with
-  | nil => simp at ha
-  | append_singleton a x _ =>
-    have hlen : (a ++ [x]).length - 1 = a.length := by simp
-    rw [hlen, hatmax_getD_last a x a.length rfl, getD_append_singleton_last a x a.length rfl]
-
-private lemma step_take_le (w : List ℕ) (x m : ℕ) (hm : m ≤ w.length) :
-    (step w x).take m = (w.take m).map (inc x) := by
-  rw [step, List.take_append_of_le_length (by simp [hm]), List.map_take]
-
-private lemma perm_range'_erase_map_inc (m x : ℕ) (hx1 : 1 ≤ x) (hxm : x ≤ m + 1) :
-    ((List.range' 1 m).map (inc x)).Perm ((List.range' 1 (m + 1)).erase x) := by
-  have hnd1 : ((List.range' 1 m).map (inc x)).Nodup :=
-    (List.nodup_range' (s := 1) (n := m)).map (inc_strictMono x).injective
-  have hnd_all : (List.range' 1 (m + 1)).Nodup := List.nodup_range' (s := 1) (n := m + 1)
-  have hnd2 : ((List.range' 1 (m + 1)).erase x).Nodup := hnd_all.erase x
-  refine (List.perm_ext_iff_of_nodup hnd1 hnd2).2 ?_
-  intro y
-  rw [List.mem_map, List.Nodup.mem_erase_iff hnd_all]
-  simp only [List.mem_range'_1]
-  constructor
-  · rintro ⟨c, ⟨hc1, hcm⟩, rfl⟩
-    simp only [inc]
+    obtain ⟨ha, lo, _⟩ := ranked_snoc.mp ha
+    have balance := ih ha
+    rw [asc_snoc, hat_snoc, cuts_snoc d (ranked_hat ha) lo, hat_len, hat_last,
+      List.length_append, List.length_singleton]
     split_ifs <;> omega
-  · rintro ⟨hne, hy1, hym⟩
-    refine ⟨dec x y, ⟨?_, ?_⟩, inc_dec x y hne⟩
-    · simp only [dec]; split_ifs <;> omega
-    · simp only [dec]; split_ifs <;> omega
 
-private lemma step_perm (w : List ℕ) (x : ℕ) (hw : w.Perm (List.range' 1 w.length))
-    (hx1 : 1 ≤ x) (hx2 : x ≤ w.length + 1) :
-    (step w x).Perm (List.range' 1 (w.length + 1)) := by
-  have hmem : x ∈ List.range' 1 (w.length + 1) := by
-    rw [List.mem_range'_1]; omega
-  have h1 : (w.map (inc x) ++ [x]).Perm (x :: w.map (inc x)) :=
-    List.perm_append_singleton x (w.map (inc x))
-  have h2 : (x :: w.map (inc x)).Perm (x :: (List.range' 1 w.length).map (inc x)) :=
-    (hw.map (inc x)).cons x
-  have h3 : (x :: (List.range' 1 w.length).map (inc x)).Perm
-      (x :: (List.range' 1 (w.length + 1)).erase x) :=
-    (perm_range'_erase_map_inc w.length x hx1 hx2).cons x
-  have h4 : (x :: (List.range' 1 (w.length + 1)).erase x).Perm (List.range' 1 (w.length + 1)) :=
-    (List.perm_cons_erase hmem).symm
-  exact ((h1.trans h2).trans h3).trans h4
-
-private lemma hatmax_perm (a : List ℕ) (ha : IsInvSeq a) :
-    (hatmax a).Perm (List.range' 1 a.length) := by
+theorem criterion (d : ℕ) (ha : Ranked a) :
+    IsDAscentSeq d a ↔ IsBlockSubdiagonal d (hatmax a) := by
   induction a using List.reverseRecOn with
-  | nil => simp [hatmax]
+  | nil => simp [IsDAscentSeq, IsBlockSubdiagonal]
   | append_singleton a x ih =>
-    have ha' : IsInvSeq a := by
-      intro i hi
-      have h := ha i (by simp; omega)
-      rwa [getD_append_left' a [x] i hi] at h
-    have hx := ha a.length (by simp)
-    rw [getD_append_singleton_last a x a.length rfl] at hx
-    rw [hatmax_append_singleton, List.length_append, List.length_singleton]
-    have h := step_perm (hatmax a) x (by simpa [hatmax_length a] using ih ha') hx.1
-      (by rw [hatmax_length a]; exact hx.2)
-    simpa [hatmax_length a] using h
+    obtain ⟨ha, lo, _⟩ := ranked_snoc.mp ha
+    rw [valid_snoc, hat_snoc, block_snoc (ranked_hat ha) lo, hat_len, ih ha]
+    have balance := complement d ha
+    exact and_congr_right (fun _ => by omega)
 
-private lemma exists_invSeq_hatmax (n : ℕ) (w : List ℕ) (hw : w.Perm (List.range' 1 n)) :
-    ∃ a : List ℕ, a.length = n ∧ IsInvSeq a ∧ hatmax a = w := by
-  induction n generalizing w with
-  | zero =>
-    simp at hw
-    exact ⟨[], rfl, by intro i hi; simp at hi, by simp [hatmax, hw]⟩
-  | succ m ih =>
-    have hlen : w.length = m + 1 := by simpa using hw.length_eq
-    have hne : w ≠ [] := by intro h; simp [h] at hlen
-    let v := w.dropLast
-    let x := w.getLast hne
-    have hwx : w = v ++ [x] := (List.dropLast_append_getLast hne).symm
-    rw [hwx] at hw hlen ⊢
-    have hvlen : v.length = m := by simp at hlen; omega
-    have hmem : x ∈ List.range' 1 (m + 1) := hw.subset (by simp)
-    rw [List.mem_range'_1] at hmem
-    have hx1 : 1 ≤ x := by omega
-    have hx2 : x ≤ m + 1 := by omega
-    have hnd_all : (List.range' 1 (m + 1)).Nodup := List.nodup_range' (s := 1) (n := m + 1)
-    have hvperm : v.Perm ((List.range' 1 (m + 1)).erase x) := by
-      have h1 : (x :: v).Perm (List.range' 1 (m + 1)) :=
-        (List.perm_append_singleton x v).symm.trans hw
-      simpa using h1.erase x
-    have hmap_perm : v.Perm ((List.range' 1 m).map (inc x)) :=
-      hvperm.trans (perm_range'_erase_map_inc m x hx1 hx2).symm
-    let v' := v.map (dec x)
-    have hv'perm : v'.Perm (List.range' 1 m) := by
-      have h := hmap_perm.map (dec x)
-      rw [List.map_map] at h
-      have hid : (dec x ∘ inc x) = id := funext (dec_inc x)
-      rw [hid, List.map_id] at h
-      exact h
-    obtain ⟨a', ha'len, ha'inv, ha'eq⟩ := ih v' hv'perm
-    refine ⟨a' ++ [x], by simp [ha'len], ?_, ?_⟩
-    · intro i hi
-      simp only [List.length_append, List.length_singleton] at hi
-      by_cases hil : i < a'.length
-      · have h := ha'inv i hil
-        rwa [getD_append_left' a' [x] i hil]
-      · have hieq : i = a'.length := by omega
-        rw [getD_append_singleton_last a' x i hieq, hieq, ha'len]
-        exact ⟨hx1, hx2⟩
-    · rw [hatmax_append_singleton, ha'eq]
-      simp only [step, v', List.map_map]
-      congr 1
-      have hid : v = v.map id := (List.map_id v).symm
-      conv_rhs => rw [hid]
-      apply List.map_congr_left
-      intro c hc
-      have hc' : c ∈ (List.range' 1 (m + 1)).erase x := hvperm.subset hc
-      exact inc_dec x c ((List.Nodup.mem_erase_iff hnd_all).1 hc').1
-
-private lemma countP_range'_between (a b m : ℕ) (ha : 1 ≤ a) (hab : a ≤ b) (hb : b ≤ m) :
-    ((List.range' 1 m).erase b).countP (fun c => decide (a ≤ c ∧ c < b)) = b - a := by
-  have hmem : b ∈ List.range' 1 m := by
-    rw [List.mem_range'_1]; omega
-  have hperm : (List.range' 1 m).Perm (b :: (List.range' 1 m).erase b) :=
-    List.perm_cons_erase hmem
-  have heq : (List.range' 1 m).countP (fun c => decide (a ≤ c ∧ c < b)) =
-      ((List.range' 1 m).erase b).countP (fun c => decide (a ≤ c ∧ c < b)) := by
-    rw [hperm.countP_eq, List.countP_cons]
-    simp
-  rw [← heq]
-  have hgen : ∀ s n : ℕ, (List.range' s n).countP (fun c => decide (a ≤ c ∧ c < b)) =
-      min (s + n) b - max s a := by
-    intro s n
-    induction n generalizing s with
-    | zero => simp
-    | succ k ih =>
-      rw [List.range'_succ, List.countP_cons, ih (s + 1)]
-      by_cases h : a ≤ s ∧ s < b
-      · simp [h]; omega
-      · simp [h]; omega
-  rw [hgen 1 m]
-  omega
-
-private lemma isCut_step_preserve (d : ℕ) (w : List ℕ) (x k : ℕ) (hk : k < w.length) :
-    IsCut d (step w x) k ↔ IsCut d w k := by
-  simp only [IsCut, step_length]
-  have hk_get : (step w x).getD k 0 = inc x (w.getD k 0) := step_getD_lt w x k hk
-  have hk1_get : (step w x).getD (k - 1) 0 = inc x (w.getD (k - 1) 0) :=
-    step_getD_lt w x (k - 1) (by omega)
-  have htake : (step w x).take (k - 1) = (w.take (k - 1)).map (inc x) :=
-    step_take_le w x (k - 1) (by omega)
-  have hcnt_eq : ((step w x).take (k - 1)).countP
-      (fun y => decide ((step w x).getD k 0 < y ∧ y < (step w x).getD (k - 1) 0)) =
-      (w.take (k - 1)).countP
-      (fun c => decide (w.getD k 0 < c ∧ c < w.getD (k - 1) 0)) := by
-    rw [htake, hk_get, hk1_get, List.countP_map]
-    congr 1; funext c; simp [Function.comp, inc_lt_iff]
-  rw [hk_get, hk1_get, inc_lt_iff]
-  rw [hk_get, hk1_get] at hcnt_eq
+theorem answer (d n : ℕ) (w : List ℕ) (h : w.Perm (List.range' 1 n)) :
+    (∃ a : List ℕ, IsDAscentSeq d a ∧ hatmax a = w) ↔ IsBlockSubdiagonal d w := by
   constructor
-  · rintro ⟨h1, _, hlt, hcnt⟩
-    exact ⟨h1, hk, hlt, by rwa [← hcnt_eq]⟩
-  · rintro ⟨h1, _, hlt, hcnt⟩
-    exact ⟨h1, by omega, hlt, by rwa [hcnt_eq]⟩
+  · rintro ⟨a, ha, rfl⟩
+    exact (criterion d (valid_ranked ha)).mp ha
+  · intro hw
+    have ar : Arrangement w := by
+      have len := h.length_eq
+      rw [List.length_range'] at len
+      rwa [Arrangement, len]
+    obtain ⟨a, ha, e⟩ := has_ranks ar
+    exact ⟨a, (criterion d ha).mpr (by rwa [e]), e⟩
 
-private lemma isCut_hatmax_last (d : ℕ) (a : List ℕ) (x : ℕ) (ha : IsInvSeq (a ++ [x])) :
-    IsCut d (hatmax (a ++ [x])) a.length ↔
-      1 ≤ a.length ∧ x + d ≤ a.getD (a.length - 1) 0 := by
-  have ha' : IsInvSeq a := by
-    intro i hi
-    have h := ha i (by simp; omega)
-    rwa [getD_append_left' a [x] i hi] at h
-  have hx := ha a.length (by simp)
-  rw [getD_append_singleton_last a x a.length rfl] at hx
-  have hu_len : (hatmax a).length = a.length := hatmax_length a
-  simp only [IsCut, hatmax_append_singleton, step_length, hu_len]
-  by_cases h1 : 1 ≤ a.length
-  · set b := a.getD (a.length - 1) 0
-    have hb := ha' (a.length - 1) (by omega)
-    have h_last : (step (hatmax a) x).getD a.length 0 = x :=
-      step_getD_last (hatmax a) x a.length hu_len.symm
-    have h_prev : (step (hatmax a) x).getD (a.length - 1) 0 = inc x b := by
-      rw [step_getD_lt (hatmax a) x (a.length - 1) (by omega), hatmax_getD_last' a (by omega)]
-    rw [h_last, h_prev]
-    have hperm_count : x ≤ b →
-        ((step (hatmax a) x).take (a.length - 1)).countP
-          (fun y => decide (x < y ∧ y < inc x b)) = b - x := by
-      intro hle
-      have hb_eq : inc x b = b + 1 := by simp [inc, hle]
-      rw [hb_eq, step_take_le (hatmax a) x (a.length - 1) (by omega), List.countP_map]
-      have hpred : (fun y => decide (x < y ∧ y < b + 1)) ∘ inc x =
-          (fun c => decide (x ≤ c ∧ c < b)) := by
-        funext c; simp only [Function.comp, inc]
-        by_cases hc : x ≤ c
-        · simp [hc]
-        · simp [hc]; omega
-      rw [hpred]
-      have hne : hatmax a ≠ [] := by intro h; simp [h] at hu_len; omega
-      have hgl : (hatmax a).getLast hne = b := by
-        rw [List.getLast_eq_getElem]
-        have := hatmax_getD_last' a (by omega)
-        simp only [List.getD_eq_getElem?_getD,
-          List.getElem?_eq_getElem (by omega : a.length - 1 < (hatmax a).length),
-          Option.getD_some] at this
-        simpa [hu_len, b, List.getD_eq_getElem?_getD] using this
-      have hsplit : hatmax a = (hatmax a).take (a.length - 1) ++ [b] := by
-        have ht := List.take_append_getLast (hatmax a) hne
-        rw [hgl, hu_len] at ht
-        simpa using ht.symm
-      have hperm_take : ((hatmax a).take (a.length - 1)).Perm ((List.range' 1 a.length).erase b) := by
-        have h1p : (b :: (hatmax a).take (a.length - 1)).Perm (List.range' 1 a.length) := by
-          have h := (List.perm_append_singleton b ((hatmax a).take (a.length - 1))).symm
-          rw [← hsplit] at h
-          exact h.trans (hatmax_perm a ha')
-        simpa using h1p.erase b
-      rw [hperm_take.countP_eq, countP_range'_between x b a.length hx.1 hle (by omega)]
-    constructor
-    · rintro ⟨_, _, hlt, hcnt⟩
-      have hle : x ≤ b := by simp only [inc] at hlt; split_ifs at hlt <;> omega
-      rw [hperm_count hle] at hcnt
-      exact ⟨h1, by omega⟩
-    · rintro ⟨_, hxd⟩
-      have hle : x ≤ b := by omega
-      refine ⟨h1, by omega, by simp only [inc]; split_ifs; omega, ?_⟩
-      rw [hperm_count hle]; omega
-  · constructor
-    · rintro ⟨h, _⟩; exact absurd h h1
-    · rintro ⟨h, _⟩; exact absurd h h1
-
-private lemma isCut_hatmax (d : ℕ) (a : List ℕ) (ha : IsInvSeq a) (k : ℕ) :
-    IsCut d (hatmax a) k ↔
-      1 ≤ k ∧ k < a.length ∧ a.getD k 0 + d ≤ a.getD (k - 1) 0 := by
-  induction a using List.reverseRecOn with
-  | nil => simp [IsCut, hatmax]
-  | append_singleton a x ih =>
-    have ha' : IsInvSeq a := by
-      intro i hi
-      have h := ha i (by simp; omega)
-      rwa [getD_append_left' a [x] i hi] at h
-    by_cases hk : k < a.length
-    · rw [hatmax_append_singleton,
-        isCut_step_preserve d (hatmax a) x k (by rw [hatmax_length a]; exact hk), ih ha',
-        getD_append_left' a [x] k hk, getD_append_left' a [x] (k - 1) (by omega)]
-      simp only [List.length_append, List.length_singleton]
-      omega
-    · by_cases hkeq : k = a.length
-      · subst hkeq
-        rw [isCut_hatmax_last d a x ha, getD_append_singleton_last a x a.length rfl]
-        simp only [List.length_append, List.length_singleton, lt_add_iff_pos_right, zero_lt_one,
-          true_and]
-        constructor
-        · rintro ⟨h1, hxd⟩
-          rw [getD_append_left' a [x] (a.length - 1) (by omega)]
-          exact ⟨h1, hxd⟩
-        · rintro ⟨h1, hxd⟩
-          rw [getD_append_left' a [x] (a.length - 1) (by omega)] at hxd
-          exact ⟨h1, hxd⟩
-      · have hge : (hatmax (a ++ [x])).length ≤ k := by
-          rw [hatmax_length]; simp; omega
-        simp only [IsCut, List.length_append, List.length_singleton]
-        constructor
-        · rintro ⟨_, hlt, _⟩; rw [hatmax_length] at hlt; simp at hlt; omega
-        · rintro ⟨_, hlt, _⟩; omega
-
-private lemma blockIndex_add_ascD (d : ℕ) (a : List ℕ) (ha : IsInvSeq a) (k : ℕ) (hk : k < a.length) :
-    blockIndex d (hatmax a) k + ascD d (a.take (k + 1)) = k + 2 := by
-  simp only [blockIndex, ascD, List.length_take_of_le (by omega : k + 1 ≤ a.length)]
-  have hpart : ((Finset.range (k + 1)).filter fun m => IsCut d (hatmax a) m).card +
-      ((Finset.range (k + 1)).filter fun j =>
-        j = 0 ∨ (a.take (k + 1)).getD (j - 1) 0 < (a.take (k + 1)).getD j 0 + d).card =
-      (Finset.range (k + 1)).card := by
-    have hfilt : (Finset.range (k + 1)).filter (fun j =>
-        j = 0 ∨ (a.take (k + 1)).getD (j - 1) 0 < (a.take (k + 1)).getD j 0 + d) =
-        (Finset.range (k + 1)).filter (fun j => ¬ IsCut d (hatmax a) j) := by
-      apply Finset.filter_congr
-      intro j hj
-      rw [Finset.mem_range] at hj
-      rw [isCut_hatmax d a ha j, getD_take_lt a (k + 1) j hj,
-        getD_take_lt a (k + 1) (j - 1) (by omega)]
-      omega
-    rw [hfilt, Finset.card_filter_add_card_filter_not]
-  rw [Finset.card_range] at hpart
-  omega
-
-private lemma blockIndex_mono (d : ℕ) (w : List ℕ) {i j : ℕ} (hij : i ≤ j) :
-    blockIndex d w i ≤ blockIndex d w j := by
-  simp only [blockIndex]
-  apply Nat.add_le_add_left
-  apply Finset.card_le_card
-  exact Finset.filter_subset_filter _ (Finset.range_mono (by omega))
-
-private lemma ascD_take_succ (d : ℕ) (a : List ℕ) (m : ℕ) (hm : m + 1 < a.length) :
-    ascD d (a.take (m + 2)) = ascD d (a.take (m + 1)) +
-      if a.getD m 0 < a.getD (m + 1) 0 + d then 1 else 0 := by
-  simp only [ascD, List.length_take_of_le (by omega : m + 2 ≤ a.length),
-    List.length_take_of_le (by omega : m + 1 ≤ a.length)]
-  rw [show m + 2 = (m + 1) + 1 by omega, Finset.range_add_one, Finset.filter_insert]
-  have hnot : m + 1 ∉ (Finset.range (m + 1)).filter
-      (fun j => j = 0 ∨ (a.take ((m + 1) + 1)).getD (j - 1) 0 < (a.take ((m + 1) + 1)).getD j 0 + d) := by simp
-  have hcongr : (Finset.range (m + 1)).filter (fun j =>
-      j = 0 ∨ (a.take ((m + 1) + 1)).getD (j - 1) 0 < (a.take ((m + 1) + 1)).getD j 0 + d) =
-      (Finset.range (m + 1)).filter (fun j =>
-      j = 0 ∨ (a.take (m + 1)).getD (j - 1) 0 < (a.take (m + 1)).getD j 0 + d) := by
-    apply Finset.filter_congr
-    intro j hj
-    rw [Finset.mem_range] at hj
-    rw [getD_take_lt a ((m + 1) + 1) j (by omega),
-      getD_take_lt a ((m + 1) + 1) (j - 1) (by omega),
-      getD_take_lt a (m + 1) j hj,
-      getD_take_lt a (m + 1) (j - 1) (by omega)]
-  rw [hcongr] at hnot
-  rw [hcongr, Nat.add_sub_cancel, getD_take_lt a ((m + 1) + 1) (m + 1) (by omega),
-    getD_take_lt a ((m + 1) + 1) m (by omega)]
-  simp only [Nat.add_eq_zero_iff, one_ne_zero, and_false, false_or]
-  split_ifs with hcond
-  · rw [Finset.card_insert_of_notMem hnot]
-  · simp
-
-private lemma getD_le_of_isDAscentSeq (d : ℕ) (a : List ℕ) (ha : IsDAscentSeq d a) (k : ℕ)
-    (hk : k < a.length) :
-    a.getD k 0 ≤ ascD d (a.take (k + 1)) := by
-  induction k with
-  | zero =>
-    have h := ha 0 hk
-    have h0 : ascD d (a.take 0) = 0 := by simp [ascD]
-    have h1 : ascD d (a.take 1) = 1 := by
-      simp [ascD, List.length_take_of_le (by omega : 1 ≤ a.length), Finset.filter_singleton]
-    rw [h0] at h
-    rw [h1]
-    exact h.2
-  | succ m ih =>
-    have hm : m < a.length := by omega
-    rw [ascD_take_succ d a m hk]
-    by_cases hcond : a.getD m 0 < a.getD (m + 1) 0 + d
-    · rw [if_pos hcond]
-      have h := (ha (m + 1) hk).2
-      omega
-    · rw [if_neg hcond, Nat.add_zero]
-      have hprev := ih hm
-      by_cases hd : d = 0
-      · subst hd; omega
-      · have := (ha m hm).2
-        omega
-
-private lemma hatmax_getD_le_add (a : List ℕ) (k : ℕ) (hk : k < a.length) :
-    (hatmax a).getD k 0 ≤ a.getD k 0 + (a.length - 1 - k) := by
-  induction a using List.reverseRecOn with
-  | nil => simp at hk
-  | append_singleton a x ih =>
-    simp only [List.length_append, List.length_singleton] at hk ⊢
-    by_cases hlt : k < a.length
-    · rw [hatmax_append_singleton, step_getD_lt _ _ k (by rw [hatmax_length a]; exact hlt),
-        getD_append_left' a [x] k hlt]
-      have h1 := ih hlt
-      simp only [inc]
-      split_ifs <;> omega
-    · have heq : k = a.length := by omega
-      rw [hatmax_getD_last a x k heq, getD_append_singleton_last a x k heq]
-      omega
-
-private lemma exists_violator (d : ℕ) (a : List ℕ) (ha : IsInvSeq a) (i : ℕ)
-    (hi : i < a.length) (hviol : 1 + ascD d (a.take i) < a.getD i 0) :
-    ∀ t : ℕ, i ≤ t → t < a.length →
-      ∃ j ≤ t, t + 3 ≤ (hatmax (a.take (t + 1))).getD j 0 + blockIndex d (hatmax a) j := by
-  intro t hit htl
-  induction t with
-  | zero =>
-    have hi0 : i = 0 := by omega
-    subst hi0
-    have h0 := ha 0 hi
-    have hasc : ascD d (a.take 0) = 0 := by simp [ascD]
-    rw [hasc] at hviol
-    omega
-  | succ m ih =>
-    have htake_eq : a.take (m + 2) = a.take (m + 1) ++ [a.getD (m + 1) 0] := by
-      have h := List.take_succ_eq_append_getElem htl
-      simp only [List.getD_eq_getElem?_getD, List.getElem?_eq_getElem htl, Option.getD_some]
-      exact h
-    have hlen_take : (a.take (m + 1)).length = m + 1 := List.length_take_of_le (by omega)
-    by_cases heq : m + 1 = i
-    · subst heq
-      refine ⟨m + 1, le_refl _, ?_⟩
-      have hval : (hatmax (a.take (m + 2))).getD (m + 1) 0 = a.getD (m + 1) 0 := by
-        rw [htake_eq, hatmax_getD_last (a.take (m + 1)) _ (m + 1) hlen_take.symm]
-      have hblk := blockIndex_add_ascD d a ha (m + 1) htl
-      rw [show (m + 1) + 1 = m + 2 by omega] at hblk
-      have hasc_le : ascD d (a.take (m + 2)) ≤ ascD d (a.take (m + 1)) + 1 := by
-        rw [ascD_take_succ d a m htl]
-        split_ifs <;> omega
-      change m + 4 ≤ (hatmax (a.take (m + 2))).getD (m + 1) 0 + blockIndex d (hatmax a) (m + 1)
-      omega
-    · obtain ⟨j, hjm, hj⟩ := ih (by omega) (by omega)
-      set x := a.getD (m + 1) 0
-      set v := (hatmax (a.take (m + 1))).getD j 0
-      by_cases hx : x ≤ v
-      · refine ⟨j, by omega, ?_⟩
-        have hlen_t : j < (hatmax (a.take (m + 1))).length := by
-          rw [hatmax_length, hlen_take]; omega
-        have hval : (hatmax (a.take (m + 2))).getD j 0 = v + 1 := by
-          rw [htake_eq, hatmax_append_singleton, step_getD_lt _ _ j hlen_t]
-          change inc x v = v + 1
-          simp [inc, hx]
-        change m + 4 ≤ (hatmax (a.take (m + 2))).getD j 0 + blockIndex d (hatmax a) j
-        omega
-      · refine ⟨m + 1, le_refl _, ?_⟩
-        have hval : (hatmax (a.take (m + 2))).getD (m + 1) 0 = x := by
-          rw [htake_eq, hatmax_getD_last (a.take (m + 1)) x (m + 1) hlen_take.symm]
-        have hmono := blockIndex_mono d (hatmax a) (by omega : j ≤ m + 1)
-        change m + 4 ≤ (hatmax (a.take (m + 2))).getD (m + 1) 0 + blockIndex d (hatmax a) (m + 1)
-        omega
-
-end OMA.D_ascent_subdiagonal
-
-open OMA.S_d_ascent_subdiagonal OMA.D_ascent_subdiagonal
+end HatBlocks
 
 theorem OMA.solution : type_of% @OMA.S_d_ascent_subdiagonal.main := by
-  intro d n w hw
-  obtain ⟨a, hal, hainv, rfl⟩ := exists_invSeq_hatmax n w hw
-  constructor
-  · rintro ⟨a', ha'd, ha'eq⟩
-    have ha'inv : IsInvSeq a' := by
-      intro i hi
-      have h := ha'd i hi
-      refine ⟨h.1, ?_⟩
-      have hle : ascD d (a'.take i) ≤ i := by
-        simp only [ascD]
-        calc ((Finset.range (a'.take i).length).filter _).card
-            ≤ (Finset.range (a'.take i).length).card := Finset.card_filter_le _ _
-          _ = (a'.take i).length := Finset.card_range _
-          _ ≤ i := List.length_take_le _ _
-      omega
-    rw [← ha'eq]
-    intro k hk
-    rw [hatmax_length a'] at hk ⊢
-    have h1 := hatmax_getD_le_add a' k hk
-    have h2 := getD_le_of_isDAscentSeq d a' ha'd k hk
-    have h3 := blockIndex_add_ascD d a' ha'inv k hk
-    omega
-  · intro hsub
-    refine ⟨a, ?_, rfl⟩
-    intro i hi
-    refine ⟨(hainv i hi).1, ?_⟩
-    by_contra hnot
-    push Not at hnot
-    obtain ⟨j, hjl, hj⟩ := exists_violator d a hainv i hi hnot (a.length - 1) (by omega) (by omega)
-    have htake : a.take (a.length - 1 + 1) = a := by
-      rw [show a.length - 1 + 1 = a.length by omega, List.take_length]
-    rw [htake] at hj
-    have hjlt : j < (hatmax a).length := by rw [hatmax_length a]; omega
-    have hsb := hsub j hjlt
-    rw [hatmax_length a] at hsb
-    omega
+  exact HatBlocks.answer
