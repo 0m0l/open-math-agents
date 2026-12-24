@@ -1,9 +1,10 @@
 import FormalConjectures.Millennium.PvsNP
 
-/-
+/-!
 The deterministic simulation ignores random bits. Original proof by
 @ashnewmanjones (#469), with prior refinements by @dmae97, @MMexicann and @taco2815.
 Shortening by @science-prince from upstream c78e962c.
+This revision uses exact phase lengths. The time inequality is needed only at the end.
 -/
 
 open Turing Computability ComplexityTheory
@@ -16,16 +17,14 @@ abbrev LB := List Bool
 abbrev OB := Option Bool
 
 def R {σ} (f : σ → Option σ) (a : σ) (b : Option σ) (m : ℕ) :=
-  ∃ n ≤ m, (flip bind f)^[n] (some a) = b
+  (flip bind f)^[m] (some a) = b
 
 lemma R.tr {σ} {f : σ → Option σ} {a b : σ} {c : Option σ} {m₁ m₂}
     (h₁ : R f a (some b) m₁) (h₂ : R f b c m₂) : R f a c (m₁ + m₂) :=
-  let ⟨n₁, l₁, e₁⟩ := h₁; let ⟨n₂, l₂, e₂⟩ := h₂
-  ⟨n₂ + n₁, by omega, by rw [iterate_add_apply, e₁, e₂]⟩
+  by unfold R at *; rw [Nat.add_comm, iterate_add_apply, h₁, h₂]
 
 inductive Ph | p | r | m deriving DecidableEq
-
-instance : Fintype Ph := ⟨{.p, .r, .m}, by rintro (_ | _ | _) <;> simp⟩
+instance : Fintype Ph := ⟨{.p,.r,.m}, by rintro (_|_|_) <;> simp⟩
 
 variable (M : FinTM2) (e : M.Γ M.k₀ ≃ Bool)
 
@@ -81,11 +80,9 @@ def cf (l : Ph) (o : OB) (i a : LB) (S : St M) : (N M e).Cfg :=
 
 lemma sA (q : Stmt M.Γ M.Λ M.σ) (v : M.σ) (S : St M) :
     stepAux (lS M q) (v, none) (mk M [] [] S) = lC (e := e) (stepAux q v S) := by
-  induction q generalizing v S with
-  | push _ _ _ ih | pop _ _ _ ih => simp only [lS, stepAux, upd]; exact ih _ _
-  | peek _ _ _ ih | load _ _ ih => simp only [lS, stepAux]; exact ih _ _
-  | branch f _ _ ih₁ ih₂ => simp only [lS, stepAux, ih₁, ih₂]; cases f v <;> rfl
-  | goto | halt => rfl
+  induction q generalizing v S <;> simp only [lS, stepAux, upd] <;>
+    try first | rfl | apply_assumption
+  case branch f _ _ i j => cases f v <;> first | exact i v S | exact j v S
 
 lemma it (n : ℕ) (o : Option (Cfg M.Γ M.Λ M.σ)) :
     (flip bind (N M e).step)^[n] (o.map lC) = ((flip bind M.step)^[n] o).map lC := by
@@ -94,7 +91,7 @@ lemma it (n : ℕ) (o : Option (Cfg M.Γ M.Λ M.σ)) :
 
 lemma st1 (l : Ph) (o : OB) (i a : LB) (S : St M) {d : (N M e).Cfg}
     (h : stepAux (prg M e (.inr l)) (M.initialState, o) (mk M i a S) = d) :
-    R (N M e).step (cf l o i a S) (some d) 1 := ⟨1, le_rfl, congrArg some h⟩
+    R (N M e).step (cf l o i a S) (some d) 1 := congrArg some h
 
 lemma rp (s r a : LB) (o : OB) (S : St M) :
     R (N M e).step (cf .p o (delimit s ++ r) a S)
@@ -153,29 +150,25 @@ theorem OMA.solution : type_of% @ComplexityTheory.P_subset_BPP := by
     funext k
     simp only [initList]
     split <;> subst_vars <;> simp [update, *]
-  have h4 : R (N tm ia).step
-      (lC (initList tm (s.map ia.invFun)))
-      (some (haltList (N tm ia)
-        ((toEncoding (α := Bool)).encode (L p.1) |>.map M.outputAlphabet.invFun)))
-      (M.time.eval s.length) := by
-    obtain ⟨⟨k, hk⟩, hkl⟩ := M.outputsFun p.1
-    refine ⟨k, hkl, ?_⟩
-    have := it (M := tm) (e := ia) k (some (initList tm (s.map ia.invFun)))
-    change (flip bind (N tm ia).step)^[k] (Option.map lC (some _)) = _
-    rw [this]; exact (congrArg (Option.map lC) hk).trans (congrArg some (hl _))
+  obtain ⟨⟨k, hk⟩, hkl⟩ := M.outputsFun p.1
+  change k ≤ M.time.eval s.length at hkl
+  have h4 := (it (M := tm) (e := ia) k (some (initList tm (s.map ia.invFun)))).trans
+    ((congrArg (Option.map (lC (e := ia))) hk).trans (congrArg some (hl _)))
   have h1 := rp (M := tm) (e := ia) s t [] none (fun _ => [])
   have h2 := rr (M := tm) (e := ia) t s.reverse (some false) (fun _ => [])
   have h3 := rm (M := tm) (e := ia) s.reverse none (fun _ => [])
   simp only [append_nil, map_reverse, reverse_reverse, length_reverse] at h1 h2 h3
   rw [hM] at h3
-  have hrun := hi ▸ ((h1.tr h2).tr h3).tr h4
+  have hrun := hi ▸ ((h1.tr h2).tr h3).tr (m₂ := k) h4
   have hn : E.length = 2 * s.length + 1 + t.length := by rw [he]; simp [length_delimit]
-  have hb : (s.length + 1) + (t.length + 1) + (s.length + 1) + M.time.eval s.length ≤
+  have hb : (s.length + 1) + (t.length + 1) + (s.length + 1) + k ≤
       (X + 2 + M.time).eval E.length := by
     rw [hn]; simp only [eval_add, eval_X, eval_ofNat]
-    refine Nat.add_le_add (by omega) ?_
+    refine Nat.add_le_add (by omega) (le_trans hkl ?_)
     simp_rw [eval_eq_sum_range]
-    gcongr <;> omega
+    gcongr; omega
   change TM2OutputsInTime (N tm ia) (List.map id E) _ _
   erw [List.map_id, he]
-  exact Classical.choice (let ⟨n, hle, h⟩ := hrun; ⟨⟨⟨n, h⟩, hle.trans hb⟩⟩)
+  exact Classical.choice ⟨⟨⟨_, hrun⟩, hb⟩⟩
+
+
