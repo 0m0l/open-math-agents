@@ -1,1604 +1,751 @@
 import OMAStatements.S_mo_326340
-namespace OMA.S_mo_326340.Proof
-open OMA.S_mo_326340 renaming binom->Dm,intSum->Dn,HomologyIsoZMod->Do,altSign->Dp,getNat->Dr,resBarHomotopy->Dt,binomGcd->Du,barDiff->Dv,EvenBarIsBoundary->Dw,binomGcdAux->Dx,BarIsBoundary->Dy,splitAt->D0,fact->D1,resBarDiff->D2,EvenBarIsCycle->D4,evenBarDiff->D6,gammaBasis->D8,BarIsCycle->Ea,BarInDeg->Ec,EvenBarChain->Ed,IsPrime->Ee,rationalEMDim->Eh,EvenBarInDeg->En,evenBarAdd->Eo,polyMulShift->Eu,BarChain->Ev,barAdd->E2,oddResHomotopy->E3,oddResDiff->Fb,IsComp->Ff
-open Int renaming mul_zero->Dq,neg_one_mul->Dz,mul_add->D5,zero_add->D7,natCast_mul->D9,mul_assoc->Eb,add_zero->Eg,one_mul->Ej,mul_neg->Es,neg_mul->Et,mul_left_comm->Ew,zero_mul->Ez,mul_comm->E0,natCast_zero->Fe,dvd_mul_right->Fj,mul_one->Fk,mul_sub->Fl,neg_add->Fm,natCast_add->Fo,natCast_one->Fq,dvd_trans->Fu
-open Nat renaming le_refl->Ds,sub_add_cancel->D3,mul_assoc->Ef,dvd_trans->Ei,lt_succ_of_lt->Em,mul_pos->Ep,pow_pos->Er,lt_succ_self->Ex,not_lt_zero->Ey,mul_comm->E1,add_sub_cancel->E4,dvd_of_mul_dvd_mul_left->E5,eq_of_mul_eq_mul_right->E6,dvd_mul_right->E7,eq_of_mul_eq_mul_left->E8,pow_succ->Fc,add_zero->Fd,mul_one->Fg,eq_one_of_dvd_one->Fh,gcd_dvd_right->Fi,gcd_dvd_left->Fn,strongRecOn->Fp,le_of_dvd->Fr
-open List renaming length->Ek,eq_nil_of_length_eq_zero->El
-open Classical renaming byContradiction->E9
-open OMA.S_mo_326340
-abbrev E:=List Nat
-def Aa (n) (f) (h: ∀i,i<n->f i=0):Dn n f=0:=by
- induction n with
- |zero=>rfl
- |succ n ih=>
-  show Dn n f+f n=0
-  rw[ih (λ i hi=>h i (Em hi)),h n (Ex n)];rfl
-def Ab (n j) (f) (hj:j<n)
-  (h: ∀i,i<n->i≠j->f i=0):Dn n f=f j:=by
- induction n with
- |zero=>exact absurd hj (Ey _)
- |succ n ih=>
-  show Dn n f+f n=f j
-  by_cases c3:j=n
-  ·subst c3
-   rw[Aa j f (λ i hi=>h i (Em hi) (Nat.ne_of_lt hi)),D7]
-  ·have d8 :j<n:=by omega
-   rw[ih d8 (λ i hi b7=>h i (Em hi) b7),h n (Ex n) (λ e=>c3 e.symm),
-    Eg]
-def Ac (n) (f g) (h: ∀i,i<n->f i=g i):
-  Dn n f=Dn n g:=by
- induction n with
- |zero=>rfl
- |succ n ih=>
-  show Dn n f+f n=Dn n g+g n
-  rw[ih (λ i hi=>h i (Em hi)),h n (Ex n)]
-def Ad (n) (f g):
-  Dn n (λ i=>f i+g i)=Dn n f+Dn n g:=by
- induction n with
- |zero=>rfl
- |succ n ih=>
-  show Dn n (λ i=>f i+g i)+(f n+g n)=(Dn n f+f n)+(Dn n g+g n)
-  rw[ih];omega
-def Ae (n) (c) (f):
-  Dn n (λ i=>c*f i)=c*Dn n f:=by
- induction n with
- |zero=>show (0)=c*0;rw[Dq]
- |succ n ih=>
-  show Dn n (λ i=>c*f i)+c*f n=c*(Dn n f+f n)
-  rw[ih,D5]
-def Af (n):Dm n 0=1:=by cases n<;>rfl
-def Ag (n):Dm n 1=n:=by
- induction n with
- |zero=>rfl
- |succ n ih=>
-  show Dm n 0+Dm n 1=n+1
-  rw[Af,ih];omega
-def Ah (k m:Nat):
-  divPowPow (D8 1) k m=(D1 k)*D8 k m:=by
- induction k generalizing m with
- |zero=>
-  show D8 0 m=((1:Nat):Int)*D8 0 m
-  rw[Int.ofNat_one,Ej]
- |succ k ih=>
-  show Dn (m+1) (λ i=>(Dm m i)*D8 1 i*divPowPow (D8 1) k (m-i))=
-   (((k+1)*D1 k:Nat):Int)*D8 (k+1) m
-  cases m with
-  |zero=>
-   show Dn 0 _+(Dm 0 0)*D8 1 0*_=_
-   have h1:D8 1 0=0:=rfl
-   have h2:D8 (k+1) 0=0:=by
-    show (if 0=k+1 then (1) else 0)=0
-    rw[if_neg (by omega)]
-   rw[h1,h2,Dq,Ez,Dq];rfl
-  |succ m=>
-   rw[Ab (m+2) 1 _ (by omega) (λ i _ hi=>by
-    have:D8 1 i=0:=by
-     show (if i=1 then (1) else 0)=0
-     rw[if_neg hi]
-    rw[this,Dq,Ez])]
-   rw[ih,Ag]
-   have a3:D8 1 1=1:=rfl
-   rw[a3,Fk]
-   show ((m+1:Nat):Int)*((D1 k)*(if m+1-1=k then (1) else 0))=
-    (((k+1)*D1 k:Nat):Int)*(if m+1=k+1 then (1) else 0)
-   by_cases d9:m=k
-   ·subst d9
-    rw[if_pos (by omega),if_pos rfl,Fk,Fk,D9]
-   ·rw[if_neg (by omega),if_neg (by omega),Dq,Dq,Dq]
-def Ai:
-  (∀d:Nat,1≤d->
-   (∀f g:Nat->Int,(∀k,Eu d f k=Eu d g k) -> ∀k,f k=g k)∧
-   (∀h:Nat->Int,(∀k,k<d->h k=0)↔ ∃f:Nat->Int,∀k,Eu d f k=h k))∧
-  (∀n:Nat,1≤n->
-   Eh n 0 0=1∧
-   Eh n 1 (2*n)=1∧
-   (∀r p q:Nat,2≤r->
-    Eh n p q=0∨(r≤p∧Eh n (p-r) (q+r-1)=0)∨p<r)):=by
- refine ⟨λ d _=>⟨λ f g h k=> ?_,λ h=>⟨λ hh=>⟨λ k=>h (k+d),λ k=> ?_⟩, ?_⟩⟩,
-  λ n _=>⟨?_, ?_,λ r p q hr=> ?_⟩⟩
- ·have:=h (k+d)
-  unfold Eu at this
-  rw[if_pos (by omega),if_pos (by omega),E4] at this
-  exact this
- ·unfold Eu
-  by_cases hk:d≤k
-  ·rw[if_pos hk];show h (k-d+d)=h k;rw[D3 hk]
-  ·rw[if_neg hk,hh k (by omega)]
- ·intro ⟨f,hf⟩ k hk
-  rw[<-hf k]
-  unfold Eu
-  rw[if_neg (by omega)]
- ·unfold Eh;rw[if_pos (Or.inl ⟨rfl,rfl⟩)]
- ·unfold Eh;rw[if_pos (Or.inr ⟨rfl,rfl⟩)]
- ·unfold Eh
-  by_cases h:(p=0∧q=0)∨(p=1∧q=2*n)
-  ·right;right;omega
-  ·left;rw[if_neg h]
-def bez (a b): ∃x y:Int,x*a+y*b=(Nat.gcd a b:Int):=by
- induction a,b using Nat.gcd.induction with
- |H0 n=>exact ⟨0,1,by rw[Nat.gcd_zero_left];omega⟩
- |H1 m n _ ih=>
-  have ⟨x,y,h⟩:=ih
-  rw[<-Nat.gcd_rec] at h
-  refine ⟨y-x*((n/m:Nat):Int),x, ?_⟩
-  have hn:(n)=((n%m:Nat):Int)+(m)*((n/m:Nat):Int):=by
-   have:=Nat.mod_add_div n m
-   rw[<-D9,<-Fo,this]
-  rw[hn,Int.sub_mul,D5,Eb,E0 ((n/m:Nat):Int) (m)]
-  omega
-def Aj (k j): ∀i,1≤i->i≤j->Dx k j∣Dm k i:=by
- induction j with
- |zero=>intro i h1 h2;omega
- |succ j ih=>
-  intro i h1 h2
-  show Nat.gcd (Dx k j) (Dm k (j+1))∣Dm k i
-  by_cases b7:i=j+1
-  ·subst b7;exact Fi _ _
-  ·exact Ei (Fn _ _) (ih i h1 (by omega))
-def Ak (k j d) (h: ∀i,1≤i->i≤j->d∣Dm k i):d∣Dx k j:=by
- induction j with
- |zero=>exact Nat.dvd_zero d
- |succ j ih=> exact Nat.dvd_gcd (ih (λ i h1 h2=>h i h1 (by omega))) (h (j+1) (by omega) (Ds _))
-def Al (k j): ∃a:Nat->Int,
-  Dn j (λ i=>a i*(Dm k (i+1):Int))=(Dx k j):=by
- induction j with
- |zero=>exact ⟨λ _=>0,rfl⟩
- |succ j ih=>
-  have ⟨a,ha⟩:=ih
-  have ⟨x,y,e5⟩:=bez (Dx k j) (Dm k (j+1))
-  refine ⟨λ i=>if i<j then x*a i else y, ?_⟩
-  show Dn j (λ i=>(if i<j then x*a i else y)*(Dm k (i+1):Int))+
-    (if j<j then x*a j else y)*(Dm k (j+1):Int)=
-   (Nat.gcd (Dx k j) (Dm k (j+1)):Int)
-  rw[if_neg (Nat.lt_irrefl j),<-e5,<-ha,<-Ae]
-  congr 1
-  apply Ac
+import Mathlib.Tactic
+import Mathlib.Data.Nat.Choose.Lucas
+
+open OMA.S_mo_326340 Finset
+
+namespace BarProof
+
+lemma bc : ∀ n k, binom n k = Nat.choose n k
+  | n, 0 => by simp [binom]
+  | 0, _ + 1 => rfl
+  | n + 1, k + 1 => by
+    rw [binom, Nat.choose_succ_succ, bc n k, bc n (k+1)]
+
+lemma sums (n : ℕ) (f : ℕ → ℤ) : intSum n f = ∑ i ∈ range n, f i := by
+  induction n with
+  | zero => simp [intSum]
+  | succ n ih => rw [intSum, ih, sum_range_succ]
+
+lemma gamma (k m : ℕ) : divPowPow (gammaBasis 1) k m = (fact k : ℤ) * gammaBasis k m := by
+  induction k generalizing m with
+  | zero => simp [divPowPow, fact]
+  | succ k ih =>
+    rw [divPowPow, divPowMul, sums]
+    rw [sum_eq_single 1]
+    · rw [ih, bc, Nat.choose_one_right]
+      cases m <;> simp [gammaBasis, fact]
+      split <;> simp_all
+    · intro i _ hi
+      simp [gammaBasis, hi]
+    · intro h
+      simp at h
+      simp [h, bc]
+
+lemma gcd_eq (k i : ℕ) : binomGcdAux k i = (Icc 1 i).gcd k.choose := by
+  induction i with
+  | zero => simp [binomGcdAux]
+  | succ i ih =>
+    have h : Icc 1 (i+1) = insert (i+1) (Icc 1 i) := by
+      ext j
+      simp only [mem_insert, mem_Icc]
+      omega
+    rw [h, gcd_insert, binomGcdAux, ih, bc, Nat.gcd_comm]
+    rfl
+
+lemma pp (p r : ℕ) (hp : IsPrime p) (hr : 1 ≤ r) : binomGcd (p^r) = p := by
+  have P := Nat.prime_def.mpr hp
+  have H := (isPrimePow_nat_iff (p^r)).mpr ⟨p, r, P, hr, rfl⟩
+  rw [binomGcd, gcd_eq, Choose.gcd_choose_eq_minFac_of_isPrimePow H]
+  exact (Nat.prime_dvd_prime_iff_eq (Nat.minFac_prime H.ne_one) P).mp
+    ((Nat.minFac_prime H.ne_one).dvd_of_dvd_pow (Nat.minFac_dvd _))
+
+lemma mixed (k p q : ℕ) (hk : 2 ≤ k) (hp : IsPrime p) (hq : IsPrime q)
+    (hne : p ≠ q) (a : p ∣ k) (b : q ∣ k) : binomGcd k = 1 := by
+  rw [binomGcd, gcd_eq]
+  apply Choose.gcd_choose_eq_one_of_not_isPrimePow hk
+  intro H
+  obtain ⟨l,r,hl,_,rfl⟩ := (isPrimePow_nat_iff k).mp H
+  apply hne
+  exact ((Nat.prime_dvd_prime_iff_eq (Nat.prime_def.mpr hp) hl).mp
+    ((Nat.prime_def.mpr hp).dvd_of_dvd_pow a)).trans
+    ((Nat.prime_dvd_prime_iff_eq (Nat.prime_def.mpr hq) hl).mp
+      ((Nat.prime_def.mpr hq).dvd_of_dvd_pow b)).symm
+
+def S (a : ℕ) (f : ℕ → ℕ → ℤ) : ℤ :=
+  ∑ i ∈ range (a-1), (a.choose (i+1) : ℤ) * f (i+1) (a-(i+1))
+
+lemma Scongr {a : ℕ} {f g : ℕ → ℕ → ℤ}
+    (h : ∀ i j, 1 ≤ i → 1 ≤ j → i + j = a → f i j = g i j) :
+    S a f = S a g := by
+  apply sum_congr rfl
   intro i hi
-  show (if i<j then x*a i else y)*_=x*(a i*_)
-  rw[if_pos hi,Eb]
-def Am (n k):Dm (n+1) (k+1)=Dm n k+Dm n (k+1):=rfl
-def An (n k) (h:n<k):Dm n k=0:=by
- induction n generalizing k with
- |zero=>cases k with
-  |zero=>omega
-  |succ k=>rfl
- |succ n ih=>cases k with
-  |zero=>omega
-  |succ k=>rw[Am,ih k (by omega),ih (k+1) (by omega)]
-def Ao (n A B D k) (h1:(n+1)*A=(A+B)*(k+1)) (h2:(n+1)*B=D*(k+2)):
-  (n+2)*(A+B)=(A+B+D)*(k+2):=by
- have e1:(A+B+D)*(k+2)=(A+B)*(k+1)+(A+B)+D*(k+2):=by rw[Nat.add_mul (A+B) D,show k+2=(k+1)+1 from rfl,Nat.mul_add (A+B) (k+1) 1,Fg]
- have e2:(n+2)*(A+B)=(n+1)*A+A+((n+1)*B+B):=by rw[show n+2=(n+1)+1 from rfl,Nat.add_mul,Nat.one_mul,Nat.mul_add];omega
- rw[e1,e2,h1,h2];omega
-def Ap (n k):(n+1)*Dm n k=Dm (n+1) (k+1)*(k+1):=by
- induction n generalizing k with
- |zero=>
-  cases k with
-  |zero=>rfl
-  |succ k=>rw[An 0 (k+1) (by omega),An 1 (k+2) (by omega)];omega
- |succ n ih=>
-  cases k with
-  |zero=>
-   have:=Ag (n+2)
-   rw[Af]
-   show (n+2)*1=Dm (n+2) 1*1
-   omega
-  |succ k=> exact Ao n (Dm n k) (Dm n (k+1)) (Dm (n+1) (k+2)) k (ih k) (ih (k+1))
-def Aq {p} (hp:Ee p):2≤p:=hp.1
-def Ar {p t} (hp:Ee p) (ht: ¬p∣t):Nat.Coprime p t:=by
- rcases hp.2 _ (Fn p t) with h|h
- ·exact h
- ·exact absurd (h▸Fi p t) ht
-def As {p a b} (hp:Ee p) (h:p∣a*b):p∣a∨p∣b:=by
- by_cases ha:p∣a
- ·exact Or.inl ha
- ·exact Or.inr ((Ar hp ha).dvd_of_dvd_mul_left h)
-def At (l) (hl:2≤l): ∀i,0<i-> ∃b t,i=l^b*t∧ ¬l∣t:=by
- intro i
- induction i using Fp with
- |ind i ih=>
-  intro hi
-  by_cases hd:l∣i
-  ·have ⟨j,hj⟩:=hd
-   have c4:0<j:=by
-    cases j with
-    |zero=>rw[Nat.mul_zero] at hj;omega
-    |succ j=>omega
-   have e6:j<i:=by
-    rw[hj]
-    have:1*j<l*j:=Nat.mul_lt_mul_of_pos_right (by omega) c4
+  rw [mem_range] at hi
+  rw [h _ _ (by omega) (by omega) (by omega)]
+
+lemma Sz {a : ℕ} {f : ℕ → ℕ → ℤ}
+    (h : ∀ i j, 1 ≤ i → 1 ≤ j → i + j = a → f i j = 0) : S a f = 0 := by
+  rw [Scongr (g := fun _ _ => 0) h]
+  simp [S]
+
+lemma coassoc (a : ℕ) (f : ℕ → ℕ → ℕ → ℤ) :
+    S a (fun u v => S u (fun i j => f i j v)) =
+    S a (fun i w => S w (fun j v => f i j v)) := by
+  simp only [S, mul_sum]
+  rw [sum_sigma', sum_sigma']
+  refine sum_bij' (fun x _ => ⟨x.2, x.1 - (x.2+1)⟩)
+    (fun x _ => ⟨x.1+x.2+1, x.1⟩) ?_ ?_ ?_ ?_ ?_
+  · rintro ⟨i,j⟩ h
+    simp only [mem_sigma, mem_range] at *
     omega
-   have ⟨b,t,a9,ht⟩:=ih j e6 c4
-   refine ⟨b+1,t, ?_,ht⟩
-   rw[hj,a9,Fc,E1 (l^b) l,Ef]
-  ·exact ⟨0,i,by rw[Nat.pow_zero,Nat.one_mul],hd⟩
-def Au {l a m i} (hl:Ee l) (hm:0<m) (b8:0<i) (hi:i<l^a):
-    l∣Dm (l^a*m) i:=by
-  have b0:=Aq hl
-  have hk:0<l^a*m:=Ep (Er (by omega)) hm
-  have ⟨b,t,a9,ht⟩:=At l b0 i b8
-  have e7:b<a:=by
-    apply Nat.lt_of_not_le
-    intro c5
-    have h1:l^a∣i:=a9▸Ei (Nat.pow_dvd_pow l c5) (E7 _ _)
-    have:=Fr b8 h1
+  · rintro ⟨i,j⟩ h
+    simp only [mem_sigma, mem_range] at *
     omega
-  have key:=Ap (l^a*m-1) (i-1)
-  rw[D3 hk,D3 b8,a9] at key
-  have d3:l^a=l^b*l^(a-b):=by rw[<-Nat.pow_add,Nat.add_sub_cancel' (Nat.le_of_lt e7)]
-  have e8:0<l^b:=Er (by omega)
-  have e2:l^b*(l^(a-b)*m*Dm (l^a*m-1) (l^b*t-1))=
-      l^b*(t*Dm (l^a*m) (l^b*t)):=by
-    calc l^b*(l^(a-b)*m*Dm (l^a*m-1) (l^b*t-1))
-        =l^a*m*Dm (l^a*m-1) (l^b*t-1):=by rw[Ef (l^(a-b)),<-Ef (l^b),<-d3,Ef]
-      _=Dm (l^a*m) (l^b*t)*(l^b*t):=key
-      _=l^b*(t*Dm (l^a*m) (l^b*t)):=by rw[E1 (Dm _ _),Ef]
-  have e3:=E8 e8 e2
-  have d4:l∣t*Dm (l^a*m) (l^b*t):=by
-    rw[<-e3]
-    have c5:0<a-b:=by omega
-    exact Ei (Ei (Nat.dvd_refl l) (by
-      rw[show a-b=(a-b-1)+1 by omega,Fc];exact Nat.dvd_mul_left l _))
-      (Ei (E7 _ m) (E7 _ _))
-  rcases As hl d4 with h|h
-  ·exact absurd h ht
-  ·rw[a9];exact h
-def Av (j):Dp (j+1)= -Dp j:=by
- unfold Dp
- by_cases h:j%2=0
- ·rw[if_neg (by omega),if_pos h]
- ·rw[if_pos (by omega),if_neg h];rfl
-def Aw {l a m} (hl:Ee l) (hm:0<m):
-  ∀j,j<l^a-> ∃s:Int,(Dm (l^a*m-1) j:Int)=Dp j+(l)*s:=by
- have b0:=Aq hl
- have hK:0<l^a*m:=Ep (Er (by omega)) hm
- intro j
- induction j with
- |zero=>intro _;exact ⟨0,by rw[Af];rfl⟩
- |succ j ih=>
-  intro hj
-  have ⟨s,hs⟩:=ih (by omega)
-  have ⟨c,hc⟩:=Au (a:=a) (m:=m) (i:=j+1) hl hm (by omega) hj
-  have hp:Dm (l^a*m-1+1) (j+1)=
-    Dm (l^a*m-1) j+Dm (l^a*m-1) (j+1):=rfl
-  rw[D3 hK,hc] at hp
-  refine ⟨c-s, ?_⟩
-  have e9 :((l*c:Nat):Int)=(Dm (l^a*m-1) j:Int)+(Dm (l^a*m-1) (j+1):Int):=by rw[hp,Fo]
-  rw[hs,D9] at e9
-  rw[Av,Fl]
-  omega
-def nd {l a m j} (hl:Ee l) (hm:0<m) (hj:j<l^a):
-  ¬l∣Dm (l^a*m-1) j:=by
- intro ⟨c,hc⟩
- have ⟨s,hs⟩:=Aw hl hm j hj
- rw[hc,D9] at hs
- have h1:(l)*(c-s)=Dp j:=by rw[Fl];omega
- have h2:Int.natAbs (Dp j)=1:=by
-  unfold Dp;by_cases h:j%2=0
-  ·rw[if_pos h];rfl
-  ·rw[if_neg h];rfl
- have h3:=congrArg Int.natAbs h1
- rw[Int.natAbs_mul,h2,Int.natAbs_natCast] at h3
- have:=Nat.eq_one_of_mul_eq_one_right h3
- have:=Aq hl
- omega
-def Ax (l a m) (hl:2≤l) (hm:0<m):
-  Dm (l^a*m) (l^a)=m*Dm (l^a*m-1) (l^a-1):=by
- have hK:0<l^a*m:=Ep (Er (by omega)) hm
- have hA:0<l^a:=Er (by omega)
- have key:=Ap (l^a*m-1) (l^a-1)
- rw[D3 hK,D3 hA] at key
- apply E8 hA
- rw[<-Ef,key,E1]
-def Ay {p l} (hp:Ee p) (hl:Ee l): ∀a,p∣l^a->p=l:=by
- intro a
- induction a with
- |zero=>
-  intro h
-  have:=Fh h
-  have:=Aq hp
-  omega
- |succ a ih=>
-  intro h
-  rw[Fc] at h
-  rcases As hp h with h1|h1
-  ·exact ih h1
-  ·rcases hl.2 p h1 with h2|h2
-   ·have:=Aq hp;omega
-   ·exact h2
-def Az: ∀n,2≤n-> ∃l,Ee l∧l∣n:=by
- intro n
- induction n using Fp with
- |ind n ih=>
-  intro hn
-  by_cases h: ∀d:Nat,d∣n->d=1∨d=n
-  ·exact ⟨n,⟨hn,h⟩,Nat.dvd_refl n⟩
-  ·have: ∃d,d∣n∧d≠1∧d≠n:=by
-    apply E9
-    intro f0
-    apply h
-    intro d hd
-    by_cases h1:d=1
-    ·exact Or.inl h1
-    ·by_cases h2:d=n
-     ·exact Or.inr h2
-     ·exact absurd ⟨d,hd,h1,h2⟩ f0
-   have ⟨d,hd,h1,h2⟩:=this
-   have i7:d≠0:=by intro e;subst e;rw[Nat.zero_dvd] at hd;omega
-   have i8:d≤n:=Fr (by omega) hd
-   have ⟨l,hl,f8⟩:=ih d (by omega) (by omega)
-   exact ⟨l,hl,Ei f8 hd⟩
-def A0 (p r) (hp:Ee p) (hr:1≤r):Du (p^r)=p:=by
- have f9:=Aq hp
- have b4:p^r=p^(r-1)*p:=by rw[<-Fc,Nat.succ_eq_add_one,D3 hr]
- have g0:p^(r-1)<p^r:=Nat.pow_lt_pow_right (by omega) (by omega)
- have d5:0<p^(r-1):=Er (by omega)
- unfold Du
- have g1:p∣Dx (p^r) (p^r-1):=by
-  apply Ak
-  intro i h1 h2
-  have:=Au (a:=r) (m:=1) (i:=i) hp (by omega) (by omega) (by omega)
-  rw[Fg] at this
-  exact this
- have a3:Dx (p^r) (p^r-1)∣Dm (p^r) 1:=
-  Aj _ _ 1 (Ds 1) (by omega)
- rw[Ag] at a3
- have a5:Dx (p^r) (p^r-1)∣Dm (p^r) (p^(r-1)):=
-  Aj _ _ _ d5 (by omega)
- rw[b4,Ax p (r-1) p f9 (by omega)] at a5
- rw[<-b4] at a5
- have ⟨g',c6⟩:=g1
- rw[c6] at a3 a5
- have hc: ¬p∣Dm (p^(r-1)*p-1) (p^(r-1) -1):=nd hp (by omega) (by omega)
- rw[<-b4] at hc
- have d1:g' ∣Dm (p^r-1) (p^(r-1) -1):=E5 (by omega) a5
- have d2:g' ∣p^(r-1):=by
-  rw[b4,E1 (p^(r-1)) p] at a3
-  exact E5 (by omega:0<p) a3
- have g2:Nat.Coprime (Dm (p^r-1) (p^(r-1) -1)) (p^(r-1)):=
-  Nat.Coprime.pow_right _ (Ar hp hc).symm
- have:=Nat.dvd_gcd d1 d2
- rw[g2.gcd_eq_one] at this
- rw[c6,Fh this,Fg]
-def A5 (k p q) (hk:2≤k) (hp:Ee p) (hq:Ee q) (g3:p≠q)
-  (c7:p∣k) (c8:q∣k):Du k=1:=by
- unfold Du
- apply E9
- intro hg
- have g4:Dx k (k-1)∣k:=by
-  have:=Aj k (k-1) 1 (Ds 1) (by omega)
-  rw[Ag] at this;exact this
- have i9:Dx k (k-1)≠0:=by intro e;rw[e,Nat.zero_dvd] at g4;omega
- have ⟨l,hl,g5⟩:=Az (Dx k (k-1)) (by omega)
- have b0:=Aq hl
- have ⟨a,m,a6,g6⟩:=At l b0 k (by omega)
- have c9:0<m:=by
-  cases m with
-  |zero=>rw[Nat.mul_zero] at a6;omega
-  |succ m=>omega
- have j0:m≠1:=by
-  intro e
-  rw[e,Fg] at a6
-  rw[a6] at c7 c8
-  exact g3 ((Ay hp hl a c7).trans (Ay hq hl a c8).symm)
- have hA:0<l^a:=Er (by omega)
- have g0:l^a<k:=by
-  rw[a6]
-  have:l^a*1<l^a*m:=Nat.mul_lt_mul_of_pos_left (by omega) hA
-  omega
- have b9:Dx k (k-1)∣Dm k (l^a):=Aj _ _ _ hA (by omega)
- have hb:Dm k (l^a)=m*Dm (l^a*m-1) (l^a-1):=by rw[a6];exact Ax l a m b0 c9
- rw[hb] at b9
- rcases As hl (Ei g5 b9) with h|h
- ·exact g6 h
- ·exact nd hl c9 (by omega) h
-def A6 (w) (h:AllPos w):w.length≤listSum w:=by
- induction w with
- |nil=>exact Ds 0
- |cons a w ih=>
-  have ⟨h1,h2⟩:=h
-  have:=ih h2
-  show w.length+1≤a+listSum w
-  omega
-def A7 (u v): ∀(w) (r),r<w.length->
-  (D0 r u v w).length=w.length+1:=by
- intro w
- induction w with
- |nil=>intro r h;exact absurd h (Ey _)
- |cons a w ih=>
-  intro r h
-  cases r with
-  |zero=>rfl
-  |succ r=>
-   show (a::D0 r u v w).length=(a::w).length+1
-   have:=ih r (by simp at h;omega)
-   simp only[List.length_cons,this]
-def A8 (f:Ev) (w)
-  (h: ∀w' :E,w'.length=w.length+1->f w' =0):Dv f w=0:=by
- unfold Dv
- apply Aa
- intro r hr
- show Dp (r+1)*Dn (Dr r w-1) (λ j=>(Dm (Dr r w) (j+1):Int)*
-  f (D0 r (j+1) (Dr r w- (j+1)) w))=0
- rw[Aa _ _ (λ j _=>by rw[h _ (A7 _ _ w r hr),Dq]),Dq]
-def A9 (w):Dv (λ _=>(0)) w=0:=
- A8 _ w (λ _ _=>rfl)
-def Ba {p k} {f:Ev} (hf:Ec p k f) (w) (hw:w.length≠p):
-  f w=0:=
- hf w (λ h=>hw h.1)
-def Bb {p k} {f:Ev} (hp:p≤1) (hf:Ec p k f) (w):
-  Dv f w=0:=by
- cases w with
- |nil=>rfl
- |cons a w=>exact A8 f _ (λ w' a1 =>Ba hf w' (by simp at a1;omega))
-def Bc {p k} {f:Ev} (d0:k<p) (hf:Ec p k f) (w):
-  f w=0:=by
- apply hf w
- intro ⟨h1,h2,h3⟩
- have:=A6 w h3
- omega
-def Bd {k b} {f:Ev} (hf:Ec 1 k f) (hb:b≠k):f [b]=0:=
- hf [b] (λ h=>hb (by have:=h.2.1;show b=k;exact (Fd b).symm.trans this))
-def Be {p k} (h: ∀f,Ea p k f-> ∀w,f w=0):
-  Do E2 (Ea p k) (Dy p k) 1:=by
- unfold Do
- rw[if_pos rfl]
- intro f hf
- exact ⟨λ _=>0,λ _ _=>rfl,λ w=>by rw[A9,h f hf w]⟩
-def Bf (n) (d) (f) (h: ∀i,i<n->d∣f i):
-  d∣Dn n f:=by
- induction n with
- |zero=>exact Int.dvd_zero d
- |succ n ih=> exact Int.dvd_add (ih (λ i hi=>h i (Em hi))) (h n (Ex n))
-def Bg (g:Ev) (a):
-  Dv g [a]= -Dn (a-1) (λ j=>(Dm a (j+1):Int)*g [j+1,a- (j+1)]):=by
- show 0+Dp 1*Dn (a-1) (λ j=>(Dm a (j+1):Int)*g [j+1,a- (j+1)])=_
- show 0+(-1)*_=_
- rw[D7,Dz]
-def gq (k:Nat) (c:Nat->Int):Ev:=λ w=>
- match w with
- |[u,v]=>if u+v=k∧1≤u∧1≤v then c (u-1) else 0
- |_=>0
-def Bh (k) (c:Nat->Int) (w) (hw:w.length≠2):gq k c w=0:=by
- match w with
- |[]=>rfl
- |[_]=>rfl
- |[_,_]=>exact absurd rfl hw
- |_::_::_::_=>rfl
-def Bi (k) (c:Nat->Int):Ec 2 k (gq k c):=by
- intro w hw
- match w with
- |[]=>rfl
- |[_]=>rfl
- |[u,v]=>
-  show (if u+v=k∧1≤u∧1≤v then c (u-1) else 0)=0
-  rw[if_neg]
-  intro ⟨h1,h2,h3⟩
-  apply hw
-  refine ⟨rfl, ?_,⟨h2,h3,trivial⟩⟩
-  show u+(v+0)=k
-  omega
- |_::_::_::_=>rfl
-def Bj (k:Nat) (hk:1≤k):
-  Do E2 (Ea 1 k) (Dy 1 k) (Du k):=by
- have b2: ∀f,Dy 1 k f->((Du k:Nat):Int)∣f [k]:=by
-  intro f ⟨g,_,hg⟩
-  rw[<-hg [k],Bg]
-  apply Int.dvd_neg.mpr
-  apply Bf
-  intro j hj
-  exact Fu (Int.natCast_dvd_natCast.mpr (Aj k (k-1) (j+1) (by omega) (by omega)))
-   (Fj _ _)
- have a7: ∀f,Ec 1 k f-> ∀q:Int,f [k]=(Du k:Int)*q->Dy 1 k f:=by
-  intro f hf q hq
-  have ⟨a,ha⟩:=Al k (k-1)
-  refine ⟨gq k (λ j=> -(q*a j)),Bi k _,λ w=> ?_⟩
-  match w with
-  |[]=>rw[Ba hf [] (by simp)];rfl
-  |[b]=>
-   rw[Bg]
-   by_cases hb:b=k
-   ·rw[hb]
-    have hs:Dn (k-1) (λ j=>(Dm k (j+1):Int)*gq k (λ j=> -(q*a j)) [j+1,k- (j+1)])=
-      Dn (k-1) (λ j=> -q*(a j*(Dm k (j+1):Int))):=by
-     apply Ac
-     intro j hj
-     show (Dm k (j+1):Int)*(if j+1+(k- (j+1))=k∧1≤j+1∧1≤k- (j+1)
-      then-(q*a (j+1-1)) else 0)=_
-     rw[if_pos ⟨by omega,by omega,by omega⟩,E4,Es,Et,
-      E0 (Dm k (j+1):Int),Eb]
-    rw[hs,Ae,ha,hq]
-    show-(-q*(Dx k (k-1):Int))=(Dx k (k-1):Int)*q
-    rw[Et,Int.neg_neg,E0]
-   ·rw[Aa,Bd hf hb]
-    ·rfl
-    intro j hj
-    show (Dm b (j+1):Int)*(if j+1+(b- (j+1))=k∧1≤j+1∧1≤b- (j+1)
-      then-(q*a (j+1-1)) else 0)=0
-    rw[if_neg (λ h=>hb (by omega)),Dq]
-  |x::y::z=>
-   rw[A8 _ _ (λ w' a1 =>Bh k _ w' (by simp at a1;omega)),
-    Ba hf _ (by simp)]
- unfold Do
- by_cases hm:Du k=1
- ·rw[if_pos hm]
-  intro f hf
-  exact a7 f hf.1 (f [k]) (by rw[hm];show f [k]=((1:Nat):Int)*f [k];rw[Fq,Ej])
- ·rw[if_neg hm]
-  have hz: ∀z:Int,Ec 1 k (λ w=>if w=[k] then z else 0):=by
-   intro z w hw
-   show (if w=[k] then z else 0)=0
-   rw[if_neg]
-   intro e
-   apply hw
-   rw[e]
-   exact ⟨rfl,by show k+0=k;rfl,⟨hk,trivial⟩⟩
-  refine ⟨λ f=>f [k],λ _ _=>rfl,λ f hf=>⟨λ hb=>b2 f hb,λ ⟨q,hq⟩=>a7 f hf.1 q hq⟩,
-   λ z=>⟨λ w=>if w=[k] then z else 0,⟨hz z,λ w=>Bb (k:=k) (Ds 1) (hz z) w⟩, ?_⟩⟩
-  show (if [k]=[k] then z else 0)=z
-  rw[if_pos rfl]
-def Bk:Do E2 (Ea 0 0) (Dy 0 0) 0:=by
- unfold Do
- rw[if_neg (by decide)]
- have hz: ∀z:Int,Ec 0 0 (λ w=>if w=[] then z else 0):=by
-  intro z w hw
-  show (if w=[] then z else 0)=0
-  rw[if_neg]
-  intro e;apply hw;rw[e];exact ⟨rfl,rfl,trivial⟩
- refine ⟨λ f=>f [],λ _ _=>rfl,λ f hf=>⟨λ ⟨g,_,hg⟩=>⟨0, ?_⟩,λ ⟨q,hq⟩=> ?_⟩,
-  λ z=>⟨λ w=>if w=[] then z else 0,⟨hz z,λ w=>Bb (k:=0) (by decide) (hz z) w⟩, ?_⟩⟩
- ·show f []=((0:Nat):Int)*0
-  rw[<-hg []];rfl
- ·refine ⟨λ _=>0,λ _ _=>rfl,λ w=> ?_⟩
-  rw[A9]
-  cases w with
-  |nil=>
-   have:f []=((0:Nat):Int)*q:=hq
-   rw[this,Fe,Ez]
-  |cons a w=>exact (Ba hf.1 _ (by simp)).symm
- ·show (if ([]:E)=[] then z else 0)=z
-  rw[if_pos rfl]
-def Bl:
-  (Do E2 (Ea 0 0) (Dy 0 0) 0)∧
-  (∀k:Nat,1≤k->Do E2 (Ea 0 k) (Dy 0 k) 1)∧
-  (∀p k:Nat,k<p->Do E2 (Ea p k) (Dy p k) 1)∧
-  (Do E2 (Ea 1 1) (Dy 1 1) 0)∧
-  (∀k:Nat,2≤k->Do E2 (Ea 1 k) (Dy 1 k) (Du k))∧
-  (∀p r:Nat,Ee p->1≤r->Du (p^r)=p)∧
-  (∀k p q:Nat,2≤k->Ee p->Ee q->p≠q->p∣k->q∣k->Du k=1):=by
- refine ⟨Bk,λ k hk=>Be (λ f hf w=> ?_),λ p k d0=>Be (λ f hf w=>Bc d0 hf.1 w),
-  Bj 1 (Ds 1),λ k hk=>Bj k (by omega),A0,A5⟩
- apply hf.1 w
- intro ⟨h1,h2,_⟩
- cases w with
- |nil=>have:0=k:=h2;omega
- |cons a w=>simp at h1
-def Bm (n):Dm n n=1:=by
- induction n with
- |zero=>rfl
- |succ n ih=>rw[Am,ih,An n (n+1) (by omega)]
-def Bn (n):0<D1 n:=by
- induction n with
- |zero=>exact Nat.zero_lt_one
- |succ n ih=>exact Ep (Nat.succ_pos n) ih
-def Bo: ∀n a b,a+b=n->Dm (a+b) a*D1 a*D1 b=D1 (a+b):=by
- intro n
- induction n with
- |zero=>
-  intro a b h
-  have ha:a=0:=by omega
-  have hb:b=0:=by omega
-  subst ha;subst hb;rfl
- |succ n ih=>
-  intro a b h
-  cases a with
-  |zero=>rw[Nat.zero_add,Af];show 1*1*D1 b=D1 b;grind
-  |succ a=>
-   cases b with
-   |zero=>rw[Fd,Bm];show 1*D1 (a+1)*1=D1 (a+1);grind
-   |succ b=>
-    have e1:=ih a (b+1) (by omega)
-    have e2:=ih (a+1) b (by omega)
-    have hs:a+1+(b+1)=(a+(b+1))+1:=by omega
-    have b1:a+(b+1)=a+1+b:=by omega
-    rw[hs,Am]
-    show (Dm (a+(b+1)) a+Dm (a+(b+1)) (a+1))*((a+1)*D1 a)*((b+1)*D1 b)=
-     (a+(b+1)+1)*D1 (a+(b+1))
-    have e2' :Dm (a+(b+1)) (a+1)*((a+1)*D1 a)*D1 b=D1 (a+(b+1)):=by rw[b1];exact e2
-    have e1' :Dm (a+(b+1)) a*D1 a*((b+1)*D1 b)=D1 (a+(b+1)):=e1
-    generalize Dm (a+(b+1)) a=X at e1' ⊢
-    generalize Dm (a+(b+1)) (a+1)=Y at e2' ⊢
-    generalize D1 (a+(b+1))=F at e1' e2' ⊢
-    generalize D1 a=FA at e1' e2' ⊢
-    generalize D1 b=FB at e1' e2' ⊢
-    grind
-def Bp (a b):Dm (a+b) a=Dm (a+b) b:=by
- have h1:=Bo (a+b) a b rfl
- have h2:=Bo (b+a) b a rfl
- rw[Nat.add_comm b a] at h2
- have hp:0<D1 a*D1 b:=Ep (Bn a) (Bn b)
- apply E6 hp
- rw[<-Ef,h1,E1 (D1 a),<-Ef,h2]
-def Bq (n) (f):
-  Dn (n+1) f=f 0+Dn n (λ j=>f (j+1)):=by
- induction n with
- |zero=>show (0)+f 0=f 0+0;omega
- |succ n ih=>
-  show Dn (n+1) f+f (n+1)=f 0+(Dn n (λ j=>f (j+1))+f (n+1))
-  rw[ih];omega
-def Br (n) (f):Dn n f=Dn n (λ j=>f (n-1-j)):=by
- induction n generalizing f with
- |zero=>rfl
- |succ n ih=>
-  rw[Bq n (λ j=>f (n+1-1-j))]
-  show Dn n f+f n=f (n+1-1-0)+Dn n (λ j=>f (n+1-1- (j+1)))
-  rw[ih f]
-  rw[Ac n (λ j=>f (n+1-1- (j+1))) (λ j=>f (n-1-j)) (λ j hj=>by
-   congr 1;omega)]
-  rw[show n+1-1-0=n by omega,Int.add_comm]
-def Bs (f:Ev) (w):Dv f w=
-  Dn w.length (λ r=>Dp (r+1)*Dn (Dr r w-1) (λ j=> (Dm (Dr r w) (j+1):Int)*f (D0 r (j+1) (Dr r w- (j+1)) w))):=rfl
-def Bt (p) (g:Nat->E->Int)
-  (hg: ∀m w,¬(w.length=p∧AllPos w) ->g m w=0) (m) (w)
-  (b5:m≠0∨w≠[]):
-  D2 (Dt g) m w+Dt (D2 g) m w=g m w:=by
- cases m with
- |succ m=>
-  have h1:Dt (D2 g) (m+1) w=0:=rfl
-  have h2:Dv (Dt g (m+1)) w=0:=A8 _ _ (λ _ _=>rfl)
-  show Dn (m+1) (λ j=>(Dm (m+1) (j+1):Int)*Dt g (m+1- (j+1)) ((j+1)::w))
-   +Dv (Dt g (m+1)) w+Dt (D2 g) (m+1) w=g (m+1) w
-  rw[h1,h2,Ab (m+1) m _ (by omega) (λ j hj j1=>by
-   rw[show m+1- (j+1)=(m-j-1)+1 by omega]
-   show (Dm (m+1) (j+1):Int)*0=0
-   rw[Dq])]
-  rw[show m+1- (m+1)=0 by omega,Bm]
-  show ((1):Int)*(if 1≤m+1 then g (m+1) w else 0)+0+0=g (m+1) w
-  rw[if_pos (by omega)];omega
- |zero=>
-  cases w with
-  |nil=>exact absurd rfl (b5.resolve_left (λ h=>h rfl))
-  |cons a w=>
-   have hD:Dt (D2 g) 0 (a::w)=if 1≤a then D2 g a w else 0:=rfl
-   have hL:D2 (Dt g) 0 (a::w)=Dv (Dt g 0) (a::w):=by show Dn 0 _+_=_;exact D7 _
-   rw[hD,hL]
-   refine (congrArg (λ t=>t+(if 1≤a then D2 g a w else 0))
-    (Bs (Dt g 0) (a::w))).trans ?_
-   show Dn (w.length+1) _+_=_
-   rw[Bq]
-   have g7:Dp (0+1)*Dn (Dr 0 (a::w) -1) (λ j=>
-     (Dm (Dr 0 (a::w)) (j+1):Int)*
-      Dt g 0 (D0 0 (j+1) (Dr 0 (a::w) - (j+1)) (a::w)))=
-     -Dn (a-1) (λ j=>(Dm a (j+1):Int)*g (j+1) ((a- (j+1))::w)):=by
-    show (-1)*Dn (a-1) (λ j=>(Dm a (j+1):Int)*
-      (if 1≤j+1 then g (j+1) ((a- (j+1))::w) else 0))=_
-    rw[Dz]
+  · rintro ⟨i,j⟩ h
+    simp only [mem_sigma, mem_range] at h
+    dsimp
     congr 1
-   rw[g7]
-   by_cases ha:1≤a
-   ·have g8:Dn w.length (λ r=>Dp (r+1+1)*Dn (Dr (r+1) (a::w) -1) (λ j=>
-      (Dm (Dr (r+1) (a::w)) (j+1):Int)*
-       Dt g 0 (D0 (r+1) (j+1) (Dr (r+1) (a::w) - (j+1)) (a::w))))=
-      (-1)*Dv (g a) w:=by
-     refine Eq.trans ?_ (congrArg (λ t=> -1*t) (Bs (g a) w)).symm
-     rw[<-Ae]
-     apply Ac
-     intro r _
-     rw[Av]
-     show-Dp (r+1)*Dn (Dr r w-1) (λ j=>(Dm (Dr r w) (j+1):Int)*
-      (if 1≤a then g a (D0 r (j+1) (Dr r w- (j+1)) w) else 0))=_
-     rw[Et,Dz]
-     congr 2
-     apply Ac
-     intro j _
-     rw[if_pos ha]
-    rw[g8,if_pos ha]
-    show _=g 0 (a::w)
-    show _+(Dn a (λ j=>(Dm a (j+1):Int)*g (a- (j+1)) ((j+1)::w))+Dv (g a) w)=_
-    obtain ⟨a',rfl⟩: ∃a',a=a' +1:=⟨a-1,by omega⟩
-    show _+((Dn a' (λ j=>(Dm (a' +1) (j+1):Int)*g (a' +1- (j+1)) ((j+1)::w))+
-     (Dm (a' +1) (a' +1):Int)*g (a' +1- (a' +1)) ((a' +1)::w))+Dv (g (a' +1)) w)=_
-    rw[Bm,show a' +1- (a' +1)=0 by omega,show a' +1-1=a' by omega]
-    have d6:Dn a' (λ j=>(Dm (a' +1) (j+1):Int)*g (j+1) ((a' +1- (j+1))::w))=
-      Dn a' (λ j=>(Dm (a' +1) (j+1):Int)*g (a' +1- (j+1)) ((j+1)::w)):=by
-     rw[Br]
-     apply Ac
-     intro j hj
-     have e1:a' -1-j+1=a' +1- (j+1):=by omega
-     have e2:a' +1- (a' +1- (j+1))=j+1:=by omega
-     rw[e1,e2]
-     have:=Bp (j+1) (a' +1- (j+1))
-     rw[show j+1+(a' +1- (j+1))=a' +1 by omega] at this
-     rw[this]
-    rw[d6]
-    generalize Dn a' (λ j=>(Dm (a' +1) (j+1):Int)*g (a' +1- (j+1)) ((j+1)::w))=S
-    generalize Dv (g (a' +1)) w=B
-    show-S+ -1*B+(S+((1):Int)*g 0 ((a' +1)::w)+B)=g 0 ((a' +1)::w)
     omega
-   ·have g9:a=0:=by omega
-    subst g9
-    rw[if_neg ha,hg 0 (0::w) (λ ⟨_,h,_⟩=>by omega)]
-    rw[Aa w.length _ (λ r _=>by
-     show Dp (r+1+1)*Dn (Dr r w-1) (λ j=>(Dm (Dr r w) (j+1):Int)*
-      (if 1≤0 then g 0 (D0 r (j+1) (Dr r w- (j+1)) w) else 0))=0
-     rw[Aa _ _ (λ j _=>by rw[if_neg (by omega),Dq]),Dq])]
-    rfl
-def Bu:
-  (∀p:Nat,∀c:OddResChain,OddResInDeg p c->
-   ∀m w,(m≠0∨w≠[]) ->
-    ((Fb (E3 c)).1 m w+(E3 (Fb c)).1 m w=c.1 m w)∧
-    ((Fb (E3 c)).2 m w+(E3 (Fb c)).2 m w=c.2 m w))∧
-  (∀c:OddResChain,∀w:E,
-   oddResTensorZ (Fb c) w=Dv (oddResTensorZ c) w):=
- ⟨λ p c hc m w b5=>⟨Bt p c.1 hc.1 m w b5,Bt p c.2 hc.2 m w b5⟩,
- λ c w=>by show Dn 0 _+_=_;exact D7 _⟩
-def bd (f:E->Int):E->Int:=Dv f
-def Bv (f) (w):bd f w=
-  Dn w.length (λ r=>Dp (r+1)*Dn (Dr r w-1) (λ j=> (Dm (Dr r w) (j+1):Int)*f (D0 r (j+1) (Dr r w- (j+1)) w))):=rfl
-def Bw (w):bd (λ _=>(0)) w=0:=A9 w
-def TT (a:Nat) (f:E->Int) (w:E):Int:=
- Dn (a-1) (λ j=>(Dm a (j+1):Int)*f ((j+1)::(a- (j+1))::w))
-def sh (a:Nat) (f:E->Int):E->Int:=λ v=>f (a::v)
-def Bx (f:E->Int) (a) (w:E):
-  bd f (a::w)= -(TT a f w+bd (sh a f) w):=by
- rw[Bv,Bv (sh a f) w]
- show Dn (w.length+1) _=_
- rw[Bq]
- have h0:Dp (0+1)*Dn (Dr 0 (a::w) -1) (λ j=>
-   (Dm (Dr 0 (a::w)) (j+1):Int)*f (D0 0 (j+1) (Dr 0 (a::w) - (j+1)) (a::w)))=
-   -TT a f w:=by
-  show (-1)*TT a f w=_
-  rw[Dz]
- rw[h0,Fm]
- congr 1
- rw[<-Dz,<-Ae]
- apply Ac
- intro r _
- rw[Av,Et,Dz]
- rfl
-def By (f g) (w):
-  bd (λ v=>f v+g v) w=bd f w+bd g w:=by
- show Dn w.length (λ r=>Dp (r+1)*Dn (Dr r w-1) (λ j=>
-   (Dm (Dr r w) (j+1):Int)*(f (D0 r (j+1) (Dr r w- (j+1)) w)+
-    g (D0 r (j+1) (Dr r w- (j+1)) w))))=
-  Dn w.length (λ r=>Dp (r+1)*Dn (Dr r w-1) (λ j=> (Dm (Dr r w) (j+1):Int)*f (D0 r (j+1) (Dr r w- (j+1)) w)))+
-  Dn w.length (λ r=>Dp (r+1)*Dn (Dr r w-1) (λ j=> (Dm (Dr r w) (j+1):Int)*g (D0 r (j+1) (Dr r w- (j+1)) w)))
- rw[<-Ad]
- apply Ac
- intro r _
- rw[<-D5,<-Ad]
- congr 1
- apply Ac
- intro j _
- rw[D5]
-def Bz (c) (f) (w):
-  bd (λ v=>c*f v) w=c*bd f w:=by
- show Dn w.length (λ r=>Dp (r+1)*Dn (Dr r w-1) (λ j=>
-   (Dm (Dr r w) (j+1):Int)*(c*f (D0 r (j+1) (Dr r w- (j+1)) w))))=
-  c*Dn w.length (λ r=>Dp (r+1)*Dn (Dr r w-1) (λ j=> (Dm (Dr r w) (j+1):Int)*f (D0 r (j+1) (Dr r w- (j+1)) w)))
- rw[<-Ae]
- apply Ac
- intro r _
- rw[Ew c]
- congr 1
- rw[<-Ae]
- apply Ac
- intro j _
- rw[Ew]
-def B0 (n) (F:Nat->E->Int) (w):
-  bd (λ v=>Dn n (λ j=>F j v)) w=Dn n (λ j=>bd (F j) w):=by
- induction n with
- |zero=>exact Bw w
- |succ n ih=> exact (By (λ v=>Dn n (λ j=>F j v)) (F n) w).trans (by rw[ih];rfl)
-def B1 (N) (G:Nat->Nat->Int):
-  Dn N (λ j=>Dn j (λ i=>G i (j-i-1)))=
-   Dn N (λ x=>Dn (N-1-x) (λ y=>G x y)):=by
- induction N with
- |zero=>rfl
- |succ N ih=>
-  show Dn N (λ j=>Dn j (λ i=>G i (j-i-1)))+Dn N (λ i=>G i (N-i-1))=
-   Dn N (λ x=>Dn (N+1-1-x) (λ y=>G x y))+Dn (N+1-1-N) (λ y=>G N y)
-  rw[ih,show N+1-1-N=0 by omega]
-  show _=_+0
-  rw[Eg,<-Ad]
-  apply Ac
-  intro x hx
-  rw[show N+1-1-x=(N-1-x)+1 by omega]
-  show _=Dn (N-1-x) (λ y=>G x y)+G x (N-1-x)
-  rw[show N-x-1=N-1-x by omega]
-def B2 (a s t) (j2:t≤s) (j3:s≤a):
-  Dm a s*Dm s t=Dm a t*Dm (a-t) (s-t):=by
- have e1:=Bo a s (a-s) (by omega)
- have e2:=Bo s t (s-t) (by omega)
- have e3:=Bo a t (a-t) (by omega)
- have e4:=Bo (a-t) (s-t) (a-s) (by omega)
- rw[show s+(a-s)=a by omega] at e1
- rw[show t+(s-t)=s by omega] at e2
- rw[show t+(a-t)=a by omega] at e3
- rw[show s-t+(a-s)=a-t by omega] at e4
- have hp:0<D1 t*D1 (s-t)*D1 (a-s):=
-  Ep (Ep (Bn t) (Bn (s-t))) (Bn (a-s))
- apply E6 hp
- generalize Dm a s=A1 at e1⊢
- generalize Dm s t=A2 at e2⊢
- generalize Dm a t=A3 at e3⊢
- generalize Dm (a-t) (s-t)=A4 at e4⊢
- generalize D1 a=Fa at e1 e3
- generalize D1 s=Fs at e1 e2
- generalize D1 (a-t)=Fat at e3 e4
- generalize D1 t=Ft at e2 e3⊢
- generalize D1 (s-t)=Fst at e2 e4⊢
- generalize D1 (a-s)=Fas at e1 e4⊢
- grind
-def B3 (a) (f:E->Int) (w:E):
-  Dn (a-1) (λ j=>(Dm a (j+1):Int)*TT (j+1) f ((a- (j+1))::w))=
-   Dn (a-1) (λ j=>(Dm a (j+1):Int)*TT (a- (j+1)) (sh (j+1) f) w):=by
- let G:Nat->Nat->Int:=λ x y=> ((Dm a (x+y+2)*Dm (x+y+2) (x+1):Nat):Int)*f ((x+1)::(y+1)::(a- (x+y+2))::w)
- have hL:Dn (a-1) (λ j=>(Dm a (j+1):Int)*TT (j+1) f ((a- (j+1))::w))=
-   Dn (a-1) (λ j=>Dn j (λ i=>G i (j-i-1))):=by
-  apply Ac
-  intro j hj
-  unfold TT
-  rw[<-Ae,show j+1-1=j by omega]
-  apply Ac
-  intro i hi
-  show _=((Dm a (i+(j-i-1)+2)*Dm (i+(j-i-1)+2) (i+1):Nat):Int)*
-   f ((i+1)::(j-i-1+1)::(a- (i+(j-i-1)+2))::w)
-  rw[show i+(j-i-1)+2=j+1 by omega,show j-i-1+1=j+1- (i+1) by omega,
-   D9,Eb]
- have hR:Dn (a-1) (λ j=>(Dm a (j+1):Int)*TT (a- (j+1)) (sh (j+1) f) w)=
-   Dn (a-1) (λ x=>Dn (a-1-1-x) (λ y=>G x y)):=by
-  apply Ac
-  intro x hx
-  unfold TT
-  rw[<-Ae,show a- (x+1) -1=a-1-1-x by omega]
-  apply Ac
-  intro y hy
-  show (Dm a (x+1):Int)*((Dm (a- (x+1)) (y+1):Int)*
-    f ((x+1)::(y+1)::(a- (x+1) - (y+1))::w))=
-   ((Dm a (x+y+2)*Dm (x+y+2) (x+1):Nat):Int)*f ((x+1)::(y+1)::(a- (x+y+2))::w)
-  rw[B2 a (x+y+2) (x+1) (by omega) (by omega),show x+y+2- (x+1)=y+1 by omega,
-   show a- (x+1) - (y+1)=a- (x+y+2) by omega,D9,Eb]
- rw[hL,hR,B1]
-def dd (w:E): ∀f:E->Int,bd (bd f) w=0:=by
- induction w with
- |nil=>intro f;rfl
- |cons a w ih=>
-  intro f
-  rw[Bx]
-  have i0:sh a (bd f)=λ v=>(-1)*(TT a f v+bd (sh a f) v):=by funext v;show bd f (a::v)=_;rw[Bx,Dz]
-  rw[i0,Bz,By,ih (sh a f),Eg]
-  have hT:bd (λ v=>TT a f v) w=
-    Dn (a-1) (λ j=>(Dm a (j+1):Int)*bd (sh (a- (j+1)) (sh (j+1) f)) w):=by
-   unfold TT
-   rw[B0]
-   apply Ac
-   intro j _
-   rw[<-Bz]
-   rfl
-  have i1:TT a (bd f) w=Dn (a-1) (λ j=>(Dm a (j+1):Int)*
-    (-(TT (j+1) f ((a- (j+1))::w))+
-     (TT (a- (j+1)) (sh (j+1) f) w+bd (sh (a- (j+1)) (sh (j+1) f)) w))):=by
-   unfold TT
-   apply Ac
-   intro j _
-   rw[Bx,Fm,Bx,Int.neg_neg]
-   rfl
-  rw[hT,i1]
-  rw[Ac (a-1) _ (λ j=>(Dm a (j+1):Int)*(-(TT (j+1) f ((a- (j+1))::w)))+
-    ((Dm a (j+1):Int)*TT (a- (j+1)) (sh (j+1) f) w+
-     (Dm a (j+1):Int)*bd (sh (a- (j+1)) (sh (j+1) f)) w)) (λ j _=>by
-    rw[D5,D5])]
-  rw[Ad,Ad]
-  rw[Ac (a-1) (λ j=>(Dm a (j+1):Int)*(-(TT (j+1) f ((a- (j+1))::w))))
-   (λ j=>(-1)*((Dm a (j+1):Int)*TT (j+1) f ((a- (j+1))::w))) (λ j _=>by
-    rw[Es,Dz]),Ae,B3]
-  generalize Dn (a-1) (λ j=>(Dm a (j+1):Int)*TT (a- (j+1)) (sh (j+1) f) w)=X
-  generalize Dn (a-1) (λ j=>(Dm a (j+1):Int)*bd (sh (a- (j+1)) (sh (j+1) f)) w)=Y
-  omega
-def B4 (l): ∀(w) (r),r<w.length->Dr r (w++l)=Dr r w:=by
- intro w
- induction w with
- |nil=>intro r h;exact absurd h (Ey _)
- |cons a w ih=>
-  intro r h
-  cases r with
-  |zero=>rfl
-  |succ r=>exact ih r (by simp at h;omega)
-def B5 (w) (b):Dr w.length (w++[b])=b:=by
- induction w with
- |nil=>rfl
- |cons a w ih=>exact ih
-def B6 (u v) (l): ∀(w) (r),r<w.length->
-  D0 r u v (w++l)=D0 r u v w++l:=by
- intro w
- induction w with
- |nil=>intro r h;exact absurd h (Ey _)
- |cons a w ih=>
-  intro r h
-  cases r with
-  |zero=>rfl
-  |succ r=>
-   show a::D0 r u v (w++l)=a::D0 r u v w++l
-   rw[ih r (by simp at h;omega)];rfl
-def B7 (c:E->Int) (w:E):
-  bd (λ v=>Dp (v.length+1)*c (v++[1])) w= - (Dp (w.length+1)*bd c (w++[1])):=by
- rw[Bv,Bv c (w++[1])]
- have hl:(w++[1]).length=w.length+1:=by simp
- rw[hl]
- show _= -(Dp (w.length+1)*(Dn w.length _+_))
- have c2:Dp (w.length+1)*Dn (Dr w.length (w++[1]) -1) (λ j=>
-   (Dm (Dr w.length (w++[1])) (j+1):Int)*
-    c (D0 w.length (j+1) (Dr w.length (w++[1]) - (j+1)) (w++[1])))=0:=by
-  rw[B5];exact Dq _
- dsimp only
- rw[c2,Eg,<-Et,<-Ae]
- apply Ac
- intro r hr
- rw[B4 _ w r hr,Ew (-Dp (w.length+1))]
- congr 1
- rw[<-Ae]
- apply Ac
- intro j _
- rw[A7 _ _ w r hr,B6 _ _ _ w r hr,Av (w.length+1),Ew]
-def B8 (c:Ed) (w:E):
-  (D6 (D6 c)).1 w=0∧(D6 (D6 c)).2 w=0:=by
- constructor
- ·exact dd w c.1
- ·show bd (λ v=>bd c.2 v+Dp (v.length+1)*c.1 (v++[1])) w+
-   Dp (w.length+1)*bd c.1 (w++[1])=0
-  rw[By,dd w c.2]
-  have:=B7 c.1 w
-  omega
-def RR (g:Nat->E->Int) (m:Nat) (w:E):Int:=
- Dn m (λ j=>(Dm m (j+1):Int)*g (m- (j+1)) ((j+1)::w))
-def B9 (g:Nat->E->Int) (m) (w):
-  D2 g m w=RR g m w+bd (g m) w:=rfl
-def Ca (N) (G:Nat->Nat->Int):
-  Dn N (λ x=>Dn (N-1-x) (λ y=>G x y))=
-   Dn N (λ y=>Dn (N-1-y) (λ x=>G x y)):=by
- rw[<-B1 N G,<-B1 N (λ y x=>G x y)]
- apply Ac
- intro j _
- rw[Br j]
- apply Ac
- intro i hi
- show G (j-1-i) (j- (j-1-i) -1)=G (j-i-1) i
- rw[show j- (j-1-i) -1=i by omega,show j-i-1=j-1-i by omega]
-def Cb (m) (g:Nat->E->Int) (w:E):
-  Dn m (λ j=>(Dm m (j+1):Int)*RR g (m- (j+1)) ((j+1)::w))=
-   Dn m (λ j=>(Dm m (j+1):Int)*TT (j+1) (g (m- (j+1))) w):=by
- let G:Nat->Nat->Int:=λ x y=>
-  ((Dm m (x+y+2)*Dm (x+y+2) (x+1):Nat):Int)*
-   g (m- (x+y+2)) ((x+1)::(y+1)::w)
- have hL:Dn m (λ j=>(Dm m (j+1):Int)*RR g (m- (j+1)) ((j+1)::w))=
-   Dn m (λ y=>Dn (m-1-y) (λ x=>G x y)):=by
-  apply Ac
-  intro y hy
-  unfold RR
-  rw[<-Ae,show m- (y+1)=m-1-y by omega]
-  apply Ac
-  intro x hx
-  show _=((Dm m (x+y+2)*Dm (x+y+2) (x+1):Nat):Int)*
-   g (m- (x+y+2)) ((x+1)::(y+1)::w)
-  have hs:=Bp (x+1) (y+1)
-  rw[show x+1+(y+1)=x+y+2 by omega] at hs
-  rw[hs,B2 m (x+y+2) (y+1) (by omega) (by omega),show x+y+2- (y+1)=x+1 by omega,
-   show m-1-y- (x+1)=m- (x+y+2) by omega,show m- (y+1)=m-1-y by omega,
-   D9,Eb]
- have hR:Dn m (λ j=>(Dm m (j+1):Int)*TT (j+1) (g (m- (j+1))) w)=
-   Dn m (λ j=>Dn j (λ i=>G i (j-i-1))):=by
-  apply Ac
-  intro j hj
-  unfold TT
-  rw[<-Ae,show j+1-1=j by omega]
-  apply Ac
-  intro i hi
-  show _=((Dm m (i+(j-i-1)+2)*Dm (i+(j-i-1)+2) (i+1):Nat):Int)*
-   g (m- (i+(j-i-1)+2)) ((i+1)::(j-i-1+1)::w)
-  rw[show i+(j-i-1)+2=j+1 by omega,show j-i-1+1=j+1- (i+1) by omega,
-   D9,Eb]
- rw[hL,hR,B1,Ca]
-def Cc (g:Nat->E->Int) (m) (w:E):
-  D2 (D2 g) m w=0:=by
- rw[B9]
- have h1:bd (D2 g m) w=Dn m (λ j=>(Dm m (j+1):Int)*bd (sh (j+1) (g (m- (j+1)))) w):=by
-  have e:bd (D2 g m) w=bd (λ v=>RR g m v+bd (g m) v) w:=rfl
-  rw[e,By,dd w (g m),Eg]
-  unfold RR
-  rw[B0]
-  apply Ac
-  intro j _
-  rw[<-Bz]
-  rfl
- have h2:RR (D2 g) m w=Dn m (λ j=>(Dm m (j+1):Int)*
-   (RR g (m- (j+1)) ((j+1)::w)+(-(TT (j+1) (g (m- (j+1))) w)+
-    -(bd (sh (j+1) (g (m- (j+1)))) w)))):=by
-  unfold RR
-  apply Ac
-  intro j _
-  rw[B9,<-Fm,<-Bx]
-  rfl
- rw[h1,h2]
- rw[Ac m _ (λ j=>(Dm m (j+1):Int)*RR g (m- (j+1)) ((j+1)::w)+
-   ((-1)*((Dm m (j+1):Int)*TT (j+1) (g (m- (j+1))) w)+
-    (-1)*((Dm m (j+1):Int)*bd (sh (j+1) (g (m- (j+1)))) w))) (λ j _=>by
-   rw[D5,D5,Es,Es,Dz,Dz])]
- rw[Ad,Ad,Ae,Ae,Cb]
- omega
-def Cd (f):bd f []=0:=rfl
-def Ce (f:E->Int) (a):bd f [a]= -(TT a f []):=by rw[Bx,Cd,Eg]
-def Cf (f:E->Int) (a b):bd f [a,b]= -(TT a f [b])+TT b (sh a f) []:=by rw[Bx,Bx (sh a f),Cd];omega
-def Cg (a) (f:E->Int) (w:E)
-  (h: ∀j,j<a-1->f ((j+1)::(a- (j+1))::w)=0):TT a f w=0:=
- Aa _ _ (λ j hj=>by rw[h j hj,Dq])
-def Ch (f:E->Int) (w:E):TT 1 f w=0:=rfl
-def Ci (f:E->Int) (w:E):TT 2 f w=2*f (1::1::w):=by
- show 0+((Dm 2 1):Int)*f (1::(2-1)::w)=_
- rw[D7];rfl
-def Cj (f:E->Int) (w:E):
-  TT 3 f w=3*f (1::2::w)+3*f (2::1::w):=by
- show 0+((Dm 3 1):Int)*f (1::(3-1)::w)+((Dm 3 2):Int)*f (2::(3-2)::w)=_
- rw[D7];rfl
-def Ck (f) (w)
-  (h: ∀w' :E,w'.length=w.length+1->f w' =0):bd f w=0:=A8 f w h
-def Cl (L:E) (q:Int):E->Int:=λ v=>if v=L then q else 0
-def Cm {L v} {q} (h:v≠L):Cl L q v=0:=by unfold Cl;rw[if_neg h]
-def Cn (L) (q):Cl L q L=q:=by unfold Cl;rw[if_pos rfl]
-def Co (w) (h:Ff 2 2 w):w=[1,1]:=by
- have ⟨h1,h2,h3⟩:=h
- match w,h1,h2,h3 with
- |[a,b],_,h2,⟨ha,hb,_⟩=>
-  have:a+(b+0)=2:=h2
-  have e1:a=1:=by omega
-  have e2:b=1:=by omega
-  rw[e1,e2]
-def Cp (w) (h:Ff 2 3 w):w=[1,2]∨w=[2,1]:=by
- have ⟨h1,h2,h3⟩:=h
- match w,h1,h2,h3 with
- |[a,b],_,h2,⟨ha,hb,_⟩=>
-  have:a+(b+0)=3:=h2
-  by_cases e:a=1
-  ·left;rw[e,show b=2 by omega]
-  ·right;rw[show a=2 by omega,show b=1 by omega]
-def Cq (w) (h:Ff 3 3 w):w=[1,1,1]:=by
- have ⟨h1,h2,h3⟩:=h
- match w,h1,h2,h3 with
- |[a,b,c],_,h2,⟨ha,hb,hc,_⟩=>
-  have:a+(b+(c+0))=3:=h2
-  rw[show a=1 by omega,show b=1 by omega,show c=1 by omega]
-def Cr:Do E2 (Ea 2 2) (Dy 2 2) 1:=by
- apply Be
- intro f ⟨hf,hc⟩ w
- have h0:f [1,1]=0:=by
-  have h1:=hc [2]
-  have e:Dv f [2]=bd f [2]:=rfl
-  have e1:=Ce f 2
-  have e2:=Ci f []
-  omega
- by_cases hw:Ff 2 2 w
- ·rw[Co w hw];exact h0
- ·exact hf w hw
-def Cs {w w' :E} (h:w.length≠w'.length):w≠w' :=λ e=>h (e▸rfl)
-def Ct:Do E2 (Ea 2 3) (Dy 2 3) 2:=by
- unfold Do
- rw[if_neg (by decide)]
- have d7: ∀f,Ea 2 3 f->f [2,1]= -f [1,2]:=by
-  intro f ⟨_,hc⟩
-  have h1:=hc [3]
-  have e:Dv f [3]=bd f [3]:=rfl
-  have e1:=Ce f 3
-  have e2:=Cj f []
-  omega
- have a0: ∀f,Ec 2 3 f-> ∀w,w≠[1,2] ->w≠[2,1] ->f w=0:=by
-  intro f hf w h1 h2
-  apply hf w
-  intro hc
-  rcases Cp w hc with e|e
-  ·exact h1 e
-  ·exact h2 e
- refine ⟨λ f=>f [1,2],λ _ _=>rfl,λ f hf=>⟨λ ⟨g,_,hg⟩=>⟨g [1,1,1], ?_⟩,
-  λ ⟨q,hq⟩=>⟨Cl [1,1,1] q, ?_,λ w=> ?_⟩⟩,λ z=> ?_⟩
- ·have h1:=hg [1,2]
-  have e:Dv g [1,2]=bd g [1,2]:=rfl
-  have e1:=Cf g 1 2
-  have e2:=Ch g [2]
-  have e3:=Ci (sh 1 g) []
-  have e4:sh 1 g [1,1]=g [1,1,1]:=rfl
-  show f [1,2]=2*g [1,1,1]
-  omega
- ·intro w hw
-  apply Cm
-  intro e;apply hw;rw[e];exact ⟨rfl,rfl,⟨Ds 1,Ds 1,Ds 1,trivial⟩⟩
- ·show bd (Cl [1,1,1] q) w=f w
-  have i2 :f [1,2]=2*q:=hq
-  match w with
-  |[]=>
-   have:=a0 f hf.1 [] (by decide) (by decide)
-   rw[Cd];omega
-  |[a]=>
-   have:=a0 f hf.1 [a] (by simp) (by simp)
-   rw[Ce,Cg a _ [] (λ j _=>Cm (Cs (by simp)))]
-   omega
-  |[a,b]=>
-   rw[Cf]
-   by_cases a2:a=1∧b=2
-   ·obtain ⟨rfl,rfl⟩:=a2
-    rw[Ch,Ci]
-    have e:sh 1 (Cl [1,1,1] q) [1,1]=q:=Cn _ _
-    rw[e];omega
-   ·by_cases a4:a=2∧b=1
-    ·obtain ⟨rfl,rfl⟩:=a4
-     rw[Ch,Ci,Cn]
-     have:=d7 f hf
-     omega
-    ·rw[Cg a (Cl [1,1,1] q) [b] (λ j hj=>Cm (λ e=>a4 (by
-       injection e with e1 e2;injection e2 with e2 e3;injection e3 with e3 _
-       exact ⟨by omega,by omega⟩))),
-      Cg b (sh a (Cl [1,1,1] q)) [] (λ j hj=>
-       Cm (L:=[1,1,1]) (v:=a::(j+1)::(b- (j+1))::[]) (λ e=>a2 (by
-       injection e with e1 e2;injection e2 with e2 e3;injection e3 with e3 _
-       exact ⟨by omega,by omega⟩)))]
-     have:=a0 f hf.1 [a,b] (λ e=>a2 (by injection e with e1 e2;injection e2 with e2 _;exact ⟨by omega,by omega⟩))
-      (λ e=>a4 (by injection e with e1 e2;injection e2 with e2 _;exact ⟨by omega,by omega⟩))
-     omega
-  |x::y::z::t=>
-   have:=a0 f hf.1 (x::y::z::t) (Cs (by simp)) (Cs (by simp))
-   rw[Ck _ _ (λ w' a1 =>Cm (Cs (by simp at a1 ⊢;omega)))]
-   omega
- ·let c:E->Int:=λ w=>if w=[1,2] then z else if w=[2,1] then-z else 0
-  have b6:c [1,2]=z:=rfl
-  have b3:Ec 2 3 c:=by
-   intro w hw
-   show (if w=[1,2] then z else if w=[2,1] then-z else 0)=0
-   rw[if_neg (λ e=>hw (by rw[e];exact ⟨rfl,rfl,⟨Ds 1,by decide,trivial⟩⟩)),
-    if_neg (λ e=>hw (by rw[e];exact ⟨rfl,rfl,⟨by decide,Ds 1,trivial⟩⟩))]
-  refine ⟨c,⟨b3,λ w=> ?_⟩,b6⟩
-  show bd c w=0
-  match w with
-  |[]=>rfl
-  |[a]=>
-   rw[Ce]
-   by_cases h3:a=3
-   ·subst h3;rw[Cj]
-    show-(3*(if [1,2]=[1,2] then z else _)+3*(if [2,1]=[1,2] then z else if [2,1]=[2,1] then-z else 0))=0
-    rw[if_pos rfl,if_neg (by decide),if_pos rfl];omega
-   ·rw[Cg a _ [] (λ j hj=>b3 _ (λ ⟨_,h2,_⟩=>h3 (by
-     have:j+1+(a- (j+1)+0)=3:=h2
-     omega)))]
-    rfl
-  |x::y::t=> exact Ck _ _ (λ w' a1 =>b3 w' (λ ⟨h1,_,_⟩=>by simp at a1;omega))
-def Cu (c:Ed) (w):(D6 c).1 w=bd c.1 w:=rfl
-def Cv (c:Ed) (w):
-  (D6 c).2 w=bd c.2 w+Dp (w.length+1)*c.1 (w++[1]):=rfl
-def Cw (L) (q) (w) (h:L.length≠w.length+1):
-  bd (Cl L q) w=0:=
- Ck _ _ (λ w' a1 =>Cm (λ e=>h (by rw[<-a1,e])))
-def Cx (a) (q) (w):bd (Cl [a] q) w=0:=by
- cases w with
- |nil=>rfl
- |cons x w=>exact Cw _ _ _ (by simp)
-def Cy (w) (a) (ha:a≠1):w++[1]≠[a]:=by
- intro e
- cases w with
- |nil=>injection e with e1;exact ha e1.symm
- |cons x w=>have:=congrArg Ek e;simp at this
-def Cz (w) (a) (e:w++[1]=[a,1]):w=[a]:=by
- match w,e with
- |[b],e=>injection e with e1;rw[e1]
- |[],e=>have:=congrArg Ek e;simp at this
- |_::_::_,e=>have:=congrArg Ek e;simp at this
-def C0:Ed:=(λ _=>0,λ _=>0)
-def C1 (p k):En p k C0:=by
- refine ⟨λ _ _=>rfl, ?_⟩
- by_cases hk:k=0
- ·rw[if_pos hk];exact λ _=>rfl
- ·rw[if_neg hk];exact λ _ _=>rfl
-def C2 {p k}
-  (h: ∀c,D4 p k c->(∀w,c.1 w=0)∧(∀w,c.2 w=0)):
-  Do Eo (D4 p k) (Dw p k) 1:=by
- unfold Do
- rw[if_pos rfl]
- intro c hc
- have ⟨h1,h2⟩:=h c hc
- refine ⟨C0,C1 _ _,λ w=> ?_,λ w=> ?_⟩
- ·rw[Cu,h1 w];exact A9 w
- ·rw[Cv,h2 w]
-  show Dv (λ _=>0) w+Dp (w.length+1)*0=0
-  rw[A9,Dq];rfl
-def C3 {p k} {c:Ed} (hk:k≠0) (h:En p k c):
-  Ec p k c.1∧Ec p (k-1) c.2:=by
- have ⟨h1,h2⟩:=h
- rw[if_neg hk] at h2
- exact ⟨h1,h2⟩
-def C4 {p k} {w} (h:w.length≠p): ¬Ff p k w:=λ hc=>h hc.1
-def C5 {k a} (h:Ff 1 k [a]):a=k:=by have:=h.2.1;exact (Fd a).symm.trans this
-def C6 (k) (hk:1≤k):Ff 1 k [k]:=⟨rfl,Fd k,⟨hk,trivial⟩⟩
-def C7 {k} {f:Ev} (hf:Ec 1 k f) (w) (hw:w≠[k]):f w=0:=by
- apply hf w
- intro hc
- match w,hc with
- |[a],hc=>exact hw (by rw[C5 hc])
-def C8:Do Eo (D4 0 0) (Dw 0 0) 0:=by
- unfold Do
- rw[if_neg (by decide)]
- have a0: ∀c:Ed,En 0 0 c->(∀w,w≠[] ->c.1 w=0)∧ ∀w,c.2 w=0:=by
-  intro c ⟨h1,h2⟩
-  rw[if_pos rfl] at h2
-  exact ⟨λ w hw=>h1 w (λ hc=>hw (El hc.1)),h2⟩
- refine ⟨λ c=>c.1 [],λ _ _=>rfl,λ c hc=>⟨λ ⟨g,_,a3,_⟩=>⟨0, ?_⟩,λ ⟨q,hq⟩=> ?_⟩,
-  λ z=>⟨(Cl [] z,λ _=>0),⟨⟨λ w hw=>Cm (λ e=>hw (by rw[e];exact ⟨rfl,rfl,trivial⟩)),
-   by rw[if_pos rfl];exact λ _=>rfl⟩,λ w=> ?_,λ w=> ?_⟩,Cn [] z⟩⟩
- ·show c.1 []=((0:Nat):Int)*0
-  rw[<-a3 []];rfl
- ·refine ⟨C0,C1 _ _,λ w=> ?_,λ w=> ?_⟩
-  ·rw[Cu]
-   show Dv (λ _=>0) w=c.1 w
-   rw[A9]
-   by_cases hw:w=[]
-   ·rw[hw]
-    have:c.1 []=((0:Nat):Int)*q:=hq
-    rw[this,Fe,Ez]
-   ·exact ((a0 c hc.1).1 w hw).symm
-  ·rw[Cv,(a0 c hc.1).2 w]
-   show Dv (λ _=>0) w+Dp (w.length+1)*0=0
-   rw[A9,Dq];rfl
- ·show bd (Cl [] z) w=0
-  exact Cw _ _ _ (by simp)
- ·show Dv (λ _=>0) w+Dp (w.length+1)*Cl [] z (w++[1])=0
-  rw[A9,Cm (λ e=>by have:=congrArg Ek e;simp at this),Dq];rfl
-def C9 (k) (hk:1≤k):
-  Do Eo (D4 0 k) (Dw 0 k) 1:=by
- have b6: ∀c:Ed,En 0 k c-> ∀w,c.1 w=0:=by
-  intro c ⟨h1,_⟩ w
-  apply h1 w
-  intro ⟨e1,e2,_⟩
-  have hw:w=[]:=El e1
-  subst hw
-  have:0=k:=e2
-  omega
- by_cases i3:k=1
- ·subst i3
-  unfold Do
-  rw[if_pos rfl]
-  intro c hc
-  have h2:=(C3 (by decide) hc.1).2
-  refine ⟨(Cl [1] (-(c.2 [])),λ _=>0),⟨⟨λ w hw=>Cm (λ e=>hw (by rw[e];exact C6 1 (Ds 1))),
-   by rw[if_neg (by decide)];exact λ _ _=>rfl⟩,λ w=> ?_,λ w=> ?_⟩⟩
-  ·show bd (Cl [1] (-(c.2 []))) w=c.1 w
-   exact (Cx 1 _ w).trans (b6 c hc.1 w).symm
-  ·show Dv (λ _=>0) w+Dp (w.length+1)*Cl [1] (-(c.2 [])) (w++[1])=c.2 w
-   rw[A9,D7]
-   cases w with
-   |nil=>rw[show ([]:E)++[1]=[1] from rfl,Cn];show (-1)* -(c.2 [])=c.2 [];omega
-   |cons x w=>
-    rw[Cm (λ e=>by have:=congrArg Ek e;simp at this),Dq]
-    exact (h2 _ (λ hc=>by have:=hc.1;simp at this)).symm
- ·apply C2
-  intro c hc
-  refine ⟨b6 c hc.1,λ w=>(C3 (by omega) hc.1).2 w (λ ⟨e1,e2,_⟩=> ?_)⟩
-  have hw:w=[]:=El e1
-  subst hw
-  have:0=k-1:=e2
-  omega
-def Da:Do Eo (D4 1 1) (Dw 1 1) 1:=by
- apply C2
- intro c ⟨hd,_,h2⟩
- have ⟨d1,d2⟩:=C3 (by decide) hd
- have e:=h2 []
- rw[Cv] at e
- have e' :bd c.2 []+Dp 1*c.1 [1]=0:=e
- have i4:c.1 [1]=0:=by
-  have:Dp 1= -1:=rfl
-  have e0:bd c.2 []=0:=rfl
-  rw[this] at e';omega
- refine ⟨λ w=> ?_,λ w=>Bc (by decide) d2 w⟩
- by_cases hw:w=[1]
- ·rw[hw];exact i4
- ·exact C7 d1 w hw
-def Db (k:Nat) (s q:Int) (b:Nat->Int):E->Int:=λ w=>
- match w with
- |[u,v]=>if u+v=k∧1≤u∧1≤v then (if u=k-1 then s else-(q*b (u-1))) else 0
- |_=>0
-def Dc (k) (s q:Int) (b:Nat->Int) (w) (hw:w.length≠2):Db k s q b w=0:=by
- match w with
- |[]=>rfl
- |[_]=>rfl
- |[_,_]=>exact absurd rfl hw
- |_::_::_::_=>rfl
-def Dd (k) (s q:Int) (b:Nat->Int):Ec 2 k (Db k s q b):=by
- intro w hw
- match w with
- |[]=>rfl
- |[_]=>rfl
- |[u,v]=>
-  show (if u+v=k∧1≤u∧1≤v then (if u=k-1 then s else-(q*b (u-1))) else 0)=0
-  rw[if_neg]
-  intro ⟨h1,h2,h3⟩
-  apply hw
-  refine ⟨rfl, ?_,⟨h2,h3,trivial⟩⟩
-  show u+(v+0)=k
-  omega
- |_::_::_::_=>rfl
-def De (k) (hk:1≤k):Dm k (k-1)=k:=by
- have h:=Bp 1 (k-1)
- rw[show 1+(k-1)=k by omega,Ag] at h
- exact h.symm
-def Df (n) (f):Dn (n+1) f=Dn n f+f n:=rfl
-def Dg (k:Nat) (hk:3≤k):
-  Do Eo (D4 1 k) (Dw 1 k) (Du k):=by
- have c0:k≠0:=by omega
- have a0: ∀c:Ed,En 1 k c->
-   (∀w,w≠[k] ->c.1 w=0)∧(∀w,w≠[k-1] ->c.2 w=0):=by
-  intro c hc
-  have ⟨d1,d2⟩:=C3 c0 hc
-  exact ⟨C7 d1,C7 d2⟩
- have c1:Dm k (k-1)=k:=De k (by omega)
- have b2: ∀c,Dw 1 k c->
-   ((Du k:Nat):Int)∣c.1 [k]+(k:Int)*c.2 [k-1]:=by
-  intro c ⟨g,b9,a3,a5⟩
-  have e1:c.1 [k]= -(TT k g.1 []):=by rw[<-a3 [k],Cu];exact Ce g.1 k
-  have e2:c.2 [k-1]= -(TT (k-1) g.2 [])+g.1 [k-1,1]:=by
-   rw[<-a5 [k-1],Cv]
-   show bd g.2 [k-1]+Dp 2*g.1 [k-1,1]=_
-   have e:=Ce g.2 (k-1)
-   have h3:Dp 2*g.1 [k-1,1]=g.1 [k-1,1]:=Ej _
-   omega
-  have e3:TT k g.1 []=Dn (k-2) (λ j=>(Dm k (j+1):Int)*g.1 [j+1,k- (j+1)])+
-    (k:Int)*g.1 [k-1,1]:=by
-   unfold TT
-   rw[show k-1=(k-2)+1 by omega,Df,show k-2+1=k-1 by omega,c1,
-    show k- (k-1)=1 by omega]
-  rw[e1,e2,e3]
-  have i5:((Du k:Nat):Int)∣Dn (k-2) (λ j=>(Dm k (j+1):Int)*g.1 [j+1,k- (j+1)]):=
-   Bf _ _ _ (λ j hj=>Fu (Int.natCast_dvd_natCast.mpr
-    (Aj k (k-1) (j+1) (by omega) (by omega))) (Fj _ _))
-  have i6:((Du k:Nat):Int)∣(k:Int):=by
-   have:=Aj k (k-1) 1 (Ds 1) (by omega)
-   rw[Ag] at this
-   exact Int.natCast_dvd_natCast.mpr this
-  have ⟨x,hx⟩:=i5
-  have ⟨y,hy⟩:=i6
-  refine ⟨-x-y*TT (k-1) g.2 [], ?_⟩
-  rw[hx,Fl,Es,<-Eb,<-hy]
-  generalize ((Du k:Nat):Int)*x=X
-  generalize TT (k-1) g.2 []=T
-  generalize g.1 [k-1,1]=G
-  rw[D5,Es]
-  omega
- have a7: ∀c,En 1 k c-> ∀q:Int,
-   c.1 [k]+(k:Int)*c.2 [k-1]=(Du k:Int)*q->Dw 1 k c:=by
-  intro c hc q hq
-  have ⟨a,ha⟩:=Al k (k-1)
-  let b:Nat->Int:=λ j=>if j=0 then a 0+a (k-2) else a j
-  have hb:Dn (k-2) (λ j=>b j*(Dm k (j+1):Int))=(Du k:Int):=by
-   unfold Du
-   rw[<-ha,show k-1=(k-2)+1 by omega,Df,show k-2+1=k-1 by omega,c1]
-   rw[Ac (k-2) _ (λ j=>a j*(Dm k (j+1):Int)+
-     (if j=0 then a (k-2)*(k:Int) else 0)) (λ j hj=>by
-    show (if j=0 then a 0+a (k-2) else a j)*_=_
-    by_cases h0:j=0
-    ·subst h0;rw[if_pos rfl,if_pos rfl,Int.add_mul,Ag]
-    ·rw[if_neg h0,if_neg h0,Eg])]
-   rw[Ad,Ab (k-2) 0 (λ j=>if j=0 then a (k-2)*(k:Int) else 0) (by omega)
-    (λ i _ hi=>by rw[if_neg hi]),if_pos rfl]
-  have ⟨a8,b1⟩:=a0 c hc
-  refine ⟨(Db k (c.2 [k-1]) q b,λ _=>0),⟨Dd k (c.2 [k-1]) q b,by rw[if_neg c0];exact λ _ _=>rfl⟩,
-   λ w=> ?_,λ w=> ?_⟩
-  ·show bd (Db k (c.2 [k-1]) q b) w=c.1 w
-   match w with
-   |[]=>rw[a8 [] (by simp)];rfl
-   |[x]=>
-    rw[Ce]
-    by_cases hx:x=k
-    ·rw[hx]
-     unfold TT
-     rw[show k-1=(k-2)+1 by omega,Df,show k-2+1=k-1 by omega,c1,
-      show k- (k-1)=1 by omega]
-     rw[Ac (k-2) _ (λ j=> -q*(b j*(Dm k (j+1):Int))) (λ j hj=>by
-      show (Dm k (j+1):Int)*(if j+1+(k- (j+1))=k∧1≤j+1∧1≤k- (j+1) then
-       (if j+1=k-1 then (c.2 [k-1]) else-(q*b (j+1-1))) else 0)=_
-      rw[if_pos ⟨by omega,by omega,by omega⟩,if_neg (by omega),E4]
-      rw[Es,Et,E0 (Dm k (j+1):Int),Eb])]
-     rw[Ae,hb]
-     show-(-q*(Du k:Int)+(k:Int)*(if k-1+1=k∧1≤k-1∧1≤1 then
-      (if k-1=k-1 then (c.2 [k-1]) else _) else 0))=c.1 [k]
-     rw[if_pos ⟨by omega,by omega,Ds 1⟩,if_pos rfl]
-     rw[Et,E0 (Du k:Int) q] at*
-     omega
-    ·rw[Cg x _ [] (λ j hj=>by
-      show (if j+1+(x- (j+1))=k∧1≤j+1∧1≤x- (j+1) then _ else 0)=0
-      rw[if_neg (λ h=>hx (by omega))]),a8 [x] (λ e=>hx (by injection e))]
-     rfl
-   |x::y::t=>
-    rw[Ck _ _ (λ w' a1 =>Dc k (c.2 [k-1]) q b w' (by simp at a1;omega)),
-     a8 _ (Cs (by simp))]
-  ·show bd (λ _=>0) w+Dp (w.length+1)*Db k (c.2 [k-1]) q b (w++[1])=c.2 w
-   rw[Bw,D7]
-   by_cases hw:w=[k-1]
-   ·rw[hw]
-    show Dp 2*(if k-1+1=k∧1≤k-1∧1≤1 then (if k-1=k-1 then (c.2 [k-1]) else _) else 0)=c.2 [k-1]
-    rw[if_pos ⟨by omega,by omega,Ds 1⟩,if_pos rfl]
-    show (1:Int)*c.2 [k-1]=c.2 [k-1]
-    rw[Ej]
-   ·rw[b1 w hw]
-    match w with
-    |[]=>rfl
-    |[x]=>
-     show Dp 2*(if x+1=k∧1≤x∧1≤1 then _ else 0)=0
-     rw[if_neg (λ h=>hw (by rw[show x=k-1 by omega]))];rfl
-    |x::y::t=>rw[Dc k (c.2 [k-1]) q b _ (by simp),Dq]
- unfold Do
- by_cases hm:Du k=1
- ·rw[if_pos hm]
-  intro c hc
-  exact a7 c hc.1 (c.1 [k]+(k:Int)*c.2 [k-1]) (by rw[hm];show _=((1:Nat):Int)*_;rw[Fq,Ej])
- ·rw[if_neg hm]
-  refine ⟨λ c=>c.1 [k]+(k:Int)*c.2 [k-1],λ c d=> ?_,λ c hc=>⟨λ h=>b2 c h,
-   λ ⟨q,hq⟩=>a7 c hc.1 q hq⟩,λ z=>⟨(Cl [k] z,λ _=>0),⟨⟨λ w hw=>Cm (λ e=>hw (by
-    rw[e];exact C6 k (by omega))),by rw[if_neg c0];exact λ _ _=>rfl⟩,λ w=> ?_,λ w=> ?_⟩, ?_⟩⟩
-  ·show c.1 [k]+d.1 [k]+(k:Int)*(c.2 [k-1]+d.2 [k-1])=
-    (c.1 [k]+(k:Int)*c.2 [k-1])+(d.1 [k]+(k:Int)*d.2 [k-1])
-   rw[D5];omega
-  ·show bd (Cl [k] z) w=0
-   exact Cx k z w
-  ·show Dv (λ _=>0) w+Dp (w.length+1)*Cl [k] z (w++[1])=0
-   rw[A9,Cm (Cy w k (by omega)),Dq];rfl
-  ·show Cl [k] z [k]+(k:Int)*0=z
-   rw[Cn,Dq,Eg]
-def Dh (u) (w:E):
-  bd (Cl [1,1,1] u) w=if w=[1,2] then 2*u else if w=[2,1] then-(2*u) else 0:=by
- match w with
- |[]=>rfl
- |[a]=>
-  rw[Ce,Cg a _ [] (λ j _=>Cm (Cs (by simp))),if_neg (Cs (by simp)),
-   if_neg (Cs (by simp))]
-  rfl
- |[a,b]=>
-  rw[Cf]
-  by_cases a2:a=1∧b=2
-  ·obtain ⟨rfl,rfl⟩:=a2
-   rw[Ch,Ci,if_pos rfl]
-   have e:sh 1 (Cl [1,1,1] u) [1,1]=u:=Cn _ _
-   rw[e];omega
-  ·by_cases a4:a=2∧b=1
-   ·obtain ⟨rfl,rfl⟩:=a4
-    rw[Ch,Ci,Cn,if_neg (by decide),if_pos rfl]
+  · rintro ⟨i,j⟩ h
+    dsimp
+    congr 1
     omega
-   ·rw[Cg a (Cl [1,1,1] u) [b] (λ j hj=>Cm (λ e=>a4 (by
-      injection e with e1 e2;injection e2 with e2 e3;injection e3 with e3 _
-      exact ⟨by omega,by omega⟩))),
-     Cg b (sh a (Cl [1,1,1] u)) [] (λ j hj=>
-      Cm (L:=[1,1,1]) (v:=a::(j+1)::(b- (j+1))::[]) (λ e=>a2 (by
-      injection e with e1 e2;injection e2 with e2 e3;injection e3 with e3 _
-      exact ⟨by omega,by omega⟩)))]
-    rw[if_neg (λ e=>a2 (by injection e with e1 e2;injection e2 with e2 _;exact ⟨by omega,by omega⟩)),
-     if_neg (λ e=>a4 (by injection e with e1 e2;injection e2 with e2 _;exact ⟨by omega,by omega⟩))]
-    rfl
- |x::y::z::t=>
-  rw[Ck _ _ (λ w' a1 =>Cm (Cs (by simp at a1 ⊢;omega))),
-   if_neg (Cs (by simp)),if_neg (Cs (by simp))]
-def Di (w) (e:w++[1]=[1,1,1]):w=[1,1]:=by
- match w,e with
- |[a,b],e=>injection e with e1 e2;injection e2 with e2 _;rw[e1,e2]
- |[],e=>have:=congrArg Ek e;simp at this
- |[_],e=>have:=congrArg Ek e;simp at this
- |_::_::_::_,e=>have:=congrArg Ek e;simp at this
-def Dj:Do Eo (D4 1 2) (Dw 1 2) 0:=by
- unfold Do
- rw[if_neg (by decide)]
- have a0: ∀c:Ed,En 1 2 c->
-   (∀w,w≠[2] ->c.1 w=0)∧(∀w,w≠[1] ->c.2 w=0):=by
-  intro c hc
-  have ⟨d1,d2⟩:=C3 (by decide) hc
-  exact ⟨C7 d1,C7 d2⟩
- refine ⟨λ c=>c.1 [2]+2*c.2 [1],λ c d=> ?_,λ c hc=>⟨λ ⟨g,_,a3,a5⟩=>⟨0, ?_⟩,
-  λ ⟨q,hq⟩=> ?_⟩,λ z=>⟨(Cl [2] z,λ _=>0),⟨⟨λ w hw=>Cm (λ e=>hw (by
-   rw[e];exact C6 2 (by decide))),by rw[if_neg (by decide)];exact λ _ _=>rfl⟩,
-   λ w=> ?_,λ w=> ?_⟩, ?_⟩⟩
- ·show c.1 [2]+d.1 [2]+2*(c.2 [1]+d.2 [1])=(c.1 [2]+2*c.2 [1])+(d.1 [2]+2*d.2 [1])
-  rw[D5];omega
- ·have e1:=a3 [2]
-  have e2:=a5 [1]
-  have f1:(D6 g).1 [2]=bd g.1 [2]:=rfl
-  have f2:(D6 g).2 [1]=bd g.2 [1]+Dp 2*g.1 [1,1]:=rfl
-  have f3:=Ce g.1 2
-  have f4:=Ci g.1 []
-  have f5:=Ce g.2 1
-  have f6:=Ch g.2 []
-  have f7:Dp 2*g.1 [1,1]=g.1 [1,1]:=Ej _
-  show c.1 [2]+2*c.2 [1]=((0:Nat):Int)*0
-  show _=0
+  · rintro ⟨i,j⟩ h
+    simp only [mem_sigma, mem_range] at h
+    dsimp
+    rw [← mul_assoc, ← mul_assoc, ← Nat.cast_mul, Nat.choose_mul (by omega), Nat.cast_mul,
+      show i+1-(j+1) = i-(j+1)+1 by omega,
+      show a-(j+1)-(i-(j+1)+1) = a-(i+1) by omega]
+
+lemma sign (n : ℕ) : altSign (n+1) = -altSign n := by
+  unfold altSign
+  split_ifs <;> omega
+
+def tailC (f : BarChain) (a : ℕ) : BarChain := fun w => f (a :: w)
+
+lemma dc (f : BarChain) (a : ℕ) (w : List ℕ) :
+    barDiff f (a::w) = -S a (fun i j => f (i::j::w)) - barDiff (tailC f a) w := by
+  simp only [barDiff, sums, List.length_cons, bc]
+  rw [sum_range_succ']
+  simp only [getNat, OMA.S_mo_326340.splitAt, tailC, sign, neg_mul, sum_neg_distrib]
+  simp only [altSign, Nat.zero_mod, ↓reduceIte, one_mul, S]
+  ring
+
+lemma dnil (f : BarChain) : barDiff f [] = 0 := rfl
+
+lemma dd (f : BarChain) (w : List ℕ) : barDiff (barDiff f) w = 0 := by
+  induction w generalizing f with
+  | nil => rfl
+  | cons a w ih =>
+    have t : tailC (barDiff f) a = fun l =>
+        -S a (fun i j => f (i::j::l)) - barDiff (tailC f a) l := by
+      funext l
+      exact dc f a l
+    have e : barDiff (tailC (barDiff f) a) w =
+        -S a (fun i j => barDiff (tailC (tailC f i) j) w) - barDiff (barDiff (tailC f a)) w := by
+      rw [t]
+      simp only [barDiff, sums, S, tailC, mul_sub, sum_sub_distrib,
+        mul_neg, sum_neg_distrib, mul_sum]
+      congr 2
+      rw [sum_comm]
+      apply sum_congr rfl
+      intro i hi
+      rw [sum_comm]
+      apply sum_congr rfl
+      intro j hj
+      apply sum_congr rfl
+      intros
+      ring
+    rw [dc, e, ih]
+    have h : S a (fun i j => barDiff f (i::j::w)) =
+        S a (fun i j => barDiff (tailC (tailC f i) j) w) := by
+      simp only [dc, tailC]
+      have h' := coassoc a (fun i j k => f (i::j::k::w))
+      simp only [S, mul_sub, mul_neg, sum_sub_distrib, sum_neg_distrib] at *
+      omega
+    rw [h]
+    ring
+
+lemma swapS (a : ℕ) (f : ℕ → ℕ → ℤ) :
+    S a (fun i j => f j i) = S a f := by
+  refine sum_bij' (fun i _ => a-(i+1)-1) (fun i _ => a-(i+1)-1)
+    ?_ ?_ ?_ ?_ ?_
+  all_goals intro i hi; simp only [mem_range] at *
+  all_goals try omega
+  rw [show a-(i+1)-1+1 = a-(i+1) by omega, Nat.choose_symm (by omega),
+    show a-(a-(i+1)) = i+1 by omega]
+
+abbrev R := ℕ → List ℕ → ℤ
+
+lemma rd (g : R) (a : ℕ) (ha : a ≠ 0) (w : List ℕ) :
+    resBarDiff g a w = S a (fun i j => g i (j::w)) + g 0 (a::w) + barDiff (g a) w := by
+  obtain ⟨b,rfl⟩ := Nat.exists_eq_succ_of_ne_zero ha
+  rw [resBarDiff, sums, sum_range_succ, ← swapS]
+  simp [S, bc]
+
+lemma rz (g : R) (w : List ℕ) : resBarDiff g 0 w = barDiff (g 0) w := by
+  simp [resBarDiff, intSum]
+
+lemma rr (g : R) (a : ℕ) (w : List ℕ) : resBarDiff (resBarDiff g) a w = 0 := by
+  by_cases ha : a = 0
+  · rw [ha, rz, show resBarDiff g 0 = barDiff (g 0) from funext (rz g)]
+    exact dd (g 0) w
+  let F : BarChain := fun l => match l with
+    | [] => 0
+    | i::t => g i t
+  have e (i : ℕ) (hi : i ≠ 0) (t : List ℕ) :
+      resBarDiff g i t = g 0 (i::t) - barDiff F (i::t) := by
+    rw [rd g i hi, dc]
+    change _ = g 0 (i::t) - (-S i (fun j k => g j (k::t)) - barDiff (g i) t)
+    ring
+  have sub (f h : BarChain) : barDiff (fun l => f l - h l) w = barDiff f w - barDiff h w := by
+    simp only [barDiff, sums, mul_sub, sum_sub_distrib]
+  rw [rd _ a ha, rz, show resBarDiff g a =
+    fun l => tailC (g 0) a l - tailC (barDiff F) a l from funext (e a ha), sub]
+  rw [Scongr (g := fun i j => g 0 (i::j::w) - barDiff F (i::j::w))
+    (fun i j hi _ _ => e i (by omega) _), dc (g 0)]
+  have h := dd F (a::w)
+  rw [dc] at h
+  simp only [S, mul_sub, sum_sub_distrib] at *
   omega
- ·have i2 :c.1 [2]+2*c.2 [1]=0:=by
-   have:c.1 [2]+2*c.2 [1]=((0:Nat):Int)*q:=hq
-   rw[this,Fe,Ez]
-  have ⟨a8,b1⟩:=a0 c hc.1
-  refine ⟨(Cl [1,1] (c.2 [1]),λ _=>0),⟨λ w hw=>Cm (λ e=>hw (by
-   rw[e];exact ⟨rfl,rfl,⟨Ds 1,Ds 1,trivial⟩⟩)),by rw[if_neg (by decide)];exact λ _ _=>rfl⟩,
-   λ w=> ?_,λ w=> ?_⟩
-  ·show bd (Cl [1,1] (c.2 [1])) w=c.1 w
-   match w with
-   |[]=>rw[a8 [] (by simp)];rfl
-   |[x]=>
-    rw[Ce]
-    by_cases hx:x=2
-    ·rw[hx,Ci,Cn];omega
-    ·rw[Cg x _ [] (λ j hj=>Cm (λ e=>hx (by
-      injection e with e1 e2;injection e2 with e2 _;omega))),a8 [x] (λ e=>hx (by injection e))]
-     rfl
-   |x::y::t=> rw[Ck _ _ (λ w' a1 =>Cm (Cs (by simp at a1 ⊢;omega))),a8 _ (Cs (by simp))]
-  ·show bd (λ _=>0) w+Dp (w.length+1)*Cl [1,1] (c.2 [1]) (w++[1])=c.2 w
-   rw[Bw,D7]
-   by_cases hw:w=[1]
-   ·rw[hw]
-    show Dp 2*Cl [1,1] (c.2 [1]) [1,1]=c.2 [1]
-    rw[Cn];exact Ej _
-   ·rw[b1 w hw,Cm (λ e=>hw (Cz w 1 e)),Dq]
- ·show bd (Cl [2] z) w=0
-  exact Cx 2 z w
- ·show Dv (λ _=>0) w+Dp (w.length+1)*Cl [2] z (w++[1])=0
-  rw[A9,Cm (Cy w 2 (by decide)),Dq];rfl
- ·show Cl [2] z [2]+2*0=z
-  rw[Cn];omega
-def Dk:Do Eo (D4 2 2) (Dw 2 2) 1:=by
- apply C2
- intro c ⟨hd,h1,_⟩
- have ⟨d1,d2⟩:=C3 (by decide) hd
- have e1:=h1 [2]
- have f1:(D6 c).1 [2]=bd c.1 [2]:=rfl
- have f3:=Ce c.1 2
- have f4:=Ci c.1 []
- have h0:c.1 [1,1]=0:=by omega
- refine ⟨λ w=> ?_,λ w=>Bc (by decide) d2 w⟩
- by_cases hw:Ff 2 2 w
- ·rw[Co w hw];exact h0
- ·exact d1 w hw
-def Dl:Do Eo (D4 2 3) (Dw 2 3) 1:=by
- unfold Do
- rw[if_pos rfl]
- intro c ⟨hd,h1,h2⟩
- have ⟨d1,d2⟩:=C3 (by decide) hd
- have e1:=h1 [3]
- have f1:(D6 c).1 [3]=bd c.1 [3]:=rfl
- have f3:=Ce c.1 3
- have f4:=Cj c.1 []
- have e2:=h2 [2]
- have f2:(D6 c).2 [2]=bd c.2 [2]+Dp 2*c.1 [2,1]:=rfl
- have f5:=Ce c.2 2
- have f6:=Ci c.2 []
- have f7:Dp 2*c.1 [2,1]=c.1 [2,1]:=Ej _
- have c21:c.1 [2,1]=2*c.2 [1,1]:=by omega
- have c12:c.1 [1,2]= -(2* -c.2 [1,1])*1-4*c.2 [1,1]+0:=by omega
- refine ⟨(Cl [1,1,1] (-c.2 [1,1]),λ _=>0),⟨λ w hw=>Cm (λ e=>hw (by
-   rw[e];exact ⟨rfl,rfl,⟨Ds 1,Ds 1,Ds 1,trivial⟩⟩)),
-   by rw[if_neg (by decide)];exact λ _ _=>rfl⟩,λ w=> ?_,λ w=> ?_⟩
- ·show bd (Cl [1,1,1] (-c.2 [1,1])) w=c.1 w
-  rw[Dh]
-  by_cases a2:w=[1,2]
-  ·rw[if_pos a2,a2];omega
-  ·by_cases a4:w=[2,1]
-   ·rw[if_neg a2,if_pos a4,a4];omega
-   ·rw[if_neg a2,if_neg a4]
-    refine (d1 w (λ hc=> ?_)).symm
-    rcases Cp w hc with e|e
-    ·exact a2 e
-    ·exact a4 e
- ·show bd (λ _=>0) w+Dp (w.length+1)*Cl [1,1,1] (-c.2 [1,1]) (w++[1])=c.2 w
-  rw[Bw,D7]
-  by_cases hw:w=[1,1]
-  ·rw[hw]
-   show Dp 3*Cl [1,1,1] (-c.2 [1,1]) [1,1,1]=c.2 [1,1]
-   rw[Cn]
-   show (-1)* -c.2 [1,1]=c.2 [1,1]
-   omega
-  ·rw[Cm (λ e=>hw (Di w e)),Dq]
-   refine (d2 w (λ hc=>hw (Co w hc))).symm
-end OMA.S_mo_326340.Proof
-open OMA.S_mo_326340 OMA.S_mo_326340.Proof in
-theorem OMA.solution:type_of% @OMA.S_mo_326340.main:=
- ⟨⟨Ah,λ f w=>dd w f,λ c m w=>⟨Cc c.1 m w,Cc c.2 m w⟩,Bu.1,Bu.2⟩,
- Bl,
- ⟨B8,C8,C9,Da,Dj,Dg⟩,
- ⟨Cr,Ct,Dk,Dl⟩,
- Ai⟩
+
+lemma hom (p : ℕ) (g : R) (hg : ∀ m w, ¬ (w.length = p ∧ AllPos w) → g m w = 0)
+    (a : ℕ) (w : List ℕ) (h : a ≠ 0 ∨ w ≠ []) :
+    resBarDiff (resBarHomotopy g) a w + resBarHomotopy (resBarDiff g) a w = g a w := by
+  cases a with
+  | succ a =>
+    rw [rd _ _ (by omega), Sz (by intro i j hi _ _; cases i <;> first | omega | rfl)]
+    simp [resBarHomotopy, barDiff, sums]
+  | zero =>
+    rw [rz]
+    cases w with
+    | nil => simp at h
+    | cons b w =>
+      rw [dc (resBarHomotopy g 0)]
+      by_cases hb : b = 0
+      · subst b
+        rw [hg 0 (0::w) (by simp [AllPos])]
+        simp [S, tailC, resBarHomotopy, barDiff, sums]
+      have hb' : 1 ≤ b := by omega
+      rw [Scongr (g := fun i j => g i (j::w)) (by
+        intro i j hi _ _
+        simp [resBarHomotopy, hi])]
+      have t : tailC (resBarHomotopy g 0) b = g b := by
+        funext l
+        simp [tailC, resBarHomotopy, hb']
+      rw [t]
+      simp only [resBarHomotopy, if_pos hb', rd g b hb]
+      ring
+
+def twist (f : BarChain) : BarChain := fun w => altSign (w.length+1) * f (w ++ [1])
+
+lemma dt (f : BarChain) (w : List ℕ) : barDiff (twist f) w = -twist (barDiff f) w := by
+  induction w generalizing f with
+  | nil => simp [twist, dc, dnil, S]
+  | cons a w ih =>
+    have t : tailC (twist f) a = fun l => -twist (tailC f a) l := by
+      funext l
+      simp only [tailC, twist, List.length_cons, List.cons_append, sign, neg_mul, neg_neg]
+    have neg (g : BarChain) : barDiff (fun l => -g l) w = -barDiff g w := by
+      simp only [barDiff, sums, mul_neg, sum_neg_distrib]
+    rw [dc, t, neg, ih]
+    simp only [twist, List.length_cons, List.cons_append, dc, sign, S, mul_sum, mul_sub,
+      mul_neg, neg_mul, neg_neg, sum_neg_distrib]
+    ring_nf
+    simp [mul_comm]
+
+lemma ee (c : EvenBarChain) (w : List ℕ) :
+    (evenBarDiff (evenBarDiff c)).1 w = 0 ∧ (evenBarDiff (evenBarDiff c)).2 w = 0 := by
+  refine ⟨dd c.1 w, ?_⟩
+  have add (g h : BarChain) : barDiff (barAdd g h) w = barDiff g w + barDiff h w := by
+    simp only [barDiff, barAdd, sums, mul_add, sum_add_distrib]
+  change barDiff (barAdd (barDiff c.2) (twist c.1)) w + twist (barDiff c.1) w = 0
+  rw [add, dd, dt]
+  ring
+
+lemma witnessD (f : BarChain) (w : List ℕ) (h : barDiff f w ≠ 0) :
+    ∃ l, f l ≠ 0 ∧ l.length = w.length + 1 ∧ listSum l = listSum w ∧
+        (AllPos l → AllPos w) := by
+  induction w generalizing f with
+  | nil => exact (h rfl).elim
+  | cons a w ih =>
+    rw [dc] at h
+    by_cases he : barDiff (tailC f a) w = 0
+    · by_contra! hn
+      apply h
+      rw [he, Sz, neg_zero, sub_zero]
+      intro i j hi hj hij
+      by_contra hne
+      have hh := hn (i::j::w) hne rfl (by simp [listSum, ← add_assoc, hij])
+      simp only [AllPos] at hh
+      exact hh.2 ⟨by omega, hh.1.2.2⟩
+    · obtain ⟨l,hl,e,s,t⟩ := ih _ he
+      exact ⟨a::l, hl, by simp [e], by simp [listSum,s], fun hp => ⟨hp.1,t hp.2⟩⟩
+
+lemma degD {p k : ℕ} {f : BarChain} (h : BarInDeg (p+1) k f) :
+    BarInDeg p k (barDiff f) := by
+  intro w hw
+  by_contra hn
+  obtain ⟨l,hl,e,s,t⟩ := witnessD f w hn
+  obtain ⟨u,v,b⟩ := show IsComp (p+1) k l from by_contra (fun bad => hl (h l bad))
+  exact hw ⟨by omega, s.symm.trans v, t b⟩
+
+lemma degE {p k : ℕ} {c : EvenBarChain} (h : EvenBarInDeg (p+1) (k+1) c) :
+    EvenBarInDeg p (k+1) (evenBarDiff c) := by
+  simp only [EvenBarInDeg, Nat.succ_ne_zero, ↓reduceIte, Nat.add_sub_cancel] at *
+  refine ⟨degD h.1, ?_⟩
+  intro w hw
+  have hn : ¬ IsComp (p+1) (k+1) (w ++ [1]) := by
+    have aux (l : List ℕ) : listSum (l ++ [1]) = listSum l + 1 ∧
+        (AllPos (l ++ [1]) → AllPos l) := by
+      induction l with
+      | nil => simp [listSum, AllPos]
+      | cons a l ih =>
+        simp only [List.cons_append, listSum, AllPos, ih.1, add_assoc]
+        exact ⟨trivial, fun t => ⟨t.1, ih.2 t.2⟩⟩
+    rintro ⟨e,s,b⟩
+    simp at e
+    rw [(aux w).1] at s
+    exact hw ⟨e, by omega, (aux w).2 b⟩
+  simp only [evenBarDiff, degD h.2 w hw, h.1 _ hn, mul_zero, add_zero]
+
+lemma lower (w : List ℕ) (h : AllPos w) : w.length ≤ listSum w := by
+  induction w with
+  | nil => simp
+  | cons a l ih =>
+    simp only [AllPos] at h
+    simp only [List.length_cons, listSum]
+    specialize ih h.2
+    omega
+
+def Z : BarChain := fun _ => 0
+lemma zdeg (p k : ℕ) : BarInDeg p k Z := fun _ _ => rfl
+lemma dz (w : List ℕ) : barDiff Z w = 0 := by simp [barDiff, sums, Z]
+
+def pt (l : List ℕ) (z : ℤ) : BarChain := fun w => if w = l then z else 0
+lemma ptdeg {p k : ℕ} {l : List ℕ} (h : IsComp p k l) (z : ℤ) : BarInDeg p k (pt l z) := by
+  intro w hw
+  exact if_neg (by rintro rfl; contradiction)
+
+lemma extD {p k : ℕ} {f g : BarChain} (hf : BarInDeg p k f) (hg : BarInDeg p k g)
+    (h : ∀ w, IsComp p k w → f w = g w) : ∀ w, f w = g w := by
+  intro w
+  by_cases hw : IsComp p k w
+  · exact h w hw
+  rw [hf w hw, hg w hw]
+
+lemma c0 {k : ℕ} {w : List ℕ} (h : IsComp 0 k w) : w = [] ∧ k = 0 := by
+  obtain ⟨a,b,_⟩ := h
+  simp at a
+  subst w
+  exact ⟨rfl,b.symm⟩
+
+lemma c1 {k : ℕ} {w : List ℕ} (h : IsComp 1 k w) : w = [k] ∧ 1 ≤ k := by
+  obtain ⟨a,b,d⟩ := h
+  obtain ⟨x,rfl⟩ := List.length_eq_one_iff.mp a
+  simp [listSum] at b
+  exact ⟨by rw [b], b ▸ d.1⟩
+
+lemma c2 {k : ℕ} {w : List ℕ} (h : IsComp 2 k w) :
+    ∃ i j, w = [i,j] ∧ i+j = k ∧ 1 ≤ i ∧ 1 ≤ j := by
+  match w with
+  | i::j::l =>
+    simp [IsComp, listSum, AllPos] at h
+    obtain ⟨rfl,s,t,u⟩ := h
+    exact ⟨i,j,rfl,by simpa [listSum] using s,t,u.1⟩
+  | [] | [_] => simp [IsComp] at h
+
+lemma singleD (f : BarChain) (a : ℕ) :
+    barDiff f [a] = -S a (fun i j => f [i,j]) := by rw [dc, dnil, sub_zero]
+
+def lin (k n : ℕ) (f : ℕ → ℤ) := ∑ i ∈ range n, (k.choose (i+1) : ℤ) * f i
+
+lemma bez (k n : ℕ) (z : ℤ) : (binomGcdAux k n : ℤ) ∣ z ↔ ∃ f, lin k n f = z := by
+  induction n generalizing z with
+  | zero => simp [lin, binomGcdAux, eq_comm]
+  | succ n ih =>
+    rw [binomGcdAux, bc]
+    let a := binomGcdAux k n
+    let b := k.choose (n+1)
+    constructor
+    · rintro ⟨q,rfl⟩
+      obtain ⟨f,hf⟩ := (ih (a * (Nat.gcdA a b * q))).mp (dvd_mul_right _ _)
+      refine ⟨fun i => if i = n then Nat.gcdB a b * q else f i, ?_⟩
+      unfold lin
+      rw [sum_range_succ, Nat.gcd_eq_gcd_ab]
+      simp only [↓reduceIte]
+      have h : (∑ i ∈ range n, (k.choose (i+1) : ℤ) *
+          (if i = n then Nat.gcdB a b * q else f i)) = lin k n f := by
+        apply sum_congr rfl
+        intro i hi
+        rw [if_neg (mem_range.mp hi).ne]
+      rw [h, hf]
+      dsimp [a,b]
+      ring
+    · rintro ⟨f,rfl⟩
+      rw [lin, sum_range_succ]
+      apply dvd_add
+      · exact dvd_trans (Int.natCast_dvd_natCast.mpr (Nat.gcd_dvd_left a b))
+          ((ih (lin k n f)).mpr ⟨f,rfl⟩)
+      · exact dvd_mul_of_dvd_left (Int.natCast_dvd_natCast.mpr (Nat.gcd_dvd_right a b)) _
+
+lemma divides (g : BarChain) (k : ℕ) : (binomGcd k : ℤ) ∣ barDiff g [k] := by
+  rw [singleD, dvd_neg, binomGcd, bez]
+  exact ⟨fun i => g [i+1,k-(i+1)],rfl⟩
+
+def pairC (k : ℕ) (f : ℕ → ℤ) : BarChain := fun l =>
+  match l with
+  | [i,j] => if 1 ≤ i ∧ 1 ≤ j ∧ i+j = k then f (i-1) else 0
+  | _ => 0
+
+lemma pairDeg (k : ℕ) (f : ℕ → ℤ) : BarInDeg 2 k (pairC k f) := by
+  rintro (_|⟨i,_|⟨j,_|l⟩⟩) h <;> try rfl
+  simp [pairC]
+  intros
+  exfalso
+  apply h
+  simp [IsComp, listSum, AllPos, *]
+
+lemma dpair (k : ℕ) (f : ℕ → ℤ) : barDiff (pairC k f) [k] = -lin k (k-1) f := by
+  rw [singleD]
+  congr 1
+  apply sum_congr rfl
+  intro i hi
+  rw [mem_range] at hi
+  simp [pairC, show 1 ≤ k-(i+1) by omega, show i+1+(k-(i+1)) = k by omega]
+
+lemma realize (k : ℕ) (z : ℤ) (h : (binomGcd k : ℤ) ∣ z) :
+    ∃ g, BarInDeg 2 k g ∧ barDiff g [k] = z := by
+  obtain ⟨f,hf⟩ := (bez k (k-1) (-z)).mp (dvd_neg.mpr h)
+  exact ⟨pairC k f, pairDeg k f, by rw [dpair,hf,neg_neg]⟩
+
+lemma adjust (k : ℕ) (hk : 3 ≤ k) (z y : ℤ) (h : (binomGcd k : ℤ) ∣ z) :
+    ∃ g, BarInDeg 2 k g ∧ barDiff g [k] = z ∧ g [k-1,1] = y := by
+  obtain ⟨f,hf⟩ := (bez k (k-1) (-z)).mp (dvd_neg.mpr h)
+  let d := y - f (k-2)
+  let t (j i : ℕ) : ℤ := if i = j then d else 0
+  let g (i : ℕ) := f i + t (k-2) i - t 0 i
+  refine ⟨pairC k g, pairDeg k g, ?_, ?_⟩
+  · have eq : k.choose (k-2+1) = k.choose 1 := by
+      rw [show k-2+1 = k-1 by omega, Nat.choose_symm (by omega)]
+    rw [dpair]
+    unfold lin at *
+    simp only [g, t, mul_sub, mul_add, sum_sub_distrib, sum_add_distrib, hf, mul_ite, mul_zero,
+      sum_ite_eq', mem_range, if_pos (show k-2 < k-1 by omega),
+      if_pos (show 0 < k-1 by omega), eq]
+    ring
+  · simp [pairC, show 1 ≤ k-1 by omega, show k-1+1 = k by omega, g,t,d,
+      show k-1-1 = k-2 by omega, show k-2 ≠ 0 by omega]
+
+lemma iso {C : Type} {add : C → C → C} {cy bd : C → Prop} {m : ℕ} (φ : C → ℤ)
+    (ha : ∀ f g, φ (add f g) = φ f + φ g)
+    (hb : ∀ f, cy f → (bd f ↔ (m : ℤ) ∣ φ f))
+    (hs : ∀ z, ∃ f, cy f ∧ φ f = z) : HomologyIsoZMod add cy bd m := by
+  unfold HomologyIsoZMod
+  split
+  · intro f h
+    apply (hb f h).mpr
+    simp [*]
+  · exact ⟨φ,ha,hb,hs⟩
+
+lemma zeroB {p k : ℕ} {f : BarChain} (h : ∀ w, f w = 0) : BarIsBoundary p k f :=
+  ⟨Z,zdeg _ _, fun w => (dz w).trans (h w).symm⟩
+
+lemma ezeroB {p k : ℕ} {f : EvenBarChain} (h : ∀ w, f.1 w = 0)
+    (t : ∀ w, f.2 w = 0) : EvenBarIsBoundary p k f := by
+  refine ⟨(Z,Z), ⟨zdeg _ _, ?_⟩, fun w => (dz w).trans (h w).symm, ?_⟩
+  · split
+    · exact fun _ => rfl
+    · exact zdeg _ _
+  · intro w
+    simp only [evenBarDiff, dz, t]
+    simp [Z]
+
+lemma van {p k : ℕ} {f : BarChain} (hf : BarInDeg p k f) (h : k < p) :
+    ∀ w, f w = 0 := by
+  intro w
+  apply hf
+  rintro ⟨rfl,rfl,hp⟩
+  exact h.not_ge (lower w hp)
+
+lemma atZero {k : ℕ} {f : BarChain} (hf : BarInDeg 0 k f) (h : 1 ≤ k) :
+    ∀ w, f w = 0 := by
+  intro w
+  apply hf
+  intro hw
+  have := (c0 hw).2
+  omega
+
+lemma bottom {f : BarChain} (hf : BarInDeg 0 0 f) : BarIsCycle 0 0 f := by
+  refine ⟨hf,fun w => ?_⟩
+  by_contra hn
+  obtain ⟨l,hl,e,_,_⟩ := witnessD _ _ hn
+  exact hl (hf l (fun t => by have := t.1; omega))
+
+lemma o00 : HomologyIsoZMod barAdd (BarIsCycle 0 0) (BarIsBoundary 0 0) 0 := by
+  refine iso (fun f => f []) (fun _ _ => rfl) ?_ (fun z =>
+    ⟨pt [] z, bottom (ptdeg (by simp [IsComp, listSum, AllPos]) z), by simp [pt]⟩)
+  intro f hf
+  simp only [Nat.cast_zero, zero_dvd_iff]
+  constructor
+  · rintro ⟨g,_,hg⟩
+    exact (hg []).symm
+  · intro h
+    apply zeroB
+    apply extD hf.1 (zdeg 0 0)
+    intro w hw
+    rw [(c0 hw).1]
+    exact h
+
+lemma oneCy {k : ℕ} {f : BarChain} (h : BarInDeg 1 k f) (hk : 1 ≤ k) :
+    BarIsCycle 1 k f := ⟨h, atZero (degD h) hk⟩
+
+lemma basis1 (k : ℕ) (hk : 1 ≤ k) (z : ℤ) : BarInDeg 1 k (pt [k] z) :=
+  ptdeg (by simp [IsComp, listSum, AllPos,hk]) z
+
+lemma o1 (k : ℕ) (hk : 1 ≤ k) :
+    HomologyIsoZMod barAdd (BarIsCycle 1 k) (BarIsBoundary 1 k) (binomGcd k) := by
+  refine iso (fun f => f [k]) (fun _ _ => rfl) ?_ (fun z =>
+    ⟨pt [k] z, oneCy (basis1 k hk z) hk, by simp [pt]⟩)
+  intro f hf
+  constructor
+  · rintro ⟨g,_,hg⟩
+    rw [← hg]
+    exact divides g k
+  · intro h
+    obtain ⟨g,d,e⟩ := realize k _ h
+    refine ⟨g,d,extD (degD d) hf.1 ?_⟩
+    intro w hw
+    rw [(c1 hw).1]
+    exact e
+
+lemma e00 : HomologyIsoZMod evenBarAdd (EvenBarIsCycle 0 0) (EvenBarIsBoundary 0 0) 0 := by
+  refine iso (fun f => f.1 []) (fun _ _ => rfl) ?_ ?_
+  · intro f hf
+    simp only [Nat.cast_zero, zero_dvd_iff]
+    constructor
+    · rintro ⟨g,_,hg,_⟩
+      exact (hg []).symm
+    · intro h
+      apply ezeroB
+      · apply extD hf.1.1 (zdeg 0 0)
+        intro w hw
+        rw [(c0 hw).1]
+        exact h
+      · simpa only [if_true] using hf.1.2
+  · intro z
+    have d : BarInDeg 0 0 (pt [] z) := ptdeg (by simp [IsComp, listSum, AllPos]) z
+    refine ⟨(pt [] z,Z), ⟨⟨d, ?_⟩, (bottom d).2, ?_⟩, by simp [pt]⟩
+    · exact fun _ => rfl
+    · intro w
+      simp only [evenBarDiff, dz]
+      simp [pt]
+
+lemma e0 (k : ℕ) (hk : 1 ≤ k) :
+    HomologyIsoZMod evenBarAdd (EvenBarIsCycle 0 k) (EvenBarIsBoundary 0 k) 1 := by
+  intro f hf
+  have a := atZero hf.1.1 hk
+  have b : BarInDeg 0 (k-1) f.2 := by simpa [show k ≠ 0 by omega] using hf.1.2
+  by_cases he : k = 1
+  · subst k
+    let g : EvenBarChain := (pt [1] (-f.2 []),Z)
+    have dg : EvenBarInDeg 1 1 g := ⟨basis1 1 le_rfl _, zdeg 1 0⟩
+    have t := degE (k := 0) dg
+    refine ⟨g,dg,fun w => (atZero t.1 le_rfl w).trans (a w).symm, ?_⟩
+    apply extD (show BarInDeg 0 0 (evenBarDiff g).2 from t.2) b
+    intro w hw
+    rw [(c0 hw).1]
+    simp [g, evenBarDiff, dz, altSign, pt]
+  · exact ezeroB a (atZero b (by omega))
+
+lemma e11 : HomologyIsoZMod evenBarAdd (EvenBarIsCycle 1 1) (EvenBarIsBoundary 1 1) 1 := by
+  intro f hf
+  apply ezeroB
+  · apply extD hf.1.1 (zdeg 1 1)
+    intro w hw
+    rw [(c1 hw).1]
+    have h := hf.2.2 []
+    simp [evenBarDiff, dnil, altSign] at h
+    exact h
+  · exact van (show BarInDeg 1 0 f.2 from hf.1.2) (by decide)
+
+lemma e1surj (k : ℕ) (hk : 1 ≤ k) (z : ℤ) :
+    EvenBarIsCycle 1 (k+1) (pt [k+1] z, Z) := by
+  have dg : EvenBarInDeg 1 (k+1) (pt [k+1] z, Z) := ⟨basis1 _ (by omega) _, by
+    simp only [Nat.succ_ne_zero, ↓reduceIte, Nat.add_sub_cancel]
+    exact zdeg _ _⟩
+  have t := degE dg
+  simp only [EvenBarInDeg, Nat.succ_ne_zero, ↓reduceIte, Nat.add_sub_cancel] at t
+  exact ⟨dg, atZero t.1 (by omega), atZero t.2 hk⟩
+
+lemma e1b {k : ℕ} {f : EvenBarChain} (hf : EvenBarInDeg 1 (k+1) f)
+    (g : BarChain) (dg : BarInDeg 2 (k+1) g) (a : barDiff g [k+1] = f.1 [k+1])
+    (b : g [k,1] = f.2 [k]) : EvenBarIsBoundary 1 (k+1) f := by
+  have h : EvenBarInDeg 2 (k+1) (g,Z) := ⟨dg, by
+    simp only [Nat.succ_ne_zero, ↓reduceIte, Nat.add_sub_cancel]
+    exact zdeg _ _⟩
+  have t := degE h
+  refine ⟨(g,Z), h, extD t.1 hf.1 ?_, ?_⟩
+  · intro w hw
+    rw [(c1 hw).1]
+    exact a
+  · simp only [EvenBarInDeg, Nat.succ_ne_zero, ↓reduceIte, Nat.add_sub_cancel] at t hf
+    apply extD t.2 hf.2
+    intro w hw
+    rw [(c1 hw).1]
+    simp [evenBarDiff, dz, altSign, b]
+
+lemma D2 (g : BarChain) : barDiff g [2] = -(2 * g [1,1]) := by
+  simp [singleD,S]
+
+lemma e12 : HomologyIsoZMod evenBarAdd (EvenBarIsCycle 1 2) (EvenBarIsBoundary 1 2) 0 := by
+  refine iso (fun f => f.1 [2] + 2 * f.2 [1]) ?_ ?_ ?_
+  · intro f g
+    simp only [evenBarAdd,barAdd]
+    ring
+  · intro f hf
+    simp only [Nat.cast_zero, zero_dvd_iff]
+    constructor
+    · rintro ⟨g,_,u,v⟩
+      rw [← u, ← v]
+      simp [evenBarDiff, singleD, S, altSign]
+    · intro h
+      apply e1b (k := 1) hf.1 (pt [1,1] (f.2 [1])) (ptdeg (by simp [IsComp,listSum,AllPos]) _)
+      · rw [D2]
+        simp only [pt, ↓reduceIte, Nat.reduceAdd]
+        omega
+      · simp [pt]
+  · intro z
+    exact ⟨_, e1surj 1 le_rfl z, by simp [pt,Z]⟩
+
+lemma e1 (k : ℕ) (hk : 3 ≤ k) :
+    HomologyIsoZMod evenBarAdd (EvenBarIsCycle 1 k) (EvenBarIsBoundary 1 k) (binomGcd k) := by
+  obtain ⟨l,rfl⟩ := Nat.exists_eq_succ_of_ne_zero (show k ≠ 0 by omega)
+  refine iso (fun f => f.1 [l+1]) (fun _ _ => rfl) ?_
+    (fun z => ⟨_, e1surj l (by omega) z, by simp [pt]⟩)
+  intro f hf
+  constructor
+  · rintro ⟨g,_,hg,_⟩
+    rw [← hg]
+    exact divides g.1 _
+  · intro h
+    obtain ⟨g,d,a,b⟩ := adjust _ hk _ (f.2 [l]) h
+    exact e1b hf.1 g d a b
+
+lemma D3 (f : BarChain) : barDiff f [3] = -(3 * f [1,2] + 3 * f [2,1]) := by
+  rw [singleD,S]
+  norm_num [sum_range_succ, Nat.choose]
+
+lemma D12 (f : BarChain) : barDiff f [1,2] = 2 * f [1,1,1] := by
+  rw [dc, D2]
+  simp [S,tailC]
+
+lemma D21 (f : BarChain) : barDiff f [2,1] = -(2 * f [1,1,1]) := by
+  rw [dc, singleD]
+  simp [S]
+
+lemma ext22 {f g : BarChain} (hf : BarInDeg 2 2 f) (hg : BarInDeg 2 2 g)
+    (h : f [1,1] = g [1,1]) : ∀ w, f w = g w := by
+  apply extD hf hg
+  intro w hw
+  obtain ⟨i,j,rfl,s,a,b⟩ := c2 hw
+  rw [show i = 1 by omega, show j = 1 by omega]
+  exact h
+
+lemma ext23 {f g : BarChain} (hf : BarInDeg 2 3 f) (hg : BarInDeg 2 3 g)
+    (h : f [1,2] = g [1,2]) (t : f [2,1] = g [2,1]) : ∀ w, f w = g w := by
+  apply extD hf hg
+  intro w hw
+  obtain ⟨i,j,rfl,s,a,b⟩ := c2 hw
+  by_cases e : i = 1
+  · rw [e, show j = 2 by omega]
+    exact h
+  · rw [show i = 2 by omega, show j = 1 by omega]
+    exact t
+
+lemma vanish22 {f : BarChain} (h : BarIsCycle 2 2 f) : ∀ w, f w = 0 := by
+  apply ext22 h.1 (zdeg 2 2)
+  have e := h.2 [2]
+  rw [D2] at e
+  change f [1,1] = 0
+  omega
+
+lemma triple (z : ℤ) : BarInDeg 3 3 (pt [1,1,1] z) :=
+  ptdeg (by simp [IsComp, listSum, AllPos]) _
+
+lemma o23 : HomologyIsoZMod barAdd (BarIsCycle 2 3) (BarIsBoundary 2 3) 2 := by
+  refine iso (fun f => f [1,2]) (fun _ _ => rfl) ?_ ?_
+  · intro f hf
+    constructor
+    · rintro ⟨g,_,hg⟩
+      rw [← hg,D12]
+      exact ⟨g [1,1,1],rfl⟩
+    · rintro ⟨q,hq⟩
+      have h := hf.2 [3]
+      rw [D3] at h
+      norm_num at hq
+      refine ⟨_,triple q,ext23 (degD (triple q)) hf.1 ?_ ?_⟩
+      · rw [D12]
+        simp [pt,hq]
+      · rw [D21]
+        simp only [pt,↓reduceIte]
+        omega
+  · intro z
+    let f := pairC 3 (fun i => if i = 0 then z else -z)
+    have d : BarInDeg 2 3 f := pairDeg _ _
+    refine ⟨f,⟨d,extD (degD d) (zdeg 1 3) ?_⟩,by simp [f,pairC]⟩
+    intro w hw
+    rw [(c1 hw).1,D3]
+    simp [f,pairC]
+
+lemma e22 : HomologyIsoZMod evenBarAdd (EvenBarIsCycle 2 2) (EvenBarIsBoundary 2 2) 1 := by
+  intro f hf
+  exact ezeroB (vanish22 ⟨hf.1.1,hf.2.1⟩) (van (show BarInDeg 2 1 f.2 from hf.1.2) (by decide))
+
+lemma e23 : HomologyIsoZMod evenBarAdd (EvenBarIsCycle 2 3) (EvenBarIsBoundary 2 3) 1 := by
+  intro f hf
+  have a := hf.2.1 [3]
+  have b := hf.2.2 [2]
+  simp only [evenBarDiff,D3] at a
+  change barDiff f.2 [2] + 1 * f.1 [2,1] = 0 at b
+  rw [D2] at b
+  let g : EvenBarChain := (pt [1,1,1] (-f.2 [1,1]),Z)
+  have d : EvenBarInDeg 3 3 g := ⟨triple _,zdeg 3 2⟩
+  have t := degE (k := 2) d
+  refine ⟨g,d,ext23 t.1 hf.1.1 ?_ ?_,
+    ext22 (show BarInDeg 2 2 (evenBarDiff g).2 from t.2) hf.1.2 ?_⟩
+  · simp only [g,evenBarDiff,D12,pt,↓reduceIte]
+    omega
+  · simp only [g,evenBarDiff,D21,pt,↓reduceIte]
+    omega
+  · simp [g,evenBarDiff,dz,altSign,pt]
+
+end BarProof
+
+open BarProof
+
+theorem OMA.solution : type_of% @OMA.S_mo_326340.main := by
+  refine ⟨⟨gamma, dd, fun c m w => ⟨rr c.1 m w, rr c.2 m w⟩,
+      fun p c hc m w h => ⟨hom p c.1 hc.1 m w h, hom p c.2 hc.2 m w h⟩,
+      fun c w => rz c.1 w⟩,
+    ⟨o00, ?_, ?_, o1 1 le_rfl, fun k hk => o1 k (by omega), pp, mixed⟩,
+    ⟨ee, e00, e0, e11, e12, e1⟩,
+    ⟨?_, o23, e22, e23⟩, ?_, ?_⟩
+  · intro k hk f hf
+    exact zeroB (atZero hf.1 hk)
+  · intro p k h f hf
+    exact zeroB (van hf.1 h)
+  · intro f hf
+    exact zeroB (vanish22 hf)
+  · intro d _
+    constructor
+    · intro f g h k
+      simpa [polyMulShift] using h (k+d)
+    · intro h
+      constructor
+      · intro hh
+        refine ⟨fun i => h (i+d), fun k => ?_⟩
+        unfold polyMulShift
+        split
+        · simp only [Nat.sub_add_cancel (show d ≤ k by omega)]
+        · exact (hh k (by omega)).symm
+      · rintro ⟨f,hf⟩ k hk
+        rw [← hf]
+        simp [polyMulShift,hk.not_ge]
+  · intro n _
+    refine ⟨by simp [rationalEMDim], by simp [rationalEMDim], ?_⟩
+    intro r p q hr
+    by_cases h : p < r
+    · exact Or.inr (Or.inr h)
+    · left
+      simp [rationalEMDim, show p ≠ 0 by omega, show p ≠ 1 by omega]

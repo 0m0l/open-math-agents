@@ -1,109 +1,72 @@
 import OMAStatements.S_mo_244470
+import Mathlib
 
-namespace OMA.S_mo_244470
+open OMA.S_mo_244470
 
-private theorem posetHom_ext {P Q : FinPos} {f g : PosetHom P Q} (h : ∀ x, f.toFun x = g.toFun x) :
-    f = g := by
-  cases f; cases g; congr; exact funext h
+namespace OMA.P_mo_244470
 
-/-! ### Part 1: Embeddings of Δ, G, □, Ω_pos into FinPosCat -/
+theorem hext {P Q : FinPos} {u v : PosetHom P Q} (h : u.toFun = v.toFun) : u = v := by
+  cases u; cases v; cases h; rfl
 
-private theorem part1_globe_faithful : IsFaithful globeToFinPos := by
-  intro m n f g hfg
-  let m' : Nat := m
-  let n' : Nat := n
-  cases f with
-  | id =>
-    cases g with
-    | id => rfl
-    | face h _ => exact absurd h (Nat.lt_irrefl _)
-  | face h1 s1 =>
-    cases g with
-    | id => exact absurd h1 (Nat.lt_irrefl _)
-    | face h2 s2 =>
-      have htop := congrArg (fun (φ : PosetHom (globePoset m') (globePoset n')) =>
-        (φ.toFun ⟨2 * m', Nat.lt_succ_self (2 * m')⟩).val) hfg
-      dsimp only [globeToFinPos, globeMapFin] at htop
-      rw [dif_neg (Nat.lt_irrefl (2 * m')), dif_neg (Nat.lt_irrefl (2 * m'))] at htop
-      cases s1 <;> cases s2
-      · rfl
-      · simp at htop
-      · simp at htop
-      · rfl
+abbrev GS (P : FinPos) {A Q : FinPos} (j : DownClosedEmb A Q) : Type :=
+  Fin P.card ⊕ {q : Fin Q.card // ∀ a, j.toHom.toFun a ≠ q}
 
-/-! ### Part 2a: Pushouts Along Downward-Closed Embeddings in FinPosCat -/
+def gleB {A P Q : FinPos} (i : DownClosedEmb A P) (j : DownClosedEmb A Q) :
+    GS P j → GS P j → Bool
+  | Sum.inl p, Sum.inl p' => P.le p p'
+  | Sum.inl p, Sum.inr q => (List.finRange A.card).any
+      (fun a => P.le p (i.toHom.toFun a) && Q.le (j.toHom.toFun a) q.1)
+  | Sum.inr _, Sum.inl _ => false
+  | Sum.inr q, Sum.inr q' => Q.le q.1 q'.1
 
-private def findPreimage {A Q : FinPos} (j : DownClosedEmb A Q) (q : Fin Q.card) : Option (Fin A.card) :=
-  (List.finRange A.card).find? (fun a => decide (j.toHom.toFun a = q))
+theorem gleB_mix {A P Q : FinPos} (i : DownClosedEmb A P) (j : DownClosedEmb A Q)
+    (p : Fin P.card) (q : {q : Fin Q.card // ∀ a, j.toHom.toFun a ≠ q}) :
+    gleB i j (Sum.inl p) (Sum.inr q) = true ↔
+      ∃ a, P.le p (i.toHom.toFun a) = true ∧ Q.le (j.toHom.toFun a) q.1 = true := by
+  simp [gleB, List.any_eq_true]
 
-private theorem findPreimage_some {A Q : FinPos} (j : DownClosedEmb A Q) {q : Fin Q.card} {a : Fin A.card}
-    (h : findPreimage j q = some a) : j.toHom.toFun a = q := by
-  dsimp only [findPreimage] at h
-  have h1 := List.find?_some h
-  exact of_decide_eq_true h1
+theorem gle_refl {A P Q : FinPos} (i : DownClosedEmb A P) (j : DownClosedEmb A Q) :
+    ∀ s, gleB i j s s = true
+  | Sum.inl p => P.le_refl p
+  | Sum.inr q => Q.le_refl q.1
 
-private theorem findPreimage_none {A Q : FinPos} (j : DownClosedEmb A Q) {q : Fin Q.card}
-    (h : findPreimage j q = none) (a : Fin A.card) : j.toHom.toFun a ≠ q := by
-  intro heq
-  have h1 := List.find?_eq_none.mp h a (List.mem_finRange a)
-  rw [decide_eq_true heq] at h1
-  exact h1 rfl
+theorem gle_antisymm {A P Q : FinPos} (i : DownClosedEmb A P) (j : DownClosedEmb A Q) :
+    ∀ s t, gleB i j s t = true → gleB i j t s = true → s = t
+  | Sum.inl p, Sum.inl p', h1, h2 => congrArg Sum.inl (P.le_antisymm _ _ h1 h2)
+  | Sum.inl _, Sum.inr _, _, h2 => by simp [gleB] at h2
+  | Sum.inr _, Sum.inl _, h1, _ => by simp [gleB] at h1
+  | Sum.inr q, Sum.inr q', h1, h2 => congrArg Sum.inr (Subtype.ext (Q.le_antisymm _ _ h1 h2))
 
-private theorem findPreimage_eq_some_of_eq {A Q : FinPos} (j : DownClosedEmb A Q) (a : Fin A.card) :
-    findPreimage j (j.toHom.toFun a) = some a := by
-  cases h : findPreimage j (j.toHom.toFun a) with
-  | none => exact absurd rfl (findPreimage_none j h a)
-  | some a' =>
-    have heq := findPreimage_some j h
-    rw [j.injective a' a heq]
+theorem gle_trans {A P Q : FinPos} (i : DownClosedEmb A P) (j : DownClosedEmb A Q) :
+    ∀ s t u, gleB i j s t = true → gleB i j t u = true → gleB i j s u = true
+  | Sum.inl p, Sum.inl p', Sum.inl p'', h1, h2 => P.le_trans _ _ _ h1 h2
+  | Sum.inl p, Sum.inl p', Sum.inr q, h1, h2 => by
+      rw [gleB_mix] at h2 ⊢
+      obtain ⟨a, ha1, ha2⟩ := h2
+      exact ⟨a, P.le_trans _ _ _ h1 ha1, ha2⟩
+  | Sum.inl _, Sum.inr _, Sum.inl _, _, h2 => by simp [gleB] at h2
+  | Sum.inl p, Sum.inr q, Sum.inr q', h1, h2 => by
+      rw [gleB_mix] at h1 ⊢
+      obtain ⟨a, ha1, ha2⟩ := h1
+      exact ⟨a, ha1, Q.le_trans _ _ _ ha2 h2⟩
+  | Sum.inr _, Sum.inl _, _, h1, _ => by simp [gleB] at h1
+  | Sum.inr _, Sum.inr _, Sum.inl _, _, h2 => by simp [gleB] at h2
+  | Sum.inr q, Sum.inr q', Sum.inr q'', h1, h2 => Q.le_trans _ _ _ h1 h2
 
-/-- Index of an element in a list (0-based, returns `l.length` if absent). -/
-private def idxOf {α : Type} [DecidableEq α] : List α → α → Nat
-  | [], _ => 0
-  | x :: xs, y => if x = y then 0 else idxOf xs y + 1
+def gR {A P Q : FinPos} (i : DownClosedEmb A P) (j : DownClosedEmb A Q) {n : Nat}
+    (e : GS P j ≃ Fin n) : FinPos where
+  card := n
+  le x y := gleB i j (e.symm x) (e.symm y)
+  le_refl x := gle_refl i j _
+  le_antisymm x y h1 h2 := e.symm.injective (gle_antisymm i j _ _ h1 h2)
+  le_trans x y z h1 h2 := gle_trans i j _ _ _ h1 h2
 
-private theorem idxOf_lt {α : Type} [DecidableEq α] {l : List α} {y : α} (h : y ∈ l) :
-    idxOf l y < l.length := by
-  induction l with
-  | nil => cases h
-  | cons x xs ih =>
-    dsimp only [idxOf, List.length_cons]
-    by_cases hxy : x = y
-    · rw [if_pos hxy]; exact Nat.zero_lt_succ _
-    · rw [if_neg hxy]
-      cases h with
-      | head => exact absurd rfl hxy
-      | tail _ hmem => exact Nat.succ_lt_succ (ih hmem)
+theorem hR {A P Q : FinPos} (i : DownClosedEmb A P) (j : DownClosedEmb A Q) {n : Nat}
+    (e : GS P j ≃ Fin n) (s t : GS P j) : (gR i j e).le (e s) (e t) = gleB i j s t := by
+  simp [gR]
 
-private theorem getElem_idxOf {α : Type} [DecidableEq α] {l : List α} {y : α} (h : y ∈ l) :
-    l[idxOf l y]'(idxOf_lt h) = y := by
-  induction l with
-  | nil => cases h
-  | cons x xs ih =>
-    dsimp only [idxOf]
-    by_cases hxy : x = y
-    · simp only [if_pos hxy, List.getElem_cons_zero]; exact hxy
-    · simp only [if_neg hxy, List.getElem_cons_succ]
-      cases h with
-      | head => exact absurd rfl hxy
-      | tail _ hmem => exact ih hmem
-
-private theorem idxOf_getElem {α : Type} [DecidableEq α] {l : List α} (hnd : l.Nodup)
-    (k : Nat) (hk : k < l.length) : idxOf l (l[k]'hk) = k := by
-  induction l generalizing k with
-  | nil => cases hk
-  | cons x xs ih =>
-    cases hnd with
-    | cons hx hnd' =>
-      cases k with
-      | zero => dsimp only [idxOf, List.getElem_cons_zero]; rw [if_pos rfl]
-      | succ k' =>
-        dsimp only [idxOf, List.getElem_cons_succ]
-        have hne : x ≠ xs[k']'(Nat.lt_of_succ_lt_succ hk) := fun heq =>
-          hx _ (List.getElem_mem _) heq
-        rw [if_neg hne, ih hnd' k' (Nat.lt_of_succ_lt_succ hk)]
-
-private theorem part2a_pushout (A P Q : FinPos) (i : DownClosedEmb A P) (j : DownClosedEmb A Q) :
+theorem glue (A P Q : FinPos) (i : DownClosedEmb A P) (j : DownClosedEmb A Q) {n : Nat}
+    (e : GS P j ≃ Fin n) :
     ∃ (R : FinPos) (inl : DownClosedEmb P R) (inr : DownClosedEmb Q R),
       IsPushout (C := FinPosCat) i.toHom j.toHom inl.toHom inr.toHom ∧
       ∀ (p : Fin P.card) (q : Fin Q.card),
@@ -111,508 +74,312 @@ private theorem part2a_pushout (A P Q : FinPos) (i : DownClosedEmb A P) (j : Dow
         (∀ a : Fin A.card, j.toHom.toFun a ≠ q) →
         R.le (inl.toHom.toFun p) (inr.toHom.toFun q) = false ∧
         R.le (inr.toHom.toFun q) (inl.toHom.toFun p) = false := by
-  let qRest : List (Fin Q.card) :=
-    (List.finRange Q.card).filter (fun q => (findPreimage j q).isNone)
-  have hqRest_nodup : qRest.Nodup := (List.nodup_finRange Q.card).filter _
-  have hqRest_mem : ∀ q : Fin Q.card, q ∈ qRest ↔ findPreimage j q = none := by
-    intro q
-    dsimp only [qRest]
-    rw [List.mem_filter]
+  classical
+  obtain ⟨g, hg1, hg2⟩ : ∃ g : Fin Q.card → Fin n,
+      (∀ a, g (j.toHom.toFun a) = e (Sum.inl (i.toHom.toFun a))) ∧
+      (∀ q (h : ∀ a, j.toHom.toFun a ≠ q), g q = e (Sum.inr ⟨q, h⟩)) := by
+    refine ⟨fun q => if h : ∃ a, j.toHom.toFun a = q then e (Sum.inl (i.toHom.toFun h.choose))
+      else e (Sum.inr ⟨q, fun a ha => h ⟨a, ha⟩⟩), ?_, ?_⟩
+    · intro a
+      have h : ∃ a', j.toHom.toFun a' = j.toHom.toFun a := ⟨a, rfl⟩
+      dsimp only
+      rw [dif_pos h, j.injective _ _ h.choose_spec]
+    · intro q h
+      dsimp only
+      rw [dif_neg (fun ⟨a, ha⟩ => h a ha)]
+  have hcase : ∀ q : Fin Q.card, (∃ a, j.toHom.toFun a = q) ∨ (∀ a, j.toHom.toFun a ≠ q) :=
+    fun q => (em _).imp id (fun h a ha => h ⟨a, ha⟩)
+  have hRe := hR i j e
+  refine ⟨gR i j e, ⟨⟨fun p => e (Sum.inl p), ?_⟩, ?_, ?_, ?_⟩, ⟨⟨g, ?_⟩, ?_, ?_, ?_⟩, ⟨?_, ?_⟩, ?_⟩
+  -- inl monotone
+  · intro x y h
+    rw [hRe]; exact h
+  -- inl injective
+  · intro a b h
+    exact Sum.inl_injective (e.injective h)
+  -- inl reflects
+  · intro a b h
+    rw [hRe] at h; exact h
+  -- inl downClosed
+  · intro a x h
+    obtain ⟨s, rfl⟩ := e.surjective x
+    rw [hRe] at h
+    cases s with
+    | inl p => exact ⟨p, rfl⟩
+    | inr q => simp [gleB] at h
+  -- inr monotone
+  · intro q q' h
+    rcases hcase q with ⟨a, rfl⟩ | hq <;> rcases hcase q' with ⟨a', rfl⟩ | hq'
+    · rw [hg1, hg1, hRe]
+      exact i.toHom.monotone _ _ (j.reflects _ _ h)
+    · rw [hg1, hg2 _ hq', hRe, gleB_mix]
+      exact ⟨a, P.le_refl _, h⟩
+    · exfalso
+      obtain ⟨a'', ha''⟩ := j.downClosed a' q h
+      exact hq a'' ha''
+    · rw [hg2 _ hq, hg2 _ hq', hRe]; exact h
+  -- inr injective
+  · intro q q' h
+    dsimp only at h
+    rcases hcase q with ⟨a, rfl⟩ | hq <;> rcases hcase q' with ⟨a', rfl⟩ | hq'
+    · rw [hg1, hg1] at h
+      have := Sum.inl_injective (e.injective h)
+      rw [i.injective _ _ this]
+    · rw [hg1, hg2 _ hq'] at h
+      exact absurd (e.injective h) Sum.inl_ne_inr
+    · rw [hg2 _ hq, hg1] at h
+      exact absurd (e.injective h) Sum.inr_ne_inl
+    · rw [hg2 _ hq, hg2 _ hq'] at h
+      exact congrArg Subtype.val (Sum.inr_injective (e.injective h))
+  -- inr reflects
+  · intro q q' h
+    dsimp only at h
+    rcases hcase q with ⟨a, rfl⟩ | hq <;> rcases hcase q' with ⟨a', rfl⟩ | hq'
+    · rw [hg1, hg1, hRe] at h
+      exact j.toHom.monotone _ _ (i.reflects _ _ h)
+    · rw [hg1, hg2 _ hq', hRe, gleB_mix] at h
+      obtain ⟨a'', h1, h2⟩ := h
+      exact Q.le_trans _ _ _ (j.toHom.monotone _ _ (i.reflects _ _ h1)) h2
+    · rw [hg2 _ hq, hg1, hRe] at h
+      simp [gleB] at h
+    · rw [hg2 _ hq, hg2 _ hq', hRe] at h; exact h
+  -- inr downClosed
+  · intro q x h
+    dsimp only at h ⊢
+    obtain ⟨s, rfl⟩ := e.surjective x
+    rcases hcase q with ⟨a, rfl⟩ | hq
+    · rw [hg1, hRe] at h
+      cases s with
+      | inl p =>
+        obtain ⟨a'', rfl⟩ := i.downClosed a p h
+        exact ⟨j.toHom.toFun a'', hg1 a''⟩
+      | inr q'' => simp [gleB] at h
+    · rw [hg2 _ hq, hRe] at h
+      cases s with
+      | inl p =>
+        rw [gleB_mix] at h
+        obtain ⟨a, h1, _⟩ := h
+        obtain ⟨a'', rfl⟩ := i.downClosed a p h1
+        exact ⟨_, hg1 a''⟩
+      | inr q'' => exact ⟨q''.1, hg2 _ q''.2⟩
+  -- pushout commutes
+  · apply hext
+    funext a
+    exact (hg1 a).symm
+  -- universal property
+  · intro Z u v huv
+    have huv' : ∀ a, u.toFun (i.toHom.toFun a) = v.toFun (j.toHom.toFun a) :=
+      fun a => congrFun (congrArg PosetHom.toFun huv) a
+    let wF : Fin n → Fin Z.card := fun x => Sum.elim u.toFun (fun q => v.toFun q.1) (e.symm x)
+    have hw : ∀ s, wF (e s) = Sum.elim u.toFun (fun q => v.toFun q.1) s := by
+      intro s; simp [wF]
+    have hmono : ∀ x y, (gR i j e).le x y = true → Z.le (wF x) (wF y) = true := by
+      intro x y h
+      obtain ⟨s, rfl⟩ := e.surjective x
+      obtain ⟨t, rfl⟩ := e.surjective y
+      rw [hw, hw]
+      rw [hRe] at h
+      cases s with
+      | inl p =>
+        cases t with
+        | inl p' => exact u.monotone _ _ h
+        | inr q =>
+          rw [gleB_mix] at h
+          obtain ⟨a, h1, h2⟩ := h
+          have k1 := u.monotone _ _ h1
+          rw [huv' a] at k1
+          exact Z.le_trans _ _ _ k1 (v.monotone _ _ h2)
+      | inr q =>
+        cases t with
+        | inl p' => simp [gleB] at h
+        | inr q' => exact v.monotone _ _ h
+    refine ⟨⟨wF, hmono⟩, ?_, ?_, ?_⟩
+    · apply hext
+      funext p
+      show wF (e (Sum.inl p)) = u.toFun p
+      rw [hw]; rfl
+    · apply hext
+      funext q
+      show wF (g q) = v.toFun q
+      rcases hcase q with ⟨a, rfl⟩ | hq
+      · rw [hg1, hw]; exact huv' a
+      · rw [hg2 _ hq, hw]; rfl
+    · intro w' h1 h2
+      apply hext
+      funext x
+      obtain ⟨s, rfl⟩ := e.surjective x
+      show w'.toFun (e s) = wF (e s)
+      rw [hw]
+      cases s with
+      | inl p => exact congrFun (congrArg PosetHom.toFun h1) p
+      | inr q =>
+        have := congrFun (congrArg PosetHom.toFun h2) q.1
+        change w'.toFun (g q.1) = v.toFun q.1 at this
+        rw [hg2 _ q.2] at this
+        exact this
+  -- separation
+  · intro p q hp hq
+    show (gR i j e).le (e (Sum.inl p)) (g q) = false ∧ (gR i j e).le (g q) (e (Sum.inl p)) = false
+    rw [hg2 _ hq, hRe, hRe]
     constructor
-    · intro ⟨_, h⟩; cases hfp : findPreimage j q with | none => rfl | some _ => rw [hfp] at h; cases h
-    · intro h; exact ⟨List.mem_finRange q, by rw [h]; rfl⟩
-  let rCard := P.card + qRest.length
-  let rLe : Fin rCard → Fin rCard → Bool := fun x y =>
-    if hx : x.val < P.card then
-      if hy : y.val < P.card then
-        P.le ⟨x.val, hx⟩ ⟨y.val, hy⟩
-      else
-        match findPreimage i ⟨x.val, hx⟩ with
-        | some a => Q.le (j.toHom.toFun a) (qRest[y.val - P.card]'(by omega))
-        | none => false
-    else
-      if hy : y.val < P.card then
-        false
-      else
-        Q.le (qRest[x.val - P.card]'(by omega)) (qRest[y.val - P.card]'(by omega))
-  let R : FinPos :=
-    { card := rCard
-      le := rLe
-      le_refl := fun x => by
-        dsimp only [rLe]
-        by_cases hx : x.val < P.card
-        · rw [dif_pos hx, dif_pos hx]; exact P.le_refl _
-        · rw [dif_neg hx, dif_neg hx]; exact Q.le_refl _
-      le_antisymm := fun x y hxy hyx => by
-        dsimp only [rLe] at hxy hyx
-        by_cases hx : x.val < P.card <;> by_cases hy : y.val < P.card
-        · rw [dif_pos hx, dif_pos hy] at hxy; rw [dif_pos hy, dif_pos hx] at hyx
-          have h := P.le_antisymm ⟨x.val, hx⟩ ⟨y.val, hy⟩ hxy hyx
-          have hv := congrArg Fin.val h
-          exact Fin.ext hv
-        · rw [dif_neg hy, dif_pos hx] at hyx; exact Bool.noConfusion hyx
-        · rw [dif_neg hx, dif_pos hy] at hxy; exact Bool.noConfusion hxy
-        · rw [dif_neg hx, dif_neg hy] at hxy; rw [dif_neg hy, dif_neg hx] at hyx
-          have h := Q.le_antisymm _ _ hxy hyx
-          have hidx := congrArg (idxOf qRest) h
-          rw [idxOf_getElem hqRest_nodup, idxOf_getElem hqRest_nodup] at hidx
-          exact Fin.ext (by omega)
-      le_trans := fun x y z hxy hyz => by
-        dsimp only [rLe] at hxy hyz ⊢
-        by_cases hx : x.val < P.card <;> by_cases hy : y.val < P.card <;> by_cases hz : z.val < P.card
-        · rw [dif_pos hx, dif_pos hy] at hxy; rw [dif_pos hy, dif_pos hz] at hyz; rw [dif_pos hx, dif_pos hz]
-          exact P.le_trans _ _ _ hxy hyz
-        · rw [dif_pos hx, dif_pos hy] at hxy; rw [dif_pos hy, dif_neg hz] at hyz; rw [dif_pos hx, dif_neg hz]
-          cases hfy : findPreimage i ⟨y.val, hy⟩ with
-          | none => rw [hfy] at hyz; exact Bool.noConfusion hyz
-          | some a =>
-            rw [hfy] at hyz
-            have hya : i.toHom.toFun a = ⟨y.val, hy⟩ := findPreimage_some i hfy
-            obtain ⟨a', ha'⟩ := i.downClosed a ⟨x.val, hx⟩ (hya.symm ▸ hxy)
-            have hfx : findPreimage i ⟨x.val, hx⟩ = some a' := ha' ▸ findPreimage_eq_some_of_eq i a'
-            rw [hfx]
-            have ha'a : A.le a' a = true := i.reflects a' a (by rw [ha', hya]; exact hxy)
-            exact Q.le_trans _ _ _ (j.toHom.monotone a' a ha'a) hyz
-        · rw [dif_neg hy, dif_pos hz] at hyz; exact Bool.noConfusion hyz
-        · rw [dif_pos hx, dif_neg hy] at hxy; rw [dif_neg hy, dif_neg hz] at hyz; rw [dif_pos hx, dif_neg hz]
-          cases hfx : findPreimage i ⟨x.val, hx⟩ with
-          | none => rw [hfx] at hxy; exact Bool.noConfusion hxy
-          | some a =>
-            rw [hfx] at hxy
-            exact Q.le_trans _ _ _ hxy hyz
-        · rw [dif_neg hx, dif_pos hy] at hxy; exact Bool.noConfusion hxy
-        · rw [dif_neg hx, dif_pos hy] at hxy; exact Bool.noConfusion hxy
-        · rw [dif_neg hy, dif_pos hz] at hyz; exact Bool.noConfusion hyz
-        · rw [dif_neg hx, dif_neg hy] at hxy; rw [dif_neg hy, dif_neg hz] at hyz; rw [dif_neg hx, dif_neg hz]
-          exact Q.le_trans _ _ _ hxy hyz }
-  let inlHom : PosetHom P R :=
-    { toFun := fun p => ⟨p.val, by dsimp only [R, rCard]; omega⟩
-      monotone := fun p1 p2 h => by
-        dsimp only [R, rLe]
-        rw [dif_pos p1.isLt, dif_pos p2.isLt]; exact h }
-  let inl : DownClosedEmb P R :=
-    { toHom := inlHom
-      injective := fun p1 p2 h => by
-        have hv := congrArg Fin.val h
-        exact Fin.ext hv
-      reflects := fun p1 p2 h => by
-        dsimp only [R, rLe, inlHom] at h
-        rw [dif_pos p1.isLt, dif_pos p2.isLt] at h; exact h
-      downClosed := fun p r hr => by
-        dsimp only [R, rLe, inlHom] at hr
-        by_cases hrp : r.val < P.card
-        · exact ⟨⟨r.val, hrp⟩, Fin.ext rfl⟩
-        · rw [dif_neg hrp, dif_pos p.isLt] at hr; exact Bool.noConfusion hr }
-  let inrFun : Fin Q.card → Fin R.card := fun q =>
-    match h : findPreimage j q with
-    | some a => ⟨(i.toHom.toFun a).val, by dsimp only [R, rCard]; omega⟩
-    | none => ⟨P.card + idxOf qRest q, by
-        have hmem : q ∈ qRest := (hqRest_mem q).mpr h
-        have hlt := idxOf_lt hmem
-        dsimp only [R, rCard]; omega⟩
-  have hinr_some : ∀ q a, findPreimage j q = some a → (inrFun q).val = (i.toHom.toFun a).val := by
-    intro q a h; dsimp only [inrFun]; split
-    · next a' h' => rw [h] at h'; cases h'; rfl
-    · next h' => rw [h] at h'; cases h'
-  have hinr_none : ∀ q, findPreimage j q = none → (inrFun q).val = P.card + idxOf qRest q := by
-    intro q h; dsimp only [inrFun]; split
-    · next a' h' => rw [h] at h'; cases h'
+    · rw [Bool.eq_false_iff]
+      intro h
+      rw [gleB_mix] at h
+      obtain ⟨a, h1, _⟩ := h
+      obtain ⟨a', ha'⟩ := i.downClosed a p h1
+      exact hp a' ha'
     · rfl
-  have hinr_le : ∀ q1 q2 : Fin Q.card, R.le (inrFun q1) (inrFun q2) = Q.le q1 q2 := by
-    intro q1 q2
-    cases h1 : findPreimage j q1 with
-    | some a1 =>
-      have hv1 := hinr_some q1 a1 h1
-      have hq1 : j.toHom.toFun a1 = q1 := findPreimage_some j h1
-      cases h2 : findPreimage j q2 with
-      | some a2 =>
-        have hv2 := hinr_some q2 a2 h2
-        have hq2 : j.toHom.toFun a2 = q2 := findPreimage_some j h2
-        dsimp only [R, rLe]
-        rw [dif_pos (by omega), dif_pos (by omega)]
-        have he1 : (⟨(inrFun q1).val, by omega⟩ : Fin P.card) = i.toHom.toFun a1 := Fin.ext hv1
-        have he2 : (⟨(inrFun q2).val, by omega⟩ : Fin P.card) = i.toHom.toFun a2 := Fin.ext hv2
-        rw [he1, he2]
-        cases hq : Q.le q1 q2
-        · cases hp : P.le (i.toHom.toFun a1) (i.toHom.toFun a2)
-          · rfl
-          · have ha := i.reflects a1 a2 hp
-            have hq' := j.toHom.monotone a1 a2 ha
-            rw [hq1, hq2, hq] at hq'; exact Bool.noConfusion hq'
-        · rw [← hq1, ← hq2] at hq
-          exact i.toHom.monotone a1 a2 (j.reflects a1 a2 hq)
-      | none =>
-        have hv2 := hinr_none q2 h2
-        have hmem2 : q2 ∈ qRest := (hqRest_mem q2).mpr h2
-        dsimp only [R, rLe]
-        rw [dif_pos (by omega), dif_neg (by omega)]
-        have he1 : (⟨(inrFun q1).val, by omega⟩ : Fin P.card) = i.toHom.toFun a1 := Fin.ext hv1
-        rw [he1, findPreimage_eq_some_of_eq i a1]
-        dsimp only
-        rw [hq1]
-        have hsub : (inrFun q2).val - P.card = idxOf qRest q2 := by omega
-        simp only [hsub, getElem_idxOf hmem2]
-    | none =>
-      have hv1 := hinr_none q1 h1
-      have hmem1 : q1 ∈ qRest := (hqRest_mem q1).mpr h1
-      cases h2 : findPreimage j q2 with
-      | some a2 =>
-        have hv2 := hinr_some q2 a2 h2
-        have hq2 : j.toHom.toFun a2 = q2 := findPreimage_some j h2
-        dsimp only [R, rLe]
-        rw [dif_neg (by omega), dif_pos (by omega)]
-        cases hq : Q.le q1 q2
-        · rfl
-        · obtain ⟨a1, ha1⟩ := j.downClosed a2 q1 (hq2.symm ▸ hq)
-          exact absurd ha1 (findPreimage_none j h1 a1)
-      | none =>
-        have hv2 := hinr_none q2 h2
-        have hmem2 : q2 ∈ qRest := (hqRest_mem q2).mpr h2
-        dsimp only [R, rLe]
-        rw [dif_neg (by omega), dif_neg (by omega)]
-        have hsub1 : (inrFun q1).val - P.card = idxOf qRest q1 := by omega
-        have hsub2 : (inrFun q2).val - P.card = idxOf qRest q2 := by omega
-        simp only [hsub1, hsub2, getElem_idxOf hmem1, getElem_idxOf hmem2]
-  let inrHom : PosetHom Q R :=
-    { toFun := inrFun
-      monotone := fun q1 q2 h => by rw [hinr_le]; exact h }
-  let inr : DownClosedEmb Q R :=
-    { toHom := inrHom
-      injective := fun q1 q2 h => by
-        dsimp only [inrHom] at h
-        have h1 : R.le (inrFun q1) (inrFun q2) = true := by rw [h]; exact R.le_refl _
-        have h2 : R.le (inrFun q2) (inrFun q1) = true := by rw [h]; exact R.le_refl _
-        rw [hinr_le] at h1 h2
-        exact Q.le_antisymm q1 q2 h1 h2
-      reflects := fun q1 q2 h => by
-        dsimp only [inrHom] at h; rwa [hinr_le] at h
-      downClosed := fun q r hr => by
-        dsimp only [inrHom] at hr
-        by_cases hrp : r.val < P.card
-        · cases hq : findPreimage j q with
-          | some a =>
-            have hv := hinr_some q a hq
-            dsimp only [R, rLe] at hr
-            rw [dif_pos hrp, dif_pos (by omega)] at hr
-            have heq : (⟨(inrFun q).val, by omega⟩ : Fin P.card) = i.toHom.toFun a := Fin.ext hv
-            rw [heq] at hr
-            obtain ⟨a', ha'⟩ := i.downClosed a ⟨r.val, hrp⟩ hr
-            refine ⟨j.toHom.toFun a', ?_⟩
-            apply Fin.ext
-            dsimp only [inrHom]
-            rw [hinr_some (j.toHom.toFun a') a' (findPreimage_eq_some_of_eq j a')]
-            exact congrArg Fin.val ha'
-          | none =>
-            have hv := hinr_none q hq
-            dsimp only [R, rLe] at hr
-            rw [dif_pos hrp, dif_neg (by omega)] at hr
-            cases hfr : findPreimage i ⟨r.val, hrp⟩ with
-            | none => rw [hfr] at hr; exact Bool.noConfusion hr
-            | some a' =>
-              have hr' : i.toHom.toFun a' = ⟨r.val, hrp⟩ := findPreimage_some i hfr
-              refine ⟨j.toHom.toFun a', ?_⟩
-              apply Fin.ext
-              dsimp only [inrHom]
-              rw [hinr_some (j.toHom.toFun a') a' (findPreimage_eq_some_of_eq j a')]
-              exact congrArg Fin.val hr'
-        · let q' := qRest[r.val - P.card]'(by have := r.isLt; dsimp only [R, rCard] at this; omega)
-          have hq'_none : findPreimage j q' = none := (hqRest_mem q').mp (List.getElem_mem _)
-          refine ⟨q', ?_⟩
-          apply Fin.ext
-          dsimp only [inrHom]
-          rw [hinr_none q' hq'_none]
-          dsimp only [q']
-          rw [idxOf_getElem hqRest_nodup]
-          omega }
-  have hcomm : FinPosCat.comp inl.toHom i.toHom = FinPosCat.comp inr.toHom j.toHom := by
-    apply posetHom_ext; intro a
-    apply Fin.ext
-    dsimp only [FinPosCat, inl, inlHom, inr, inrHom]
-    exact (hinr_some (j.toHom.toFun a) a (findPreimage_eq_some_of_eq j a)).symm
-  refine ⟨R, inl, inr, ⟨hcomm, fun Z u v huv => ?_⟩, ?_⟩
-  · -- Universal property of pushout
-    let wFun : Fin R.card → Fin Z.card := fun r =>
-      if hr : r.val < P.card then
-        u.toFun ⟨r.val, hr⟩
-      else
-        v.toFun (qRest[r.val - P.card]'(by have := r.isLt; dsimp only [R, rCard] at this; omega))
-    let w : PosetHom R Z :=
-      { toFun := wFun
-        monotone := fun x y hxy => by
-          dsimp only [wFun, R, rLe] at hxy ⊢
-          by_cases hx : x.val < P.card <;> by_cases hy : y.val < P.card
-          · rw [dif_pos hx, dif_pos hy] at hxy ⊢
-            exact u.monotone _ _ hxy
-          · rw [dif_pos hx, dif_neg hy] at hxy ⊢
-            cases hfx : findPreimage i ⟨x.val, hx⟩ with
-            | none => rw [hfx] at hxy; exact Bool.noConfusion hxy
-            | some a =>
-              rw [hfx] at hxy
-              have hxa : i.toHom.toFun a = ⟨x.val, hx⟩ := findPreimage_some i hfx
-              have h1 : u.toFun ⟨x.val, hx⟩ = v.toFun (j.toHom.toFun a) := by
-                rw [← hxa]
-                exact congrArg (fun (φ : PosetHom A Z) => φ.toFun a) huv
-              rw [h1]
-              exact v.monotone _ _ hxy
-          · rw [dif_neg hx, dif_pos hy] at hxy; exact Bool.noConfusion hxy
-          · rw [dif_neg hx, dif_neg hy] at hxy ⊢
-            exact v.monotone _ _ hxy }
-    have hwl : FinPosCat.comp w inl.toHom = u := by
-      apply posetHom_ext; intro p
-      dsimp only [FinPosCat, w, wFun, inl, inlHom]
-      rw [dif_pos p.isLt]
-    have hwr : FinPosCat.comp w inr.toHom = v := by
-      apply posetHom_ext; intro q
-      dsimp only [FinPosCat, w, wFun, inr, inrHom]
-      cases hq : findPreimage j q with
-      | some a =>
-        have hv := hinr_some q a hq
-        rw [dif_pos (by omega)]
-        have hqa : j.toHom.toFun a = q := findPreimage_some j hq
-        have heq : (⟨(inrFun q).val, by omega⟩ : Fin P.card) = i.toHom.toFun a := Fin.ext hv
-        rw [heq, ← hqa]
-        exact congrArg (fun (φ : PosetHom A Z) => φ.toFun a) huv
-      | none =>
-        have hv := hinr_none q hq
-        rw [dif_neg (by omega)]
-        have hmem : q ∈ qRest := (hqRest_mem q).mpr hq
-        have hsub : (inrFun q).val - P.card = idxOf qRest q := by omega
-        simp only [hsub, getElem_idxOf hmem]
-    refine ⟨w, hwl, hwr, fun w' hwl' hwr' => ?_⟩
-    apply posetHom_ext; intro r
-    by_cases hr : r.val < P.card
-    · have h1 := congrArg (fun (φ : PosetHom P Z) => φ.toFun ⟨r.val, hr⟩) hwl'
-      have h2 := congrArg (fun (φ : PosetHom P Z) => φ.toFun ⟨r.val, hr⟩) hwl
-      exact h1.trans h2.symm
-    · let q := qRest[r.val - P.card]'(by have := r.isLt; dsimp only [R, rCard] at this; omega)
-      have hq_none : findPreimage j q = none := (hqRest_mem q).mp (List.getElem_mem _)
-      have hinr_q : inr.toHom.toFun q = r := by
-        apply Fin.ext
-        dsimp only [inr, inrHom]
-        rw [hinr_none q hq_none]
-        dsimp only [q]
-        rw [idxOf_getElem hqRest_nodup]
-        omega
-      have h1 := congrArg (fun (φ : PosetHom Q Z) => φ.toFun q) hwr'
-      have h2 := congrArg (fun (φ : PosetHom Q Z) => φ.toFun q) hwr
-      dsimp only [FinPosCat] at h1 h2
-      rw [hinr_q] at h1 h2
-      exact h1.trans h2.symm
-  · -- Separation of P \ A from Q \ A
-    intro p q hp hq
-    have hfp : findPreimage i p = none := by
-      cases h : findPreimage i p with
-      | none => rfl
-      | some a => exact absurd (findPreimage_some i h) (hp a)
-    have hfq : findPreimage j q = none := by
-      cases h : findPreimage j q with
-      | none => rfl
-      | some a => exact absurd (findPreimage_some j h) (hq a)
-    have hinrq : (inrFun q).val = P.card + idxOf qRest q := by
-      dsimp only [inrFun]
-      split
-      · next a ha => rw [hfq] at ha; cases ha
-      · rfl
-    constructor
-    · dsimp only [R, rLe, inl, inlHom, inr, inrHom]
-      rw [dif_pos p.isLt, dif_neg (by omega), hfp]
-    · dsimp only [R, rLe, inl, inlHom, inr, inrHom]
-      rw [dif_neg (by omega), dif_pos p.isLt]
 
-/-! ### Part 2b: Counterexample Without Order-Reflection / Downward-Closure -/
-
-private def disc2Poset : FinPos where
+def anti2 : FinPos where
   card := 2
   le x y := decide (x = y)
-  le_refl _ := decide_eq_true rfl
-  le_antisymm _ _ h _ := of_decide_eq_true h
-  le_trans _ _ _ h1 h2 := decide_eq_true ((of_decide_eq_true h1).trans (of_decide_eq_true h2))
+  le_refl x := by simp
+  le_antisymm x y h _ := by simpa using h
+  le_trans x y z h1 h2 := by
+    simp only [decide_eq_true_eq] at *
+    exact h1.trans h2
 
-private theorem part2b_collapse :
-    ∃ (A P Q : FinPos) (i : PosetHom A P) (j : PosetHom A Q),
-      (∀ a₁ a₂, i.toFun a₁ = i.toFun a₂ → a₁ = a₂) ∧
-      (∀ a₁ a₂, j.toFun a₁ = j.toFun a₂ → a₁ = a₂) ∧
-      ∀ (Z : FinPos) (u : PosetHom P Z) (v : PosetHom Q Z),
-        FinPosCat.comp u i = FinPosCat.comp v j →
-        ∃ p₁ p₂ : Fin P.card, p₁ ≠ p₂ ∧ u.toFun p₁ = u.toFun p₂ := by
-  let i : PosetHom disc2Poset (simplexPoset 1) :=
-    ⟨fun x => x, fun x y h => by
-      dsimp only [disc2Poset] at h
-      have heq : x = y := of_decide_eq_true h
-      rw [heq]; exact (simplexPoset 1).le_refl _⟩
-  let j : PosetHom disc2Poset (simplexPoset 1) :=
-    ⟨fun x => ⟨1 - x.val, by have := x.isLt; dsimp only [disc2Poset, simplexPoset] at this ⊢; omega⟩,
-     fun x y h => by
-      dsimp only [disc2Poset] at h
-      have heq : x = y := of_decide_eq_true h
-      rw [heq]; exact (simplexPoset 1).le_refl _⟩
-  let d0 : Fin 2 := ⟨0, by omega⟩
-  let d1 : Fin 2 := ⟨1, by omega⟩
-  refine ⟨disc2Poset, simplexPoset 1, simplexPoset 1, i, j,
-    fun _ _ h => h,
-    fun a1 a2 h => Fin.ext (by
-      have h1 := congrArg Fin.val h
-      have ha1 := a1.isLt; have ha2 := a2.isLt
-      dsimp only [j, disc2Poset] at h1 ha1 ha2; omega),
-    fun Z u v huv => ?_⟩
-  have h0 : u.toFun d0 = v.toFun d1 :=
-    congrArg (fun (φ : PosetHom disc2Poset Z) => φ.toFun d0) huv
-  have h1 : u.toFun d1 = v.toFun d0 :=
-    congrArg (fun (φ : PosetHom disc2Poset Z) => φ.toFun d1) huv
-  have hle1 : Z.le (u.toFun d0) (u.toFun d1) = true :=
-    u.monotone d0 d1 (by decide)
-  have hle2 : Z.le (u.toFun d1) (u.toFun d0) = true := by
-    rw [h0, h1]
-    exact v.monotone d0 d1 (by decide)
-  exact ⟨d0, d1, fun h => by have := congrArg Fin.val h; dsimp only [d0, d1] at this; omega,
-    Z.le_antisymm _ _ hle1 hle2⟩
+theorem part2b : ∃ (A P Q : FinPos) (i : PosetHom A P) (j : PosetHom A Q),
+        (∀ a₁ a₂, i.toFun a₁ = i.toFun a₂ → a₁ = a₂) ∧
+        (∀ a₁ a₂, j.toFun a₁ = j.toFun a₂ → a₁ = a₂) ∧
+        ∀ (Z : FinPos) (u : PosetHom P Z) (v : PosetHom Q Z),
+          FinPosCat.comp u i = FinPosCat.comp v j →
+          ∃ p₁ p₂ : Fin P.card, p₁ ≠ p₂ ∧ u.toFun p₁ = u.toFun p₂ := by
+  refine ⟨anti2, simplexPoset 1, simplexPoset 1,
+    ⟨fun x => x, fun x y h => ?_⟩, ⟨fun x => Fin.rev x, fun x y h => ?_⟩, ?_, ?_, ?_⟩
+  · have : x = y := by simpa [anti2] using h
+    subst this; exact (simplexPoset 1).le_refl _
+  · have : x = y := by simpa [anti2] using h
+    subst this; exact (simplexPoset 1).le_refl _
+  · intro a b h; exact h
+  · intro a b h; exact Fin.rev_injective h
+  · intro Z u v huv
+    have huv' : ∀ a, u.toFun a = v.toFun (Fin.rev a) :=
+      fun a => congrFun (congrArg PosetHom.toFun huv) a
+    have hu := u.monotone ⟨0, by decide⟩ ⟨1, by decide⟩ (by decide)
+    have hv := v.monotone ⟨0, by decide⟩ ⟨1, by decide⟩ (by decide)
+    have e0 : u.toFun ⟨0, by decide⟩ = v.toFun ⟨1, by decide⟩ := huv' ⟨0, by decide⟩
+    have e1 : u.toFun ⟨1, by decide⟩ = v.toFun ⟨0, by decide⟩ := huv' ⟨1, by decide⟩
+    refine ⟨⟨0, by decide⟩, ⟨1, by decide⟩, fun h => by simpa using congrArg Fin.val h, ?_⟩
+    rw [← e0, ← e1] at hv
+    exact Z.le_antisymm _ _ hu hv
 
-/-! ### Part 3: Yoneda Lemma & Baas Triad Realization -/
+theorem globe_aux (X Y : Nat) (f g : GlobeHom X Y) (h : globeMapFin f = globeMapFin g) :
+    f = g := by
+  cases f with
+  | id =>
+    cases g with
+    | id => rfl
+    | face hlt s => exact absurd hlt (Nat.lt_irrefl _)
+  | face hlt s =>
+    cases g with
+    | id => exact absurd hlt (Nat.lt_irrefl _)
+    | face hlt' s' =>
+      have key := congrArg (fun F : PosetHom (globePoset X) (globePoset Y) =>
+        (F.toFun ⟨2 * X, by show 2 * X < 2 * X + 1; omega⟩).val) h
+      simp [globeMapFin] at key
+      cases s <;> cases s' <;> first | rfl | simp_all
 
-private theorem part3_yoneda (P : FinPos) (F : FinPosPresheaf) :
-    ∃ (toVal : FinPosPShHom (yonedaFinPos P) F → F.obj P)
-      (ofVal : F.obj P → FinPosPShHom (yonedaFinPos P) F),
-      (∀ α, ofVal (toVal α) = α) ∧ (∀ x, toVal (ofVal x) = x) := by
-  let toVal : FinPosPShHom (yonedaFinPos P) F → F.obj P := fun α => α.app P (FinPosCat.id P)
-  let ofVal : F.obj P → FinPosPShHom (yonedaFinPos P) F := fun x =>
-    { app := fun _ f => F.map f x
-      nat := fun f g => F.map_comp g f x }
-  refine ⟨toVal, ofVal, fun α => ?_, fun x => F.map_id P x⟩
-  cases α with
-  | mk app nat =>
-    dsimp only [toVal, ofVal]
-    congr
-    funext Q f
-    exact (nat f (FinPosCat.id P)).symm
+theorem globe_faithful : IsFaithful globeToFinPos := by
+  intro X Y f g h
+  exact globe_aux X Y f g h
 
-private def baasTriadHyp : BaasHyperstructure where
+theorem yoneda : ∀ (P : FinPos) (F : FinPosPresheaf),
+        ∃ (toVal : FinPosPShHom (yonedaFinPos P) F → F.obj P)
+          (ofVal : F.obj P → FinPosPShHom (yonedaFinPos P) F),
+          (∀ α, ofVal (toVal α) = α) ∧ (∀ x, toVal (ofVal x) = x) := by
+  intro P F
+  refine ⟨fun α => α.app P (FinPosCat.id P), fun x => ⟨fun Q f => F.map f x, fun f y => ?_⟩, ?_, ?_⟩
+  · exact F.map_comp y f x
+  · intro α
+    cases α with
+    | mk app nat =>
+      have hh : (fun Q f => F.map f (app P (FinPosCat.id P))) = app := by
+        funext Q f
+        exact (nat f (FinPosCat.id P)).symm
+      have key : ∀ (a1 a2 : (P_1 : FinPos) → (yonedaFinPos P).obj P_1 → F.obj P_1) n1 n2,
+          a1 = a2 → (FinPosPShHom.mk a1 n1 : FinPosPShHom (yonedaFinPos P) F) = FinPosPShHom.mk a2 n2 := by
+        intro a1 a2 n1 n2 h; subst h; rfl
+      exact key _ _ _ _ hh
+  · intro x
+    exact F.map_id P x
+
+def triH : BaasHyperstructure where
   card := 4
   level x := if x.val = 3 then 1 else 0
-  inc x y := decide (x.val < 3 ∧ y.val = 3)
+  inc x y := decide (x.val ≠ 3 ∧ y.val = 3)
   inc_level x y h := by
-    obtain ⟨hx, hy⟩ := of_decide_eq_true h
-    rw [if_neg (by omega), if_pos hy]
-    exact Nat.zero_lt_one
+    simp only [decide_eq_true_eq] at h
+    simp [h.1, h.2]
 
-private theorem part3_baas_triad :
-    ∃ H : BaasHyperstructure, IsIsoObj (C := FinPosCat) (incidencePoset H) baasTriadPoset := by
-  have hle : ∀ x y : Fin 4, (incidencePoset baasTriadHyp).le x y = baasTriadPoset.le x y := by
-    intro x y
-    match x, y with
-    | ⟨0, _⟩, ⟨0, _⟩ | ⟨0, _⟩, ⟨1, _⟩ | ⟨0, _⟩, ⟨2, _⟩ | ⟨0, _⟩, ⟨3, _⟩
-    | ⟨1, _⟩, ⟨0, _⟩ | ⟨1, _⟩, ⟨1, _⟩ | ⟨1, _⟩, ⟨2, _⟩ | ⟨1, _⟩, ⟨3, _⟩
-    | ⟨2, _⟩, ⟨0, _⟩ | ⟨2, _⟩, ⟨1, _⟩ | ⟨2, _⟩, ⟨2, _⟩ | ⟨2, _⟩, ⟨3, _⟩
-    | ⟨3, _⟩, ⟨0, _⟩ | ⟨3, _⟩, ⟨1, _⟩ | ⟨3, _⟩, ⟨2, _⟩ | ⟨3, _⟩, ⟨3, _⟩ => rfl
-  refine ⟨baasTriadHyp,
-    ⟨fun x => x, fun x y h => (hle x y).symm.trans h⟩,
-    ⟨fun x => x, fun x y h => (hle x y).trans h⟩,
-    rfl, rfl⟩
+theorem part3b : ∃ H : BaasHyperstructure, IsIsoObj (C := FinPosCat) (incidencePoset H) baasTriadPoset := by
+  refine ⟨triH, ⟨fun x => x, ?_⟩, ⟨fun x => x, ?_⟩, rfl, rfl⟩
+  · change ∀ x y : Fin 4, reachStep triH.inc (maxLevel triH) x y = true →
+      decide (x.val = y.val ∨ y.val = 3) = true
+    intro x y; fin_cases x <;> fin_cases y <;> decide +kernel
+  · change ∀ x y : Fin 4, decide (x.val = y.val ∨ y.val = 3) = true →
+      reachStep triH.inc (maxLevel triH) x y = true
+    intro x y; fin_cases x <;> fin_cases y <;> decide +kernel
 
-/-! ### Part 4: Strict Generality Over Δ, G, and □ -/
+theorem iso_inv {X : FinPos} (h : IsIsoObj (C := FinPosCat) baasTriadPoset X) :
+    ∃ (f : PosetHom baasTriadPoset X) (g : PosetHom X baasTriadPoset),
+      ∀ x, g.toFun (f.toFun x) = x := by
+  obtain ⟨f, g, hgf, _⟩ := h
+  exact ⟨f, g, fun x => congrFun (congrArg PosetHom.toFun hgf) x⟩
 
-private theorem part4_not_simplex (n : Nat) :
-    ¬ IsIsoObj (C := FinPosCat) baasTriadPoset (deltaToFinPos.obj n) := by
-  rintro ⟨f, g, hgf, _⟩
-  let z0 : Fin 4 := ⟨0, by omega⟩
-  let z1 : Fin 4 := ⟨1, by omega⟩
-  have htot : (simplexPoset n).le (f.toFun z0) (f.toFun z1) = true ∨
-      (simplexPoset n).le (f.toFun z1) (f.toFun z0) = true := by
-    dsimp only [simplexPoset]
-    by_cases h : (f.toFun z0).val ≤ (f.toFun z1).val
-    · exact Or.inl (decide_eq_true h)
-    · exact Or.inr (decide_eq_true (by omega))
-  have hgf0 : g.toFun (f.toFun z0) = z0 :=
-    congrArg (fun (φ : PosetHom baasTriadPoset baasTriadPoset) => φ.toFun z0) hgf
-  have hgf1 : g.toFun (f.toFun z1) = z1 :=
-    congrArg (fun (φ : PosetHom baasTriadPoset baasTriadPoset) => φ.toFun z1) hgf
-  rcases htot with h | h
-  · have h' := g.monotone _ _ h
-    rw [hgf0, hgf1] at h'
-    exact Bool.noConfusion h'
-  · have h' := g.monotone _ _ h
-    rw [hgf0, hgf1] at h'
-    exact Bool.noConfusion h'
+theorem incomp {X : FinPos} (f : PosetHom baasTriadPoset X) (g : PosetHom X baasTriadPoset)
+    (hgf : ∀ x, g.toFun (f.toFun x) = x) (a b : Fin 4) (hab : baasTriadPoset.le a b = false) :
+    X.le (f.toFun a) (f.toFun b) = false := by
+  rw [Bool.eq_false_iff]
+  intro h
+  have := g.monotone _ _ h
+  rw [hgf a, hgf b] at this
+  rw [this] at hab
+  exact Bool.noConfusion hab
 
-private theorem part4_not_globe (n : Nat) :
-    ¬ IsIsoObj (C := FinPosCat) baasTriadPoset (globeToFinPos.obj n) := by
-  rintro ⟨f, g, hgf, _⟩
-  have hgf_pt : ∀ x : Fin 4, g.toFun (f.toFun x) = x := fun x =>
-    congrArg (fun (φ : PosetHom baasTriadPoset baasTriadPoset) => φ.toFun x) hgf
-  have hinj : ∀ x y : Fin 4, f.toFun x = f.toFun y → x = y := fun x y h => by
-    have := congrArg g.toFun h; rwa [hgf_pt, hgf_pt] at this
-  let z0 : Fin 4 := ⟨0, by omega⟩
-  let z1 : Fin 4 := ⟨1, by omega⟩
-  let z2 : Fin 4 := ⟨2, by omega⟩
-  let a := f.toFun z0
-  let b := f.toFun z1
-  let c := f.toFun z2
-  have hab : a.val ≠ b.val := fun h => by
-    have := congrArg Fin.val (hinj z0 z1 (Fin.ext h)); dsimp only [z0, z1] at this; omega
-  have hac : a.val ≠ c.val := fun h => by
-    have := congrArg Fin.val (hinj z0 z2 (Fin.ext h)); dsimp only [z0, z2] at this; omega
-  have hbc : b.val ≠ c.val := fun h => by
-    have := congrArg Fin.val (hinj z1 z2 (Fin.ext h)); dsimp only [z1, z2] at this; omega
-  have hcomp : ∀ (x y : Fin 4), x.val < 3 → y.val < 3 → x ≠ y →
-      (f.toFun x).val / 2 = (f.toFun y).val / 2 := by
-    intro x y hx hy hne
-    by_cases hlt : (f.toFun x).val / 2 < (f.toFun y).val / 2
-    · have h1 : (globePoset n).le (f.toFun x) (f.toFun y) = true := decide_eq_true (Or.inr hlt)
-      have h2 := g.monotone _ _ h1
-      rw [hgf_pt, hgf_pt] at h2
-      have h3 := of_decide_eq_true h2
-      rcases h3 with heq | hy3
-      · exact absurd (Fin.ext heq) hne
-      · omega
-    · by_cases hgt : (f.toFun y).val / 2 < (f.toFun x).val / 2
-      · have h1 : (globePoset n).le (f.toFun y) (f.toFun x) = true := decide_eq_true (Or.inr hgt)
-        have h2 := g.monotone _ _ h1
-        rw [hgf_pt, hgf_pt] at h2
-        have h3 := of_decide_eq_true h2
-        rcases h3 with heq | hx3
-        · exact absurd (Fin.ext heq.symm) hne
-        · omega
-      · omega
-  have h1 := hcomp z0 z1 (by dsimp only [z0]; omega) (by dsimp only [z1]; omega)
-    (fun h => by have := congrArg Fin.val h; dsimp only [z0, z1] at this; omega)
-  have h2 := hcomp z0 z2 (by dsimp only [z0]; omega) (by dsimp only [z2]; omega)
-    (fun h => by have := congrArg Fin.val h; dsimp only [z0, z2] at this; omega)
+theorem triad_simplex : ∀ n : Nat, ¬ IsIsoObj (C := FinPosCat) baasTriadPoset (deltaToFinPos.obj n) := by
+  intro n h
+  obtain ⟨f, g, hgf⟩ := iso_inv h
+  have h01 := incomp f g hgf 0 1 (by decide)
+  have h10 := incomp f g hgf 1 0 (by decide)
+  simp [deltaToFinPos, simplexPoset] at h01 h10
   omega
 
-private theorem part4_not_cube (n : Nat) :
-    ¬ IsIsoObj (C := FinPosCat) baasTriadPoset (cubeToFinPos.obj n) := by
-  rintro ⟨f, g, hgf, _⟩
+theorem triad_globe : ∀ n : Nat, ¬ IsIsoObj (C := FinPosCat) baasTriadPoset (globeToFinPos.obj n) := by
+  intro n h
+  obtain ⟨f, g, hgf⟩ := iso_inv h
+  have h01 := incomp f g hgf 0 1 (by decide)
+  have h10 := incomp f g hgf 1 0 (by decide)
+  have h02 := incomp f g hgf 0 2 (by decide)
+  have h20 := incomp f g hgf 2 0 (by decide)
+  have h12 := incomp f g hgf 1 2 (by decide)
+  have h21 := incomp f g hgf 2 1 (by decide)
+  simp [globeToFinPos, globePoset] at h01 h10 h02 h20 h12 h21
+  omega
+
+theorem bitLe_zero : ∀ k b, bitLe k 0 b = true := by
+  intro k
+  induction k with
+  | zero => intro b; rfl
+  | succ k ih => intro b; simp [bitLe, ih]
+
+theorem triad_cube : ∀ n : Nat, ¬ IsIsoObj (C := FinPosCat) baasTriadPoset (cubeToFinPos.obj n) := by
+  intro n h
+  obtain ⟨f, g, hgf⟩ := iso_inv h
   have hpos : 0 < 2 ^ n := Nat.two_pow_pos n
-  have hmin_cube : ∀ y : Fin (2 ^ n), (cubePoset n).le ⟨0, hpos⟩ y = true := by
-    intro y
-    have h0 : ∀ k m, bitLe k 0 m = true := by
-      intro k; induction k with
-      | zero => intro _; rfl
-      | succ k ih => intro m; dsimp [bitLe]; exact ih (m / 2)
-    exact h0 n y.val
-  have hmin : ∀ x : Fin 4, baasTriadPoset.le (g.toFun ⟨0, hpos⟩) x = true := by
-    intro x
-    have h1 := g.monotone ⟨0, hpos⟩ (f.toFun x) (hmin_cube (f.toFun x))
-    have hgf_x : g.toFun (f.toFun x) = x :=
-      congrArg (fun (φ : PosetHom baasTriadPoset baasTriadPoset) => φ.toFun x) hgf
-    rwa [hgf_x] at h1
-  let z0 : Fin 4 := ⟨0, by omega⟩
-  let z1 : Fin 4 := ⟨1, by omega⟩
-  have h0 := of_decide_eq_true (hmin z0)
-  have h1 := of_decide_eq_true (hmin z1)
-  dsimp only [z0, z1] at h0 h1
-  rcases h0 with h0 | h0 <;> rcases h1 with h1 | h1 <;> omega
+  have k0 := g.monotone ⟨0, hpos⟩ (f.toFun (0 : Fin 4)) (bitLe_zero n _)
+  have k1 := g.monotone ⟨0, hpos⟩ (f.toFun (1 : Fin 4)) (bitLe_zero n _)
+  rw [hgf (0 : Fin 4)] at k0
+  rw [hgf (1 : Fin 4)] at k1
+  simp [baasTriadPoset] at k0 k1
+  omega
 
-end OMA.S_mo_244470
+end OMA.P_mo_244470
 
-theorem OMA.solution : type_of% @OMA.S_mo_244470.main :=
-  ⟨⟨⟨fun h => ⟨h, rfl⟩, fun _ _ h => h⟩,
-    OMA.S_mo_244470.part1_globe_faithful,
-    ⟨fun h => ⟨h, rfl⟩, fun _ _ h => h⟩,
-    ⟨fun h => ⟨h, rfl⟩, fun _ _ h => h⟩⟩,
-   ⟨OMA.S_mo_244470.part2a_pushout,
-    OMA.S_mo_244470.part2b_collapse⟩,
-   ⟨OMA.S_mo_244470.part3_yoneda,
-    OMA.S_mo_244470.part3_baas_triad⟩,
-   ⟨OMA.S_mo_244470.part4_not_simplex,
-    OMA.S_mo_244470.part4_not_globe,
-    OMA.S_mo_244470.part4_not_cube⟩⟩
+open OMA.P_mo_244470 in
+theorem OMA.solution : type_of% @OMA.S_mo_244470.main := by
+  refine ⟨⟨⟨fun h => ⟨h, rfl⟩, fun f g h => h⟩, globe_faithful,
+    ⟨fun h => ⟨h, rfl⟩, fun f g h => h⟩, ⟨fun h => ⟨h, rfl⟩, fun f g h => h⟩⟩,
+    ⟨fun A P Q i j => ?_, part2b⟩, ⟨yoneda, part3b⟩, ⟨triad_simplex, triad_globe, triad_cube⟩⟩
+  classical
+  exact glue A P Q i j (Fintype.equivFin _)
