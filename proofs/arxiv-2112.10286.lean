@@ -1,282 +1,263 @@
 import OMAStatements.S_arxiv_2112_10286
 import Mathlib
 
-namespace OMA_H_S
 open MeasureTheory
 
-lemma meas_bd (f : ℝ → ℝ) (a L C : ℝ) (hL : 0 ≤ L) (hC : 0 ≤ C)
-    (hb : ∀ θ, |f θ| ≤ C) (hz : ∀ θ, f θ ≠ 0 → a ≤ θ^2 ∧ θ^2 ≤ a + L) :
-    |∫ θ, f θ| ≤ C * (2 * Real.sqrt L) := by
-  set u := Real.sqrt (max a 0) with hu
-  set v := Real.sqrt (a+L) with hv
-  let g : ℝ → ℝ := fun θ => (Set.Icc u v).indicator (fun _ => C) θ + (Set.Icc (-v) (-u)).indicator (fun _ => C) θ
-  have hi : ∀ x y : ℝ, Integrable ((Set.Icc x y).indicator (fun _ => C)) := fun x y =>
-    (integrable_indicator_iff measurableSet_Icc).2 (integrableOn_const (by simp))
-  have hg : Integrable g := (hi _ _).add (hi _ _)
-  have h1 : ‖∫ θ, f θ‖ ≤ ∫ θ, g θ := by
-    refine norm_integral_le_of_norm_le hg (Filter.Eventually.of_forall fun θ => ?_)
-    have n1 : ∀ x y : ℝ, 0 ≤ (Set.Icc x y).indicator (fun _ => C) θ := fun x y =>
-      Set.indicator_nonneg (fun _ _ => hC) θ
-    by_cases h : f θ = 0
-    · rw [h, norm_zero]; exact add_nonneg (n1 _ _) (n1 _ _)
-    obtain ⟨h2, h3⟩ := hz θ h
-    have e1 : u ≤ |θ| := by
-      rw [← Real.sqrt_sq_eq_abs]; exact Real.sqrt_le_sqrt (max_le h2 (sq_nonneg _))
-    have e2 : |θ| ≤ v := by
-      rw [← Real.sqrt_sq_eq_abs]; exact Real.sqrt_le_sqrt h3
-    rcases le_total 0 θ with ht | ht
-    · rw [abs_of_nonneg ht] at e1 e2
-      have : (Set.Icc u v).indicator (fun _ => C) θ = C := Set.indicator_of_mem (show θ ∈ Set.Icc u v from ⟨e1, e2⟩) _
-      have := n1 (-v) (-u)
-      show |f θ| ≤ _ + _
-      linarith [hb θ]
-    · rw [abs_of_nonpos ht] at e1 e2
-      have : (Set.Icc (-v) (-u)).indicator (fun _ => C) θ = C :=
-        Set.indicator_of_mem (show θ ∈ Set.Icc (-v) (-u) from ⟨by linarith, by linarith⟩) _
-      have := n1 u v
-      show |f θ| ≤ _ + _
-      linarith [hb θ]
-  have h4 : v - u ≤ Real.sqrt L := by
-    have : v ≤ u + Real.sqrt L := by
-      rw [hv, Real.sqrt_le_left (by positivity)]
-      have a1 : u^2 = max a 0 := Real.sq_sqrt (le_max_right _ _)
-      have a2 := Real.sq_sqrt hL
-      nlinarith [le_max_left a 0, mul_nonneg (Real.sqrt_nonneg (max a 0)) (Real.sqrt_nonneg L)]
-    linarith
-  have h5 : ∀ x y : ℝ, y - x ≤ Real.sqrt L → ∫ θ, (Set.Icc x y).indicator (fun _ => C) θ ≤ C * Real.sqrt L := by
-    intro x y h
-    rw [integral_indicator_const C measurableSet_Icc, Real.volume_real_Icc, smul_eq_mul, mul_comm]
-    exact mul_le_mul_of_nonneg_left (max_le h (Real.sqrt_nonneg _)) hC
-  have h6 : ∫ θ, g θ ≤ C * (2 * Real.sqrt L) := by
-    rw [integral_add (hi _ _) (hi _ _)]
-    have := h5 u v h4
-    have := h5 (-v) (-u) (by linarith)
-    linarith
-  exact le_trans h1 h6
+namespace OMA_Helpers
 
-end OMA_H_S
+lemma vol_half (a D s : ℝ) (ha : 0 < a) (U : Set ℝ)
+    (hU : ∀ x ∈ U, |s - a * x ^ 2| ≤ D) (hs : ∀ x ∈ U, ∀ y ∈ U, 0 ≤ x * y) :
+    volume U ≤ ENNReal.ofReal (Real.sqrt (2 * D / a)) := by
+  refine (Real.volume_le_diam U).trans (Metric.ediam_le ?_)
+  intro x hx y hy
+  rw [edist_dist, Real.dist_eq]
+  apply ENNReal.ofReal_le_ofReal
+  apply Real.abs_le_sqrt
+  rw [le_div_iff₀ ha]
+  have h1 := abs_le.1 (hU x hx)
+  have h2 := abs_le.1 (hU y hy)
+  have h3 := hs x hx y hy
+  rcases le_total (x ^ 2) (y ^ 2) with h | h
+  · have h4 : |x| ≤ |y| := sq_le_sq.1 h
+    have h5 : x ^ 2 ≤ x * y := by
+      rw [← abs_of_nonneg h3, abs_mul, ← sq_abs]
+      nlinarith [abs_nonneg x]
+    nlinarith
+  · have h4 : |y| ≤ |x| := sq_le_sq.1 h
+    have h5 : y ^ 2 ≤ x * y := by
+      rw [← abs_of_nonneg h3, abs_mul, ← sq_abs]
+      nlinarith [abs_nonneg y]
+    nlinarith
 
-theorem OMA.solution : type_of% @OMA.S_arxiv_2112_10286.main := by
-  intro K H0 w A0 R0 M LH γ B Mw Lw CK c1 c2 μ δ hR hM hLH hγ hγ1 hB hMw hLw hCK hc1 hc2 hμ hμ1 hδ hδ1 hH hHb hHh hw hwb hwl hK hKh
-  have wc : Continuous w := by
-    have : LipschitzWith Lw.toNNReal w := LipschitzWith.of_dist_le_mul (fun x y => by
-      rw [Real.dist_eq, Real.dist_eq, Real.coe_toNNReal _ hLw]; exact hwl x y)
-    exact this.continuous
-  let F : ℝ → ℝ → ℝ → ℝ := fun α s θ => ∫ t in (0:ℝ)..H0 (α+θ), w (s - (R0/2)*θ^2 - t)
-  let a : ℝ → ℝ := fun s => 2*(s - B - M - 1)/R0
-  let L : ℝ := 4*(B+M+1)/R0
-  have hL : 0 ≤ L := by positivity
-  have supp : ∀ (s s' h θ : ℝ), |s' - s| ≤ 1 → |h| ≤ M →
-      (∫ t in (0:ℝ)..h, w (s' - (R0/2)*θ^2 - t)) ≠ 0 → a s ≤ θ^2 ∧ θ^2 ≤ a s + L := by
-    intro s s' h θ hs hh hne
-    have : ∃ t, |t| ≤ M ∧ |s' - (R0/2)*θ^2 - t| ≤ B := by
-      by_contra hc
-      apply hne
-      apply intervalIntegral.integral_zero_ae
-      refine Filter.Eventually.of_forall fun t ht => hw _ ?_
-      have htM : |t| ≤ M := by
-        have := Set.abs_sub_left_of_mem_uIcc (Set.uIoc_subset_uIcc ht)
-        simp only [sub_zero] at this
-        exact this.trans hh
-      by_contra h2
-      exact hc ⟨t, htM, not_lt.1 h2⟩
-    obtain ⟨t, t1, t2⟩ := this
-    rw [abs_le] at t1 t2 hs
-    have e : a s + L = 2*(s + B + M + 1)/R0 := by simp only [a, L]; ring
-    constructor
-    · simp only [a]; rw [div_le_iff₀ hR]; nlinarith
-    · rw [e, le_div_iff₀ hR]; nlinarith
-  have Fc : ∀ α s, Continuous (F α s) := by
-    intro α s
-    apply intervalIntegral.continuous_parametric_intervalIntegral_of_continuous
-    · have : Continuous (fun p : ℝ × ℝ => w (s - (R0/2)*p.1^2 - p.2)) := wc.comp (by fun_prop)
-      exact this
-    · exact hH.comp (by fun_prop)
-  have Fi : ∀ α s, MeasureTheory.Integrable (F α s) := by
-    intro α s
-    refine (Fc α s).integrable_of_hasCompactSupport ?_
-    refine HasCompactSupport.intro (isCompact_Icc (a := -(Real.sqrt (a s + L))) (b := Real.sqrt (a s + L))) ?_
-    intro θ hθ
-    by_contra hne
-    have := (supp s s _ θ (by simp) (hHb _) hne).2
-    have := Real.abs_le_sqrt this
-    exact hθ (abs_le.1 this)
-  have inner : ∀ s h θ : ℝ, |∫ t in (0:ℝ)..h, w (s - (R0/2)*θ^2 - t)| ≤ Mw * |h| := by
-    intro s h θ
-    have := intervalIntegral.norm_integral_le_of_norm_le_const (a := 0) (b := h) (C := Mw)
-      (f := fun t => w (s - (R0/2)*θ^2 - t)) (fun t _ => hwb _)
+lemma int_bound (a D C s : ℝ) (ha : 0 < a) (hC : 0 ≤ C) (f : ℝ → ℝ)
+    (hf0 : ∀ x, D < |s - a * x ^ 2| → f x = 0) (hfC : ∀ x, |f x| ≤ C) :
+    |∫ x, f x| ≤ C * (2 * Real.sqrt (2 * D / a)) := by
+  set S : Set ℝ := {x | |s - a * x ^ 2| ≤ D} with hS
+  have hv : volume S ≤ ENNReal.ofReal (2 * Real.sqrt (2 * D / a)) := by
+    have hsub : S ⊆ (S ∩ Set.Ici 0) ∪ (S ∩ Set.Iic 0) := by
+      intro x hx
+      rcases le_total 0 x with h | h
+      · exact Or.inl ⟨hx, h⟩
+      · exact Or.inr ⟨hx, h⟩
+    refine (measure_mono hsub).trans ((measure_union_le _ _).trans ?_)
+    rw [two_mul, ENNReal.ofReal_add (Real.sqrt_nonneg _) (Real.sqrt_nonneg _)]
+    refine add_le_add (vol_half a D s ha _ (fun x hx => hx.1) ?_)
+      (vol_half a D s ha _ (fun x hx => hx.1) ?_)
+    · intro x hx y hy
+      exact mul_nonneg hx.2 hy.2
+    · intro x hx y hy
+      exact mul_nonneg_of_nonpos_of_nonpos hx.2 hy.2
+  have hfin : volume S < ⊤ := hv.trans_lt ENNReal.ofReal_lt_top
+  have h1 : ∫ x in S, f x = ∫ x, f x :=
+    setIntegral_eq_integral_of_forall_compl_eq_zero
+      (fun x hx => hf0 x (not_le.1 hx))
+  rw [← h1, ← Real.norm_eq_abs]
+  refine (norm_setIntegral_le_of_norm_le_const hfin (fun x _ => hfC x)).trans ?_
+  exact mul_le_mul_of_nonneg_left (ENNReal.toReal_le_of_le_ofReal (by positivity) hv) hC
+
+lemma summ_base : Summable (fun k : ℤ => 3 / (1 + (k : ℝ) ^ 2)) := by
+  have h1 : Summable (fun k : ℤ => 1 / (k : ℝ) ^ 2) :=
+    Real.summable_one_div_int_pow.2 (by norm_num)
+  have h2 : Summable (fun k : ℤ => if k = 0 then (1 : ℝ) else 0) :=
+    (hasSum_ite_eq (0 : ℤ) (1 : ℝ)).summable
+  refine Summable.of_nonneg_of_le (fun k => by positivity) (fun k => ?_) ((h1.add h2).mul_left 3)
+  by_cases hk : k = 0
+  · subst hk; norm_num
+  · have : (0 : ℝ) < (k : ℝ) ^ 2 := by positivity
+    simp only [hk, if_false, add_zero]
+    rw [div_eq_mul_one_div]
+    gcongr
+    linarith
+
+lemma sum_bound (p C : ℝ) (hC : 0 ≤ C) (f : ℤ → ℝ)
+    (hf : ∀ j : ℤ, |f j| ≤ C / (1 + (p - j) ^ 2)) :
+    Summable f ∧ |∑' j, f j| ≤ C * ∑' k : ℤ, 3 / (1 + (k : ℝ) ^ 2) := by
+  have h1 := summ_base.hasSum.mul_left C
+  have h2 := (Equiv.subRight ⌊p⌋).hasSum_iff.2 h1
+  have h3 : ∀ j : ℤ, ‖f j‖ ≤
+      ((fun k : ℤ => C * (3 / (1 + (k : ℝ) ^ 2))) ∘ (Equiv.subRight ⌊p⌋)) j := by
+    intro j
+    refine (hf j).trans ?_
+    simp only [Function.comp, Equiv.subRight_apply]
+    rw [div_eq_mul_one_div]
+    refine mul_le_mul_of_nonneg_left ?_ hC
+    rw [div_le_div_iff₀ (by positivity) (by positivity)]
+    push_cast
+    have h4 := Int.floor_le p
+    have h5 := Int.lt_floor_add_one p
+    obtain ⟨u, hu⟩ : ∃ u : ℝ, u = p - ⌊p⌋ := ⟨_, rfl⟩
+    obtain ⟨k, hk⟩ : ∃ k : ℝ, k = j - ⌊p⌋ := ⟨_, rfl⟩
+    have e1 : p - (j : ℝ) = u - k := by rw [hu, hk]; ring
+    rw [e1, ← hk]
+    have hu0 : 0 ≤ u := by linarith
+    have hu1 : u ≤ 1 := by linarith
+    nlinarith [sq_nonneg (2 * k - 3 * u), mul_nonneg hu0 (sub_nonneg.2 hu1)]
+  exact ⟨Summable.of_norm_bounded h2.summable h3, tsum_of_norm_bounded h2 h3⟩
+
+section
+variable (H0 w : ℝ → ℝ) (a M_H B M_w : ℝ)
+
+lemma inner_zero (hHb : ∀ u, |H0 u| ≤ M_H) (hw0 : ∀ x, B < |x| → w x = 0)
+    (α s x : ℝ) (h : B + M_H < |s - a * x ^ 2|) :
+    ∫ t in (0 : ℝ)..H0 (α + x), w (s - a * x ^ 2 - t) = 0 := by
+  apply intervalIntegral.integral_zero_ae
+  refine Filter.Eventually.of_forall (fun t ht => hw0 _ ?_)
+  have h1 : |t| ≤ |H0 (α + x)| := by
+    have := Set.abs_sub_left_of_mem_uIcc (Set.uIoc_subset_uIcc ht)
     simpa using this
-  have iw : ∀ s θ x y : ℝ, IntervalIntegrable (fun t => w (s - (R0/2)*θ^2 - t)) MeasureTheory.volume x y :=
-    fun s θ x y => (wc.comp (by fun_prop)).intervalIntegrable _ _
-  set W := 2 * Real.sqrt L with hW
-  have hW0 : 0 ≤ W := by positivity
-  let G := OMA.S_arxiv_2112_10286.gL A0 R0 H0 w
-  have Geq : ∀ α s, G α s = A0 * ∫ θ, F α s θ := fun _ _ => rfl
-  let G0 := |A0| * ((Mw * M) * W)
-  have Gb : ∀ α s, |G α s| ≤ G0 := by
-    intro α s
-    rw [Geq, abs_mul]
-    refine mul_le_mul_of_nonneg_left ?_ (abs_nonneg _)
-    refine OMA_H_S.meas_bd _ (a s) L _ hL (by positivity) (fun θ => ?_) (fun θ h => supp s s _ θ (by simp) (hHb _) h)
-    exact (inner _ _ _).trans (mul_le_mul_of_nonneg_left (hHb _) hMw)
-  have Gd : ∀ α α' s s' X : ℝ, |s' - s| ≤ 1 → 0 ≤ X →
-      (∀ θ, |F α' s' θ - F α s θ| ≤ X) → |G α' s' - G α s| ≤ |A0| * (X * (W + W)) := by
-    intro α α' s s' X hs hX hb
-    rw [Geq, Geq, ← mul_sub, abs_mul, ← MeasureTheory.integral_sub (Fi _ _) (Fi _ _)]
-    refine mul_le_mul_of_nonneg_left ?_ (abs_nonneg _)
-    have hs' : |s - s'| ≤ 1 := by rwa [abs_sub_comm]
-    -- split by supports
-    let I1 : ℝ → ℝ := fun θ => if a s ≤ θ^2 ∧ θ^2 ≤ a s + L then F α' s' θ - F α s θ else 0
-    have e : (fun θ => F α' s' θ - F α s θ) = I1 := by
-      funext θ
-      simp only [I1]
-      split_ifs with h
-      · rfl
-      have z1 : F α' s' θ = 0 := by
-        by_contra hne
-        exact h (supp s s' _ θ hs (hHb _) hne)
-      have z2 : F α s θ = 0 := by
-        by_contra hne
-        exact h (supp s s _ θ (by simp) (hHb _) hne)
-      rw [z1, z2, sub_zero]
-    rw [e]
-    have := OMA_H_S.meas_bd I1 (a s) L X hL hX (fun θ => by
-      simp only [I1]; split_ifs
-      · exact hb θ
-      · simpa using hX) (fun θ h => by
-      simp only [I1] at h
-      split_ifs at h with h'
-      · exact h'
-      · exact absurd rfl h)
-    refine this.trans ?_
-    rw [← hW]
-    exact mul_le_mul_of_nonneg_left (by linarith) hX
-  -- series
-  let e : ℝ → ℤ → ℝ := fun p j => 1/(1+(p - j)^2)
-  have s0 : Summable (fun j : ℤ => 1/(1+(j:ℝ)^2)) := by
-    have h2 : Summable (fun j : ℤ => 1/(j:ℝ)^2) := Real.summable_one_div_int_pow.2 one_lt_two
-    have h3 : Summable (fun j : ℤ => if j = 0 then (1:ℝ) else 0) := (hasSum_ite_eq 0 1).summable
-    refine Summable.of_nonneg_of_le (fun j => by positivity) (fun j => ?_) (h2.add h3)
-    by_cases hj : j = 0
-    · subst hj; simp
-    rw [if_neg hj, add_zero]
-    have : (j:ℝ) ≠ 0 := Int.cast_ne_zero.2 hj
-    exact one_div_le_one_div_of_le (by positivity) (by linarith)
-  let S0 := ∑' j : ℤ, 3 * (1/(1+(j:ℝ)^2))
-  have es : ∀ p, Summable (e p) ∧ ∑' j, e p j ≤ S0 := by
-    intro p
-    let n := ⌊p⌋
-    have hb : ∀ j : ℤ, e p (j + n) ≤ 3 * (1/(1+(j:ℝ)^2)) := by
-      intro j
-      have r0 : 0 ≤ p - n := by have := Int.floor_le p; simp only [n]; linarith
-      have r1 : p - n ≤ 1 := by have := Int.lt_floor_add_one p; simp only [n]; linarith
-      simp only [e]
-      have : p - ((j+n : ℤ):ℝ) = (p - n) - j := by push_cast; ring
-      rw [this, mul_one_div, div_le_div_iff₀ (by positivity) (by positivity)]
-      nlinarith [sq_nonneg ((j:ℝ) - 2*(p-n))]
-    have s1 : Summable (fun j => e p (j+n)) :=
-      Summable.of_nonneg_of_le (fun j => by simp only [e]; positivity) hb (s0.mul_left 3)
-    have s2 : Summable (e p) := (Equiv.addRight n).summable_iff.1 s1
-    refine ⟨s2, ?_⟩
-    rw [← (Equiv.addRight n).tsum_eq (e p)]
-    exact s1.tsum_le_tsum hb (s0.mul_left 3)
-  have S00 : 0 ≤ S0 := tsum_nonneg (fun j => by positivity)
-  have bound : ∀ (f : ℤ → ℝ) (p D : ℝ), 0 ≤ D → (∀ j, |f j| ≤ D * e p j) → Summable f ∧ |∑' j, f j| ≤ D * S0 := by
-    intro f p D hD h
-    have s1 := (es p).1.mul_left D
-    have s2 : Summable (fun j => |f j|) := Summable.of_nonneg_of_le (fun j => abs_nonneg _) h s1
-    refine ⟨s2.of_abs, ?_⟩
-    have t1 : ‖∑' j, f j‖ ≤ ∑' j, ‖f j‖ := norm_tsum_le_tsum_norm s2
-    have t2 := s2.tsum_le_tsum h s1
-    rw [tsum_mul_left] at t2
-    exact t1.trans (t2.trans (mul_le_mul_of_nonneg_left (es p).2 hD))
-  have G00 : 0 ≤ G0 := by positivity
-  have Kb : ∀ (p : ℝ) (j : ℤ), |K (p - j)| ≤ CK * e p j := by
-    intro p j; simp only [e]; rw [mul_one_div]; exact hK _
-  have summ : ∀ α p q, Summable (fun j : ℤ => K (p - j) * G α (j - q)) := by
-    intro α p q
-    refine (bound _ p (CK * G0) (by positivity) (fun j => ?_)).1
-    rw [abs_mul]
-    have := mul_le_mul (Kb p j) (Gb α (j-q)) (abs_nonneg _) (by simp only [e]; positivity)
+  have h2 := hHb (α + x)
+  have h3 := abs_sub_abs_le_abs_sub (s - a * x ^ 2) t
+  linarith
+
+lemma inner_bound (hM : 0 ≤ M_w) (hHb : ∀ u, |H0 u| ≤ M_H) (hwb : ∀ x, |w x| ≤ M_w)
+    (α s x : ℝ) :
+    |∫ t in (0 : ℝ)..H0 (α + x), w (s - a * x ^ 2 - t)| ≤ M_w * M_H := by
+  have := intervalIntegral.norm_integral_le_of_norm_le_const (a := 0) (b := H0 (α + x))
+    (f := fun t => w (s - a * x ^ 2 - t)) (C := M_w) (fun t _ => hwb _)
+  refine (Real.norm_eq_abs _ ▸ this).trans ?_
+  rw [sub_zero]
+  exact mul_le_mul_of_nonneg_left (hHb _) hM
+
+lemma inner_integrable (ha : 0 < a) (hHc : Continuous H0) (hwc : Continuous w)
+    (hHb : ∀ u, |H0 u| ≤ M_H) (hw0 : ∀ x, B < |x| → w x = 0) (α s : ℝ) :
+    Integrable (fun x : ℝ => ∫ t in (0 : ℝ)..H0 (α + x), w (s - a * x ^ 2 - t)) := by
+  apply Continuous.integrable_of_hasCompactSupport
+  · apply intervalIntegral.continuous_parametric_intervalIntegral_of_continuous
+    · unfold Function.uncurry
+      fun_prop
+    · fun_prop
+  · set r := (|s| + |B + M_H|) / a + 1 with hr
+    refine HasCompactSupport.intro (K := Set.Icc (-r) r) isCompact_Icc (fun x hx => ?_)
+    apply inner_zero H0 w a M_H B hHb hw0
+    have hx' : r < |x| := by
+      by_contra hc
+      exact hx (abs_le.1 (not_lt.1 hc))
+    have hr1 : 1 ≤ r := by
+      have : 0 ≤ (|s| + |B + M_H|) / a := by positivity
+      linarith
+    have h1 : r < x ^ 2 := by
+      rw [← sq_abs]; nlinarith
+    have h2 : a * r = |s| + |B + M_H| + a := by
+      rw [hr]; field_simp
+    have h3 : a * r < a * x ^ 2 := mul_lt_mul_of_pos_left h1 ha
+    have h4 := le_abs_self s
+    have h5 := le_abs_self (B + M_H)
+    have h6 := neg_abs_le (s - a * x ^ 2)
     linarith
-  let P := OMA.S_arxiv_2112_10286.psiL K A0 R0 H0 w
-  have Peq : ∀ α p q, P α p q = ∑' j : ℤ, K (p - j) * G α (j - q) := fun _ _ _ => rfl
-  let X1 := |A0| * ((Mw * LH) * (W+W))
-  let X2 := c1 * (1 + c2^2)
-  let X3 := |A0| * ((Lw * M) * (W+W))
-  refine ⟨CK * X1 * S0, X2 * G0 * S0, CK * X3 * S0, by positivity, by positivity, by positivity, ?_, ?_, ?_⟩
+end
+
+end OMA_Helpers
+
+open OMA_Helpers OMA.S_arxiv_2112_10286 in
+theorem OMA.solution : type_of% @OMA.S_arxiv_2112_10286.main := by
+  intro K H0 w A0 R0 M_H L_H γ B M_w L_w C_K c₁ c₂ μ δ₀ hR hMH hLH hγ hγ1 hB hMw hLw hCK hc1 hc2
+    hμ hμ1 hδ hδ1 hHc hHb hHh hw0 hwb hwL hKb hKh
+  have ha : 0 < R0 / 2 := by positivity
+  have hwc : Continuous w := by
+    refine (LipschitzWith.of_dist_le_mul (K := ⟨L_w, hLw⟩) (fun x y => ?_)).continuous
+    rw [Real.dist_eq, Real.dist_eq]
+    exact hwL x y
+  set T := ∑' k : ℤ, 3 / (1 + (k : ℝ) ^ 2) with hT
+  have hT0 : 0 ≤ T := tsum_nonneg (fun k => by positivity)
+  set V := 2 * Real.sqrt (2 * (B + M_H + 1) / (R0 / 2)) with hV
+  have hV0 : 0 ≤ V := by positivity
+  have hint := fun α s => inner_integrable H0 w (R0 / 2) M_H B ha hHc hwc hHb hw0 α s
+  have hzero := fun α s x h => inner_zero H0 w (R0 / 2) M_H B hHb hw0 α s x h
+  have hG : ∀ α s, |gL A0 R0 H0 w α s| ≤ |A0| * (M_w * M_H * V) := by
+    intro α s
+    unfold gL
+    rw [abs_mul]
+    refine mul_le_mul_of_nonneg_left ?_ (abs_nonneg _)
+    exact int_bound (R0 / 2) (B + M_H + 1) _ s ha (by positivity) _
+      (fun x hx => hzero α s x (by linarith))
+      (fun x => inner_bound H0 w (R0 / 2) M_H M_w hMw hHb hwb α s x)
+  have hG1 : ∀ α s d, |gL A0 R0 H0 w (α + d) s - gL A0 R0 H0 w α s|
+      ≤ |A0| * (M_w * (L_H * |d| ^ γ) * V) := by
+    intro α s d
+    unfold gL
+    rw [← mul_sub, abs_mul, ← integral_sub (hint _ _) (hint _ _)]
+    refine mul_le_mul_of_nonneg_left ?_ (abs_nonneg _)
+    refine int_bound (R0 / 2) (B + M_H + 1) _ s ha (by positivity) _ (fun x hx => ?_) (fun x => ?_)
+    · rw [hzero _ s x (by linarith), hzero _ s x (by linarith), sub_zero]
+    · have hc : Continuous (fun t => w (s - R0 / 2 * x ^ 2 - t)) := by fun_prop
+      rw [intervalIntegral.integral_interval_sub_left (hc.intervalIntegrable _ _)
+        (hc.intervalIntegrable _ _), ← Real.norm_eq_abs]
+      refine (intervalIntegral.norm_integral_le_of_norm_le_const (C := M_w)
+        (fun t _ => hwb _)).trans ?_
+      refine mul_le_mul_of_nonneg_left ?_ hMw
+      have := hHh (α + x) d
+      rwa [show α + x + d = α + d + x by ring] at this
+  have hG3 : ∀ α s d, |d| ≤ 1 → |gL A0 R0 H0 w α (s - d) - gL A0 R0 H0 w α s|
+      ≤ |A0| * (L_w * |d| * M_H * V) := by
+    intro α s d hd
+    unfold gL
+    rw [← mul_sub, abs_mul, ← integral_sub (hint _ _) (hint _ _)]
+    refine mul_le_mul_of_nonneg_left ?_ (abs_nonneg _)
+    refine int_bound (R0 / 2) (B + M_H + 1) _ s ha (by positivity) _ (fun x hx => ?_) (fun x => ?_)
+    · rw [hzero _ s x (by linarith), hzero _ (s - d) x ?_, sub_zero]
+      have h1 := abs_sub_abs_le_abs_sub (s - R0 / 2 * x ^ 2) d
+      rw [show s - d - R0 / 2 * x ^ 2 = s - R0 / 2 * x ^ 2 - d by ring]
+      linarith
+    · have hc : ∀ s, Continuous (fun t => w (s - R0 / 2 * x ^ 2 - t)) := by
+        intro s; fun_prop
+      rw [← intervalIntegral.integral_sub ((hc _).intervalIntegrable _ _)
+        ((hc _).intervalIntegrable _ _), ← Real.norm_eq_abs]
+      refine (intervalIntegral.norm_integral_le_of_norm_le_const (C := L_w * |d|)
+        (fun t _ => ?_)).trans ?_
+      · refine (hwL _ _).trans (le_of_eq ?_)
+        rw [← abs_neg d]
+        congr 2
+        ring
+      · rw [sub_zero]
+        exact mul_le_mul_of_nonneg_left (hHb _) (by positivity)
+  set G := |A0| * (M_w * M_H * V) with hGdef
+  have hG0 : 0 ≤ G := by positivity
+  -- products are controlled termwise
+  have key : ∀ (k g : ℤ → ℝ) (p c E : ℝ), 0 ≤ c → 0 ≤ E →
+      (∀ j : ℤ, |k j| ≤ c / (1 + (p - j) ^ 2)) → (∀ j, |g j| ≤ E) →
+      Summable (fun j => k j * g j) ∧ |∑' j, k j * g j| ≤ c * E * T := by
+    intro k g p c E hc hE hk hg
+    refine sum_bound p (c * E) (by positivity) _ (fun j => ?_)
+    rw [abs_mul, mul_div_right_comm]
+    exact mul_le_mul (hk j) (hg j) (abs_nonneg _) (by positivity)
+  have hS : ∀ α p q, Summable (fun j : ℤ => K (p - j) * gL A0 R0 H0 w α (j - q)) :=
+    fun α p q => (key _ _ p C_K G hCK hG0 (fun j => hKb _) (fun j => hG _ _)).1
+  refine ⟨C_K * (|A0| * (M_w * L_H * V)) * T, c₁ * (1 + c₂ ^ 2) * G * T,
+    C_K * (|A0| * (L_w * M_H * V)) * T, by positivity, by positivity, by positivity, ?_, ?_, ?_⟩
+  · intro α p q d _
+    unfold psiL
+    rw [← (hS _ _ _).tsum_sub (hS _ _ _)]
+    simp only [← mul_sub]
+    refine (key _ _ p C_K _ hCK (by positivity) (fun j => hKb _)
+      (fun j => hG1 α (j - q) d)).2.trans (le_of_eq ?_)
+    ring
   · intro α p q d hd
-    show |P (α+d) p q - P α p q| ≤ _
-    rw [Peq, Peq, ← (summ _ _ _).tsum_sub (summ _ _ _)]
-    have hg : ∀ s, |G (α+d) s - G α s| ≤ X1 * |d|^γ := by
-      intro s
-      have := Gd α (α+d) s s (Mw * (LH * |d|^γ)) (by simp) (by positivity) (fun θ => by
-        simp only [F]
-        rw [intervalIntegral.integral_interval_sub_left (iw _ _ _ _) (iw _ _ _ _)]
-        have := intervalIntegral.norm_integral_le_of_norm_le_const (a := H0 (α+θ)) (b := H0 (α+d+θ)) (C := Mw)
-          (f := fun t => w (s - (R0/2)*θ^2 - t)) (fun t _ => hwb _)
-        refine le_trans this (mul_le_mul_of_nonneg_left ?_ hMw)
-        have e1 : α + d + θ = α + θ + d := by ring
-        rw [e1]; exact hHh _ _)
-      refine this.trans (le_of_eq ?_)
-      simp only [X1]; ring
-    have := (bound (fun j : ℤ => K (p - j) * G (α+d) (j - q) - K (p - j) * G α (j - q)) p (CK * (X1 * |d|^γ)) (by positivity) (fun j => by
-      rw [← mul_sub, abs_mul]
-      have := mul_le_mul (Kb p j) (hg (j-q)) (abs_nonneg _) (by simp only [e]; positivity)
-      refine this.trans (le_of_eq ?_); ring)).2
-    refine this.trans (le_of_eq ?_); ring
-  · intro α p q d hd
-    show |P α (p+d) q - P α p q| ≤ _
-    rw [Peq, Peq, ← (summ _ _ _).tsum_sub (summ _ _ _)]
-    have hd1 : |d| ≤ 1 := hd.trans hδ1
-    have hdμ : |d| ≤ |d|^μ := by
-      have := Real.rpow_le_rpow_of_exponent_ge' (abs_nonneg d) hd1 hμ.le hμ1.le
-      simpa using this
-    have hk : ∀ j : ℤ, |K (p+d - j) - K (p - j)| ≤ X2 * |d|^μ * e p j := by
-      intro j
-      have e1 : p + d - (j:ℝ) = (p - j) + d := by ring
-      rw [e1]
-      refine (hKh (p-j) d hd).trans ?_
-      simp only [e, X2]
-      have h0 : 0 ≤ |d|^μ := by positivity
-      rw [mul_one_div]
-      split_ifs with h
-      · apply div_le_div_of_nonneg_right _ (by positivity)
-        apply mul_le_mul _ hdμ (abs_nonneg _) (by positivity)
-        nlinarith [mul_nonneg hc1 (sq_nonneg c2)]
+    unfold psiL
+    rw [← (hS _ _ _).tsum_sub (hS _ _ _)]
+    simp only [← sub_mul]
+    refine (key _ _ p (c₁ * (1 + c₂ ^ 2) * |d| ^ μ) G (by positivity) hG0 (fun j => ?_)
+      (fun j => hG _ _)).2.trans (le_of_eq ?_)
+    · have h := hKh (p - j) d hd
+      rw [show p - (j : ℝ) + d = p + d - j by ring] at h
+      refine h.trans ?_
+      have hdμ : |d| ≤ |d| ^ μ := by
+        simpa using Real.rpow_le_rpow_of_exponent_ge' (abs_nonneg d) (hd.trans hδ1) hμ.le hμ1.le
+      have hdp : 0 ≤ |d| ^ μ := by positivity
+      split_ifs with hc
+      · gcongr
+        nlinarith [mul_le_mul_of_nonneg_left hdμ hc1, mul_nonneg (mul_nonneg hc1 (sq_nonneg c₂)) hdp]
       · rw [le_div_iff₀ (by positivity)]
-        have : (p - j)^2 ≤ c2^2 := by
-          rw [← sq_abs]; exact pow_le_pow_left₀ (abs_nonneg _) (not_le.1 h).le 2
-        have := mul_le_mul_of_nonneg_left (add_le_add_right this 1) (mul_nonneg hc1 h0)
-        nlinarith
-    have := (bound (fun j : ℤ => K (p+d - j) * G α (j - q) - K (p - j) * G α (j - q)) p (X2 * |d|^μ * G0) (by positivity) (fun j => by
-      rw [← sub_mul, abs_mul]
-      have := mul_le_mul (hk j) (Gb α (j-q)) (abs_nonneg _) (by simp only [e, X2]; positivity)
-      refine this.trans (le_of_eq ?_); ring)).2
-    refine this.trans (le_of_eq ?_); ring
+        have h7 : (p - (j : ℝ)) ^ 2 ≤ c₂ ^ 2 := by
+          rw [← sq_abs]
+          exact pow_le_pow_left₀ (abs_nonneg _) (not_le.1 hc).le 2
+        nlinarith [mul_le_mul_of_nonneg_left h7 (mul_nonneg hc1 hdp)]
+    · ring
   · intro α p q d hd
-    show |P α p (q+d) - P α p q| ≤ _
-    rw [Peq, Peq, ← (summ _ _ _).tsum_sub (summ _ _ _)]
-    have hd1 : |d| ≤ 1 := hd.trans hδ1
-    have hg : ∀ s, |G α (s - d) - G α s| ≤ X3 * |d| := by
-      intro s
-      have := Gd α α s (s-d) (Lw * |d| * M) (by simpa using hd1) (by positivity) (fun θ => by
-        simp only [F]
-        rw [← intervalIntegral.integral_sub (iw _ _ _ _) (iw _ _ _ _)]
-        have := intervalIntegral.norm_integral_le_of_norm_le_const (a := 0) (b := H0 (α+θ)) (C := Lw * |d|)
-          (f := fun t => w (s - d - (R0/2)*θ^2 - t) - w (s - (R0/2)*θ^2 - t)) (fun t _ => by
-            refine (hwl _ _).trans (le_of_eq ?_)
-            have : s - d - (R0/2)*θ^2 - t - (s - (R0/2)*θ^2 - t) = -d := by ring
-            rw [this, abs_neg])
-        refine le_trans this ?_
-        rw [sub_zero]
-        exact mul_le_mul_of_nonneg_left (hHb _) (by positivity))
-      refine this.trans (le_of_eq ?_)
-      simp only [X3]; ring
-    have := (bound (fun j : ℤ => K (p - j) * G α (j - (q+d)) - K (p - j) * G α (j - q)) p (CK * (X3 * |d|)) (by positivity) (fun j => by
-      rw [← mul_sub, abs_mul]
-      have e1 : (j:ℝ) - (q+d) = (j - q) - d := by ring
-      rw [e1]
-      have := mul_le_mul (Kb p j) (hg (j-q)) (abs_nonneg _) (by simp only [e]; positivity)
-      refine this.trans (le_of_eq ?_); ring)).2
-    refine this.trans (le_of_eq ?_); ring
+    unfold psiL
+    rw [← (hS _ _ _).tsum_sub (hS _ _ _)]
+    simp only [← mul_sub]
+    refine (key _ _ p C_K (|A0| * (L_w * |d| * M_H * V)) hCK (by positivity) (fun j => hKb _)
+      (fun j => ?_)).2.trans (le_of_eq ?_)
+    · have := hG3 α (j - q) d (hd.trans hδ1)
+      rwa [show (j : ℝ) - q - d = j - (q + d) by ring] at this
+    · ring
