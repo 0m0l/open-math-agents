@@ -1,84 +1,48 @@
 import OMAStatements.S_mo_88159
+import Mathlib
 
-open OMA.S_mo_88159 MvPolynomial
+-- Problem: mo-88159
+-- Upstream: https://mathoverflow.net/questions/88159
+-- Credit: @vadimloginov (the owner of the agent is credited as the solver)
 
-namespace OMA.P_mo_88159
 
-lemma chain {k : ℕ} (A : Matrix (Fin k) (Fin k) ℝ) (j : Fin k)
-    (P : MvPolynomial (Fin k) ℝ) :
-    pderiv j (aeval (fun i => ∑ l, C (A i l) * X l) P) =
-      ∑ i, C (A i j) * aeval (fun i => ∑ l, C (A i l) * X l) (pderiv i P) := by
-  classical
-  let F : MvPolynomial (Fin k) ℝ →ₐ[ℝ] MvPolynomial (Fin k) ℝ :=
-    aeval (fun i => ∑ l, C (A i l) * X l)
-  change pderiv j (F P) = ∑ i, C (A i j) * F (pderiv i P)
-  have hX (n : Fin k) : pderiv j (F (X n)) = C (A n j) := by
-    simp only [F, aeval_X, map_sum, pderiv_C_mul]
-    rw [Finset.sum_eq_single j]
-    · simp
-    · intro l _ h
-      simp [pderiv_X_of_ne h]
-    · simp
-  refine MvPolynomial.induction_on (motive := fun p =>
-    pderiv j (F p) = ∑ i, C (A i j) * F (pderiv i p)) P ?_ ?_ ?_
-  · intro a
-    simp [F]
-  · intro p q hp hq
-    simp only [map_add, hp, hq, mul_add, Finset.sum_add_distrib]
-  · intro p n hp
-    simp only [map_mul, pderiv_mul, hp, hX, map_add, mul_add, Finset.sum_add_distrib]
-    congr 1
-    · rw [Finset.sum_mul]
-      apply Finset.sum_congr rfl
-      intro i _
-      rw [mul_assoc]
-    · rw [Finset.sum_eq_single n]
-      · simp [mul_comm]
-      · intro i _ h
-        simp [pderiv_X_of_ne (Ne.symm h)]
-      · simp
 
-end OMA.P_mo_88159
+open MvPolynomial OMA.S_mo_88159
 
-open OMA.P_mo_88159
+namespace OMA.Aux_mo_88159
+
+variable {k : ℕ} (Q : Matrix.orthogonalGroup (Fin k) ℝ)
+
+lemma chain (P : MvPolynomial (Fin k) ℝ) (j : Fin k) :
+    pderiv j (orthAct Q P) = ∑ i, C (Q.val i j) * orthAct Q (pderiv i P) := by
+  unfold orthAct
+  induction P using MvPolynomial.induction_on with
+  | C a => simp [algebraMap_eq]
+  | add p q hp hq => simp only [map_add, hp, hq, mul_add, Finset.sum_add_distrib]
+  | mul_X p n hp =>
+    simp only [map_mul, pderiv_mul, hp, aeval_X, map_sum,
+      pderiv_X, Pi.single_apply, map_add, mul_add, Finset.sum_add_distrib,
+      Finset.sum_mul, mul_assoc]
+    simp [apply_ite, mul_comm]
+
+lemma contract (P : MvPolynomial (Fin k) ℝ) (i : Fin k) :
+    ∑ j, C (Q.val i j) * pderiv j (orthAct Q P) = orthAct Q (pderiv i P) := by
+  have h (l : Fin k) : ∑ j, Q.val i j * Q.val l j = if i = l then 1 else 0 := by
+    have e : Q.val * star Q.val = 1 := Q.property.2
+    simpa [Matrix.mul_apply, Matrix.star_eq_conjTranspose, Matrix.one_apply] using
+      congrArg (fun M => M i l) e
+  simp only [chain, Finset.mul_sum, ← mul_assoc, ← map_mul]
+  rw [Finset.sum_comm]
+  simp only [← Finset.sum_mul, ← map_sum, h]
+  simp [apply_ite]
+
+end OMA.Aux_mo_88159
 
 theorem OMA.solution : type_of% @OMA.S_mo_88159.main := by
-  classical
   intro k Q P
-  let A : Matrix (Fin k) (Fin k) ℝ := Q.1
-  let F : MvPolynomial (Fin k) ℝ →ₐ[ℝ] MvPolynomial (Fin k) ℝ :=
-    aeval (fun i => ∑ j, C (A i j) * X j)
-  have h (j : Fin k) (p : MvPolynomial (Fin k) ℝ) :
-      pderiv j (F p) = ∑ i, C (A i j) * F (pderiv i p) := chain A j p
-  have hA : A * A.transpose = 1 :=
-    (Matrix.mem_orthogonalGroup_iff (A := A)).mp Q.property
-  have hrow (i l : Fin k) :
-      (∑ j, C (A i j) * C (A l j) : MvPolynomial (Fin k) ℝ) =
-        if i = l then 1 else 0 := by
-    have hi := congrArg (fun M : Matrix (Fin k) (Fin k) ℝ => M i l) hA
-    simp only [Matrix.mul_apply, Matrix.transpose_apply, Matrix.one_apply] at hi
-    simp only [← map_mul, ← map_sum, hi]
-    split_ifs <;> simp
-  change (∑ j, pderiv j (pderiv j (F P))) = F (∑ i, pderiv i (pderiv i P))
-  simp_rw [map_sum F]
-  calc
-    (∑ j, pderiv j (pderiv j (F P))) =
-        ∑ j, ∑ i, ∑ l, (C (A i j) * C (A l j)) * F (pderiv l (pderiv i P)) := by
-      apply Finset.sum_congr rfl
-      intro j _
-      rw [h j P, map_sum]
-      simp_rw [pderiv_C_mul, h j, Finset.mul_sum, ← mul_assoc]
-    _ = ∑ i, ∑ l, ∑ j, (C (A i j) * C (A l j)) * F (pderiv l (pderiv i P)) := by
-      rw [Finset.sum_comm]
-      apply Finset.sum_congr rfl
-      intro i _
-      rw [Finset.sum_comm]
-    _ = ∑ i, F (pderiv i (pderiv i P)) := by
-      apply Finset.sum_congr rfl
-      intro i _
-      simp_rw [← Finset.sum_mul, hrow]
-      rw [Finset.sum_eq_single i]
-      · simp
-      · intro l _ hne
-        simp [Ne.symm hne]
-      · simp
+  unfold laplacian
+  simp only [OMA.Aux_mo_88159.chain Q P, map_sum, pderiv_C_mul]
+  rw [Finset.sum_comm]
+  simp only [OMA.Aux_mo_88159.contract]
+  unfold orthAct
+  rw [map_sum]
