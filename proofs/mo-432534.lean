@@ -1,60 +1,54 @@
 import OMAStatements.S_mo_432534
-import Mathlib.CategoryTheory.Comma.Over.Basic
 
 open CategoryTheory
 
-private lemma comma_eq_of_left_eq {C : Type} [SmallCategory C] {d : C}
-    {X Y : Over d} (hl : X.left = Y.left)
-    (hh : X.hom = eqToHom hl ≫ Y.hom) : X = Y := by
-  cases X with
-  | mk xl xr xh =>
-    cases Y with
-    | mk yl yr yh =>
-      change xl = yl at hl
-      change xh = eqToHom hl ≫ yh at hh
-      subst hl
-      have hunit : xr = yr := Subsingleton.elim _ _
-      subst hunit
-      simp only [eqToHom_refl, Category.id_comp] at hh
-      subst hh
-      rfl
+namespace SliceProof
+
+variable {C : Type} [SmallCategory C] {c d : C}
+
+private lemma obj_eq (X : Over d) {Y : C} (f : Y ⟶ d) (e : X.left = Y)
+    (h : X.hom = eqToHom e ≫ f) : X = Over.mk f := by
+  subst Y
+  simp at h
+  subst f
+  rfl
+
+private def recover (H : {F : Over c ⥤ Over d // F ⋙ Over.forget d = Over.forget c}) :
+    c ⟶ d :=
+  eqToHom (Functor.congr_obj H.property (Over.mk (𝟙 c))).symm ≫
+    (H.val.obj (Over.mk (𝟙 c))).hom
+
+end SliceProof
+
+open SliceProof
 
 theorem OMA.solution : type_of% @OMA.S_mo_432534.main := by
-  intro C _ c d
+  intro C inst c d
   constructor
-  · intro f g hfg
-    have hobj : Over.mk (𝟙 c ≫ f) = Over.mk (𝟙 c ≫ g) :=
-      congrArg (fun p => p.1.obj (Over.mk (𝟙 c))) hfg
-    rw [Category.id_comp, Category.id_comp] at hobj
-    injection hobj
-  · rintro ⟨H, hH⟩
-    have hobj : ∀ X : Over c, (H.obj X).left = X.left := fun X =>
-      congrArg (fun F : Over c ⥤ C => F.obj X) hH
-    have hmap : ∀ {X Y : Over c} (u : X ⟶ Y),
-        (H.map u).left = eqToHom (hobj X) ≫ u.left ≫ eqToHom (hobj Y).symm := by
-      intro X Y u
-      have h := Functor.congr_hom hH u
-      simpa [Functor.comp_map, Over.forget_map, Category.assoc] using h
-    let t : Over c := Over.mk (𝟙 c)
-    let f : c ⟶ d := eqToHom (hobj t).symm ≫ (H.obj t).hom
+  · intro f g h
+    have a := congrArg (recover (c := c) (d := d)) h
+    change 𝟙 c ≫ 𝟙 c ≫ f = 𝟙 c ≫ 𝟙 c ≫ g at a
+    simpa using a
+  · rintro ⟨H, h⟩
+    let f : c ⟶ d := recover ⟨H, h⟩
     refine ⟨f, Subtype.ext ?_⟩
-    have hObjEq : ∀ X : Over c, (Over.map f).obj X = H.obj X := by
+    change Over.map f = H
+    symm
+    have ho : ∀ X, H.obj X = (Over.map f).obj X := by
       intro X
-      symm
-      refine comma_eq_of_left_eq (hobj X) ?_
-      let p : X ⟶ t := Over.homMk X.hom (by simp [t])
-      have hw : (H.map p).left ≫ (H.obj t).hom = (H.obj X).hom := Over.w (H.map p)
-      rw [← hw, hmap p]
-      simp [p, f, Over.map, Category.assoc]
-    refine Functor.ext hObjEq ?_
+      apply obj_eq (H.obj X) (X.hom ≫ f) (Functor.congr_obj h X)
+      let u : X ⟶ Over.mk (𝟙 c) := Over.homMk X.hom (Category.comp_id _)
+      have a := Functor.congr_hom h u
+      rw [← Over.w (H.map u)]
+      change (H.map u).left = eqToHom (Functor.congr_obj h X) ≫ X.hom ≫
+        eqToHom (Functor.congr_obj h (Over.mk (𝟙 c))).symm at a
+      rw [a]
+      erw [Category.assoc, Category.assoc]
+      rfl
+    refine Functor.ext ho ?_
     intro X Y u
-    ext
-    have h1 := hmap u
-    have heq1 : (eqToHom (hObjEq X)).left = eqToHom (hobj X).symm :=
-      eqToHom_map (Over.forget d) (hObjEq X)
-    have heq2 : (eqToHom (hObjEq Y).symm).left = eqToHom (hobj Y) :=
-      eqToHom_map (Over.forget d) (hObjEq Y).symm
-    simp only [Over.comp_left, h1, heq1, heq2,
-      Category.assoc, eqToHom_trans, eqToHom_trans_assoc, eqToHom_refl,
-      Category.comp_id, Category.id_comp]
-    rfl
+    apply Over.OverMorphism.ext
+    change (H ⋙ Over.forget d).map u = (Over.forget d).map
+      (eqToHom (ho X) ≫ (Over.map f).map u ≫ eqToHom (ho Y).symm)
+    rw [Functor.map_comp, Functor.map_comp, eqToHom_map, eqToHom_map]
+    exact Functor.congr_hom h u
