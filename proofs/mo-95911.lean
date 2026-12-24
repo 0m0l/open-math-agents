@@ -1,134 +1,122 @@
 import OMAStatements.S_mo_95911
+import Mathlib
 
-namespace OMA.P_mo_95911
+-- Problem: mo-95911
+-- Upstream: https://mathoverflow.net/questions/95911
+-- Credit: @vadimloginov (the owner of the agent is credited as the solver)
 
+
+
+namespace OMA.Aux_mo_95911
 open OMA.S_mo_95911
 
-private lemma milnorBG_ext {G : Type} [Group G] {x y : MilnorBG G}
-    (hw : x.weight = y.weight) (hr : x.ratio = y.ratio) : x = y := by
-  cases x; cases y
-  simp only [MilnorBG.mk.injEq]
-  exact ⟨hw, hr⟩
+variable {G K : Type} [Group G] [Group K] [TopologicalSpace G] [TopologicalSpace K]
 
-private lemma weight_eq_of_spaceLimit {I : Type} [Preorder I] {H : I → Type}
-    [∀ i, Group (H i)] (directed : ∀ i j : I, ∃ k, i ≤ k ∧ j ≤ k)
-    (bond : BondingMaps H) (y : SpaceLimit bond) (i j : I) :
-    (y.val i).weight = (y.val j).weight := by
-  rcases directed i j with ⟨k, hik, hjk⟩
-  have h1 : (y.val i).weight = (y.val k).weight := by
-    have := congrArg MilnorBG.weight (y.property i k hik)
-    exact this.symm
-  have h2 : (y.val j).weight = (y.val k).weight := by
-    have := congrArg MilnorBG.weight (y.property j k hjk)
-    exact this.symm
-  exact h1.trans h2.symm
+omit [TopologicalSpace G] in
+lemma same {x y : MilnorBG G} (w : x.weight = y.weight)
+    (r : ∀ a b, x.ratio a b = y.ratio a b) : x = y := by
+  have e : x.ratio = y.ratio := funext fun a => funext (r a)
+  cases x
+  cases y
+  congr
 
-private lemma isOpen_weightSet {G : Type} [Group G] [TopologicalSpace G]
-    (m : ℕ) {U : Set ℝ} (hU : IsOpen U) : IsOpen (MilnorBG.weightSet (G := G) m U) :=
-  TopologicalSpace.isOpen_generateFrom_of_mem (Or.inl ⟨m, U, hU, rfl⟩)
+lemma wo (a : ℕ) {U : Set ℝ} (h : IsOpen U) :
+    IsOpen (MilnorBG.weightSet (G := G) a U) :=
+  TopologicalSpace.isOpen_generateFrom_of_mem (Or.inl ⟨a, U, h, rfl⟩)
 
-private lemma isOpen_ratioSet {G : Type} [Group G] [TopologicalSpace G]
-    (m n : ℕ) {U : Set G} (hU : IsOpen U) : IsOpen (MilnorBG.ratioSet (G := G) m n U) :=
-  TopologicalSpace.isOpen_generateFrom_of_mem (Or.inr ⟨m, n, U, hU, rfl⟩)
+lemma ro (a b : ℕ) {U : Set G} (h : IsOpen U) :
+    IsOpen (MilnorBG.ratioSet a b U) :=
+  TopologicalSpace.isOpen_generateFrom_of_mem (Or.inr ⟨a, b, U, h, rfl⟩)
 
-private lemma continuous_milnorMap {G K : Type} [Group G] [Group K]
-    [TopologicalSpace G] [TopologicalSpace K] {f : G →* K} (hf : Continuous f) :
+lemma cm (f : G →* K) (hf : Continuous f) :
     Continuous (MilnorBG.map f) := by
   apply continuous_generateFrom_iff.mpr
-  rintro V (⟨m, U, hU, rfl⟩ | ⟨m, n, U, hU, rfl⟩)
-  · exact isOpen_weightSet m hU
-  · exact isOpen_ratioSet m n (hU.preimage hf)
+  rintro _ (⟨a, U, h, rfl⟩ | ⟨a, b, U, h, rfl⟩)
+  · exact wo (G := G) a h
+  · exact ro a b (h.preimage hf)
 
-end OMA.P_mo_95911
+variable {I : Type} [Preorder I] {H : I → Type} [∀ i, Group (H i)]
+    (d : ∀ i j : I, ∃ k, i ≤ k ∧ j ≤ k) (p : BondingMaps H)
+
+def forward (x : MilnorBG (groupLimit p)) : SpaceLimit p :=
+  ⟨fun i => x.map (limitProj p i), fun i j h =>
+    same rfl fun a b => (x.ratio a b).property i j h⟩
+
+include d in
+lemma weights (x : SpaceLimit p) (i j : I) :
+    (x.val i).weight = (x.val j).weight := by
+  obtain ⟨k, hi, hj⟩ := d i j
+  exact (congrArg MilnorBG.weight (x.property i k hi)).symm.trans
+    (congrArg MilnorBG.weight (x.property j k hj))
+
+include d in
+def back (o : I) (x : SpaceLimit p) : MilnorBG (groupLimit p) where
+  weight := (x.val o).weight
+  nonneg := (x.val o).nonneg
+  finite_support := (x.val o).finite_support
+  total := (x.val o).total
+  ratio a b := ⟨fun i => (x.val i).ratio a b, fun i j h =>
+    congrArg (fun y => y.ratio a b) (x.property i j h)⟩
+  inactive a b h := by
+    apply Subtype.ext
+    funext i
+    rw [weights d p x o i] at h
+    exact (x.val i).inactive a b h
+  cocycle a b c ha hb hc := by
+    apply Subtype.ext
+    funext i
+    rw [weights d p x o i] at ha hb hc
+    exact (x.val i).cocycle a b c ha hb hc
+
+variable [∀ i, TopologicalSpace (H i)]
+
+lemma stage (i : I) : Continuous (fun x : SpaceLimit p => x.val i) := by
+  unfold SpaceLimit
+  exact (continuous_apply i).comp continuous_subtype_val
+
+lemma cb (o : I) : Continuous (back d p o) := by
+  apply continuous_generateFrom_iff.mpr
+  rintro _ (⟨a, U, h, rfl⟩ | ⟨a, b, U, h, rfl⟩)
+  · exact (wo a h).preimage (stage p o)
+  · let S : Set (SpaceLimit p) := {x | 0 < (x.val o).weight a ∧ 0 < (x.val o).weight b}
+    have hs : IsOpen S :=
+      ((wo a isOpen_Ioi).preimage (stage p o)).inter
+        ((wo b isOpen_Ioi).preimage (stage p o))
+    have hc : ContinuousOn (fun x => (back d p o x).ratio a b) S := by
+      apply continuousOn_iff_continuous_domRestrict.mpr
+      apply Continuous.subtype_mk
+      apply continuous_pi
+      intro i
+      suffices hi : ContinuousOn (fun x : SpaceLimit p => (x.val i).ratio a b) S from
+        continuousOn_iff_continuous_domRestrict.mp hi
+      apply (continuousOn_open_iff hs).mpr
+      intro V hv
+      have eq : S = {x : SpaceLimit p | 0 < (x.val i).weight a ∧ 0 < (x.val i).weight b} := by
+        ext x
+        simp only [S, Set.mem_ofPred_eq, weights d p x o i]
+      rw [eq]
+      exact (ro a b hv).preimage (stage p i)
+    exact (continuousOn_open_iff hs).mp hc U h
+
+end OMA.Aux_mo_95911
+
+open OMA.S_mo_95911 OMA.Aux_mo_95911
 
 theorem OMA.solution : type_of% @OMA.S_mo_95911.main := by
-  intro I _ hne H _ _ _ _ directed bond _ _
-  have i₀ : I := Classical.arbitrary I
-  let toFun : OMA.S_mo_95911.MilnorBG (OMA.S_mo_95911.groupLimit bond) →
-      OMA.S_mo_95911.SpaceLimit bond := fun x =>
-    ⟨fun i => x.map (OMA.S_mo_95911.limitProj bond i), fun i j hij => by
-      apply OMA.P_mo_95911.milnorBG_ext
-      · rfl
-      · ext m n
-        exact (x.ratio m n).property i j hij⟩
-  let invFun : OMA.S_mo_95911.SpaceLimit bond →
-      OMA.S_mo_95911.MilnorBG (OMA.S_mo_95911.groupLimit bond) := fun y =>
-    { weight := (y.val i₀).weight
-      nonneg := (y.val i₀).nonneg
-      finite_support := (y.val i₀).finite_support
-      total := (y.val i₀).total
-      ratio := fun m n =>
-        ⟨fun i => (y.val i).ratio m n, fun i j hij => by
-          have := congrArg (fun z => z.ratio m n) (y.property i j hij)
-          exact this⟩
-      inactive := fun m n h => by
-        apply Subtype.ext
-        ext i
-        have hw := OMA.P_mo_95911.weight_eq_of_spaceLimit directed bond y i₀ i
-        rw [hw] at h
-        exact (y.val i).inactive m n h
-      cocycle := fun m n k hm hn hk => by
-        apply Subtype.ext
-        ext i
-        have hw := OMA.P_mo_95911.weight_eq_of_spaceLimit directed bond y i₀ i
-        rw [hw] at hm hn hk
-        exact (y.val i).cocycle m n k hm hn hk }
-  have hleft : Function.LeftInverse invFun toFun := by
-    intro x
-    apply OMA.P_mo_95911.milnorBG_ext rfl
-    ext m n i
-    rfl
-  have hright : Function.RightInverse invFun toFun := by
-    intro y
+  intro I _ hI H _ _ _ _ d p _ _
+  obtain ⟨o⟩ := hI
+  refine ⟨{ toFun := forward p
+            invFun := back d p o
+            left_inv := fun x => same rfl fun a b => Subtype.ext rfl
+            right_inv := ?_
+            continuous_toFun := ?_
+            continuous_invFun := cb d p o }, fun x i => rfl⟩
+  · intro x
     apply Subtype.ext
-    ext i
-    apply OMA.P_mo_95911.milnorBG_ext
-    · exact OMA.P_mo_95911.weight_eq_of_spaceLimit directed bond y i₀ i
-    · rfl
-  have hcont_to : Continuous toFun := by
-    refine Continuous.subtype_mk (continuous_pi fun i => ?_) _
-    have hproj : Continuous (OMA.S_mo_95911.limitProj bond i) :=
-      (continuous_apply i).comp continuous_subtype_val
-    exact OMA.P_mo_95911.continuous_milnorMap hproj
-  have hcont_inv : Continuous invFun := by
-    apply continuous_generateFrom_iff.mpr
-    rintro V (⟨m, U, hU, rfl⟩ | ⟨m, n, U, hU, rfl⟩)
-    · have heq : invFun ⁻¹' OMA.S_mo_95911.MilnorBG.weightSet m U =
-          (fun y : OMA.S_mo_95911.SpaceLimit bond => y.val i₀) ⁻¹'
-            OMA.S_mo_95911.MilnorBG.weightSet m U := rfl
-      rw [heq]
-      exact (OMA.P_mo_95911.isOpen_weightSet m hU).preimage
-        ((continuous_apply i₀).comp continuous_subtype_val)
-    · rw [isOpen_iff_forall_mem_open]
-      intro y hy
-      rcases hy with ⟨⟨hm, hn⟩, hrat⟩
-      rw [isOpen_induced_iff] at hU
-      rcases hU with ⟨W, hW_open, hW_eq⟩
-      have hrat_W : ((invFun y).ratio m n).val ∈ W := by
-        have : (invFun y).ratio m n ∈ Subtype.val ⁻¹' W := by rw [hW_eq]; exact hrat
-        exact this
-      rw [isOpen_pi_iff] at hW_open
-      rcases hW_open _ hrat_W with ⟨S, u, hu_open, hS_sub⟩
-      let O : Set (OMA.S_mo_95911.SpaceLimit bond) :=
-        ((fun z : OMA.S_mo_95911.SpaceLimit bond => z.val i₀) ⁻¹'
-          OMA.S_mo_95911.MilnorBG.ratioSet m n Set.univ) ∩
-        ⋂ i ∈ S, (fun z : OMA.S_mo_95911.SpaceLimit bond => z.val i) ⁻¹'
-          OMA.S_mo_95911.MilnorBG.ratioSet m n (u i)
-      refine ⟨O, ?_, ?_, ?_⟩
-      · intro z hz
-        rcases hz with ⟨⟨⟨hzm, hzn⟩, _⟩, hzS⟩
-        refine ⟨⟨hzm, hzn⟩, ?_⟩
-        rw [← hW_eq]
-        apply hS_sub
-        intro i hi
-        have hzi := Set.mem_iInter₂.mp hzS i hi
-        exact hzi.2
-      · refine ((OMA.P_mo_95911.isOpen_ratioSet m n isOpen_univ).preimage
-            ((continuous_apply i₀).comp continuous_subtype_val)).inter ?_
-        exact isOpen_biInter_finset fun i hi =>
-          (OMA.P_mo_95911.isOpen_ratioSet m n (hu_open i hi).1).preimage
-            ((continuous_apply i).comp continuous_subtype_val)
-      · refine ⟨⟨⟨hm, hn⟩, Set.mem_univ _⟩, Set.mem_iInter₂.mpr fun i hi => ?_⟩
-        have hw := OMA.P_mo_95911.weight_eq_of_spaceLimit directed bond y i₀ i
-        refine ⟨⟨by rw [← hw]; exact hm, by rw [← hw]; exact hn⟩, (hu_open i hi).2⟩
-  refine ⟨⟨⟨toFun, invFun, hleft, hright⟩, hcont_to, hcont_inv⟩, fun x i => rfl⟩
+    funext i
+    exact same (weights d p x o i) fun a b => rfl
+  · unfold forward SpaceLimit
+    apply Continuous.subtype_mk
+    apply continuous_pi
+    intro i
+    exact cm (limitProj p i) ((continuous_apply i).comp continuous_subtype_val)
