@@ -1,216 +1,175 @@
 import OMAStatements.S_mo_372522
 
-noncomputable section
-open MeasureTheory Module Matrix
-open scoped Kronecker
-
-namespace OMA.Helper
-open OMA.S_mo_372522
+open OMA.S_mo_372522 MeasureTheory Module Matrix
+open scoped Pointwise Kronecker
+namespace OMA.P_mo_372522
 
 variable {G : Type} [Group G]
 
-lemma diffRow_mem_space (f : G → ℂ) (h : G) : diffRow f h ∈ space f :=
-  Submodule.mem_sup_left (Submodule.subset_span ⟨h, rfl⟩)
+def translates (G : Type) [Group G] : Subalgebra ℂ (G → ℂ) where
+  carrier := {f | ∃ s : Set (G → ℂ), s.Finite ∧
+    ∀ h : G, (fun g => f (g * h)) ∈ Submodule.span ℂ s}
+  algebraMap_mem' c := ⟨{fun _ => c}, Set.finite_singleton _, fun _ =>
+    Submodule.mem_span_singleton_self _⟩
+  add_mem' := by
+    rintro f q ⟨s, hs, hf⟩ ⟨t, ht, hq⟩
+    refine ⟨s ∪ t, hs.union ht, fun h => Submodule.add_mem _ ?_ ?_⟩
+    · exact Submodule.span_mono Set.subset_union_left (hf h)
+    · exact Submodule.span_mono Set.subset_union_right (hq h)
+  mul_mem' := by
+    rintro f q ⟨s, hs, hf⟩ ⟨t, ht, hq⟩
+    exact ⟨s * t, hs.mul ht, fun h => by
+      rw [← Submodule.span_mul_span]
+      exact Submodule.mul_mem_mul (hf h) (hq h)⟩
 
-lemma one_mem_space (f : G → ℂ) : (1 : G → ℂ) ∈ space f :=
-  Submodule.mem_sup_right (Submodule.subset_span rfl)
+lemma sums_mem {A : Subalgebra ℂ (G → ℂ)} {ι : Type} [Fintype ι] (f : ι → G → ℂ)
+    (hf : ∀ i, f i ∈ A) : (fun g => ∑ i, f i g) ∈ A := by
+  convert A.sum_mem (t := Finset.univ) (fun i _ => hf i) using 1
+  exact funext fun g => (Finset.sum_apply _ _ _).symm
 
-def contSub [TopologicalSpace G] : Submodule ℂ (G → ℂ) where
-  carrier := {v | Continuous v}
-  add_mem' ha hb := ha.add hb
-  zero_mem' := continuous_const
-  smul_mem' _ _ hv := continuous_const.mul hv
+lemma coordinate_mem {d : ℕ} (U : G →* Matrix (Fin d) (Fin d) ℂ)
+    (σ : ℂ →+* ℂ) (a b : Fin d) : (fun g => σ (U g a b)) ∈ translates G := by
+  let v : Fin d → G → ℂ := fun c g => σ (U g a c)
+  refine ⟨Set.range v, Set.finite_range _, fun h => ?_⟩
+  have eqn : (fun g => σ (U (g * h) a b)) = ∑ c, σ (U h c b) • v c := by
+    ext g
+    simp only [map_mul, Matrix.mul_apply, map_sum, Finset.sum_apply, Pi.smul_apply,
+      smul_eq_mul, v]
+    exact Finset.sum_congr rfl fun c _ => mul_comm _ _
+  rw [eqn]
+  exact Submodule.sum_mem _ fun c _ =>
+    Submodule.smul_mem _ _ (Submodule.subset_span ⟨c, rfl⟩)
 
-lemma space_le_cont [TopologicalSpace G] [IsTopologicalGroup G] (f : G → ℂ) (hf : Continuous f) :
-    space f ≤ contSub := by
-  apply sup_le
-  · rw [Submodule.span_le]
-    rintro _ ⟨h, rfl⟩
-    show Continuous (diffRow f h)
-    exact (hf.comp (continuous_id.mul continuous_const)).sub hf
-  · rw [Submodule.span_le]
-    rintro _ rfl
-    show Continuous (1 : G → ℂ)
-    exact continuous_const
+lemma entry_mem {d n : ℕ} (A : Subalgebra ℂ (G → ℂ))
+    (U : G → Matrix (Fin d) (Fin d) ℂ) (X : Matrix (Idx d) (Idx d) ℂ)
+    (i j : Fin n → Idx d)
+    (hu : ∀ a b, (fun g => U g a b) ∈ A)
+    (hs : ∀ a b, (fun g => star (U g a b)) ∈ A) :
+    (fun g => entry X i j (U g)) ∈ A := by
+  have h : ∀ a b : Idx d,
+      (fun g => ((U g ⊗ₖ (U g).map star) * X * ((U g)ᴴ ⊗ₖ (U g)ᵀ)) a b) ∈ A := by
+    intro a b
+    simp only [Matrix.mul_apply, Matrix.kroneckerMap_apply, Matrix.map_apply,
+      Matrix.conjTranspose_apply, Matrix.transpose_apply]
+    apply sums_mem
+    intro c
+    apply A.mul_mem
+    · apply sums_mem
+      intro e
+      exact A.mul_mem (A.mul_mem (hu _ _) (hs _ _)) (A.algebraMap_mem (X e c))
+    · exact A.mul_mem (hs _ _) (hu _ _)
+  convert A.prod_mem (t := Finset.univ) (fun k _ => h (i k) (j k)) using 1
+  exact funext fun g => by simp only [entry, Finset.prod_apply]
 
-lemma point_apply (f : G → ℂ) (g : G) (v : space f) : point f g v = (v : G → ℂ) g := rfl
+lemma finite_sample {V : Type} [AddCommGroup V] [Module ℂ V] (v : G → V)
+    [FiniteDimensional ℂ (Submodule.span ℂ (Set.range v))] :
+    ∃ (I : Type) (_ : Fintype I) (x : I → G),
+      Submodule.span ℂ (Set.range (v ∘ x)) = Submodule.span ℂ (Set.range v) := by
+  classical
+  obtain ⟨s, hs, he⟩ := (Submodule.fg_span_iff_fg_span_finset_subset _).mp
+    (Module.Finite.iff_fg.mp (inferInstance : Module.Finite ℂ (Submodule.span ℂ (Set.range v))))
+  let x : s → G := fun a => (hs a.property).choose
+  have hx (a : s) : v (x a) = a := (hs a.property).choose_spec
+  refine ⟨s, inferInstance, x, ?_⟩
+  rw [he]
+  congr 1
+  ext a
+  exact ⟨fun ⟨b, hb⟩ => (show v (x b) = a from hb) ▸ (hx b).symm ▸ b.property,
+    fun ha => ⟨⟨a, ha⟩, hx ⟨a, ha⟩⟩⟩
 
-lemma evals_top (f : G → ℂ) [FiniteDimensional ℂ (space f)] :
-    Submodule.span ℂ (Set.range (point f)) = ⊤ := by
-  have h1 : (Submodule.span ℂ (Set.range (point f))).dualCoannihilator = ⊥ := by
-    rw [eq_bot_iff]
-    intro v hv
-    rw [Submodule.mem_dualCoannihilator] at hv
-    rw [Submodule.mem_bot]
-    apply Subtype.ext
-    funext g
-    exact hv _ (Submodule.subset_span ⟨g, rfl⟩)
-  rw [← Subspace.dualCoannihilator_dualAnnihilator_eq
-    (W := Submodule.span ℂ (Set.range (point f))), h1, Submodule.dualAnnihilator_bot]
+end OMA.P_mo_372522
 
-lemma grid_exists (f : G → ℂ) [FiniteDimensional ℂ (space f)] :
-    ∃ (I J : Type) (_ : Fintype I) (_ : Fintype J) (x : I → G) (h : J → G), grid f x h := by
-  obtain ⟨κ, a, -, ha1, ha2⟩ := exists_linearIndependent' ℂ (point f)
-  have : Finite κ := ha2.finite
-  obtain ⟨κ', b, -, hb1, hb2⟩ := exists_linearIndependent' ℂ (diffRow f)
-  let v : κ' → space f := fun k => ⟨diffRow f (b k), diffRow_mem_space f (b k)⟩
-  have hv : LinearIndependent ℂ v := LinearIndependent.of_comp (space f).subtype hb2
-  have : Finite κ' := hv.finite
-  refine ⟨κ, κ', Fintype.ofFinite _, Fintype.ofFinite _, a, b, hb1, ?_⟩
-  rw [ha1, evals_top]
+open OMA.P_mo_372522
 
-lemma main_part [TopologicalSpace G] [IsTopologicalGroup G] [CompactSpace G] [MeasurableSpace G]
-    [BorelSpace G] (μ : Measure G) [μ.IsMulLeftInvariant] [IsProbabilityMeasure μ]
-    (f : G → ℂ) (hf : Continuous f)
-    {I J : Type} [Fintype I] [Fintype J] (x : I → G) (h : J → G) (hg : grid f x h) :
-    (∃ w, weights f x h w) ∧ ∀ w, weights f x h w → (∫ g, f g ∂μ) = ∑ a, w a * f (x a) := by
-  have hint : ∀ v : G → ℂ, Continuous v → Integrable v μ := fun v hv =>
-    hv.integrable_of_hasCompactSupport (HasCompactSupport.of_compactSpace v)
-  constructor
-  · let ψ : Dual ℂ (space f) :=
-      { toFun := fun v => ∫ g, (v : G → ℂ) g⁻¹ ∂μ
-        map_add' := fun v w => by
-          have hv : Continuous (v : G → ℂ) := space_le_cont f hf v.2
-          have hw : Continuous (w : G → ℂ) := space_le_cont f hf w.2
-          simp only [Submodule.coe_add, Pi.add_apply]
-          exact integral_add (hint _ (hv.comp continuous_inv)) (hint _ (hw.comp continuous_inv))
-        map_smul' := fun c v => by
-          simp only [Submodule.coe_smul, Pi.smul_apply, smul_eq_mul, RingHom.id_apply]
-          exact integral_const_mul c _ }
-    have hψ : ψ ∈ Submodule.span ℂ (Set.range (point f ∘ x)) := by rw [hg.2]; trivial
-    obtain ⟨w, hw⟩ := (Submodule.mem_span_range_iff_exists_fun ℂ).1 hψ
-    have hev : ∀ v : space f, ∑ a, w a * (v : G → ℂ) (x a) = ∫ g, (v : G → ℂ) g⁻¹ ∂μ := by
-      intro v
-      change _ = ψ v
-      rw [← hw, LinearMap.sum_apply]
-      rfl
-    refine ⟨w, ?_, ?_⟩
-    · have e := hev ⟨1, one_mem_space f⟩
-      simpa using e
-    · intro j
-      have e := hev ⟨diffRow f (h j), diffRow_mem_space f _⟩
-      have e2 : ∫ g, (diffRow f (h j)) g⁻¹ ∂μ = ∫ g, (f (g⁻¹ * h j) - f g⁻¹) ∂μ := rfl
-      rw [e2, integral_sub (hint (fun g => f (g⁻¹ * h j))
-          (hf.comp (continuous_inv.mul continuous_const)))
-        (hint (fun g => f g⁻¹) (hf.comp continuous_inv))] at e
-      have e3 := integral_mul_left_eq_self (μ := μ) (fun g => f g⁻¹) (h j)⁻¹
-      simp only [_root_.mul_inv_rev, inv_inv] at e3
-      rw [e3, sub_self] at e
-      simpa [diffRow] using e
-  · rintro w ⟨hw1, hw2⟩
-    have key : ∀ h' : G, ∑ a, w a * (f (x a * h') - f (x a)) = 0 := by
-      intro h'
-      let Λ : (G → ℂ) →ₗ[ℂ] ℂ := ∑ a, w a • LinearMap.proj (x a)
-      have hΛ : ∀ φ, Λ φ = ∑ a, w a * φ (x a) := by intro φ; simp [Λ]
-      have hle : Submodule.span ℂ (Set.range (diffRow f ∘ h)) ≤ LinearMap.ker Λ := by
-        rw [Submodule.span_le]
-        rintro _ ⟨j, rfl⟩
-        simp only [SetLike.mem_coe, LinearMap.mem_ker, hΛ]
-        exact hw2 j
-      have hmem : diffRow f h' ∈ Submodule.span ℂ (Set.range (diffRow f ∘ h)) := by
-        rw [hg.1]; exact Submodule.subset_span ⟨h', rfl⟩
-      have := hle hmem
-      rw [LinearMap.mem_ker, hΛ] at this
-      exact this
-    have key2 : ∀ h' : G, ∑ a, w a * f (x a * h') = ∑ a, w a * f (x a) := by
-      intro h'
-      have := key h'
-      simp only [mul_sub, Finset.sum_sub_distrib] at this
-      exact sub_eq_zero.1 this
-    have e1 : ∫ h', ∑ a, w a * f (x a * h') ∂μ = ∑ a, w a * f (x a) := by
-      simp_rw [key2]; simp
-    have e2 : ∫ h', ∑ a, w a * f (x a * h') ∂μ = ∑ a, w a * ∫ g, f g ∂μ := by
-      rw [integral_finsetSum]
-      · refine Finset.sum_congr rfl fun a _ => ?_
-        rw [integral_const_mul, integral_mul_left_eq_self]
-      · intro a _
-        exact (hint _ (hf.comp (continuous_const.mul continuous_id))).const_mul _
-    rw [← e1, e2, ← Finset.sum_mul, hw1, one_mul]
-
-lemma fd (d n : ℕ) (U : G →* Matrix (Fin d) (Fin d) ℂ) (X : Matrix (Idx d) (Idx d) ℂ)
-    (i j : Fin n → Idx d) :
-    FiniteDimensional ℂ (space (fun g => entry X i j (U g))) := by
-  let A : G → Matrix (Idx d) (Idx d) ℂ := fun g => U g ⊗ₖ (U g).map star
-  let B : G → Matrix (Idx d) (Idx d) ℂ := fun g => (U g)ᴴ ⊗ₖ (U g)ᵀ
-  have hAm : ∀ g h, A (g * h) = A g * A h := by
-    intro g h
-    simp only [A, map_mul]
-    rw [← Matrix.mul_kronecker_mul]
-    congr 1
-    show (U g * U h).map (starRingEnd ℂ) = (U g).map (starRingEnd ℂ) * (U h).map (starRingEnd ℂ)
-    exact Matrix.map_mul
-  have hBm : ∀ g h, B (g * h) = B h * B g := by
-    intro g h
-    simp only [B, map_mul, conjTranspose_mul, transpose_mul, Matrix.mul_kronecker_mul]
-  let F : Matrix (Idx d) (Idx d) ℂ → G → ℂ := fun Y g => ∏ k, (A g * Y * B g) (i k) (j k)
-  let φ : (Fin n → Idx d × Idx d) → G → ℂ :=
-    fun p g => ∏ k, (A g (i k) (p k).1 * B g (p k).2 (j k))
-  have hentry : ∀ (Y : Matrix (Idx d) (Idx d) ℂ) (g : G) (a b : Idx d), (A g * Y * B g) a b
-      = ∑ q : Idx d × Idx d, A g a q.1 * Y q.1 q.2 * B g q.2 b := by
-    intro Y g a b
-    simp only [Matrix.mul_apply, Finset.sum_mul]
-    rw [Finset.sum_comm]
-    exact (Fintype.sum_prod_type' (fun c e => A g a c * Y c e * B g e b)).symm
-  have hF : ∀ Y, F Y ∈ Submodule.span ℂ (Set.range φ) := by
-    intro Y
-    have : F Y = ∑ p, (∏ k, Y (p k).1 (p k).2) • φ p := by
-      funext g
-      simp only [F, φ, Finset.sum_apply, Pi.smul_apply, smul_eq_mul, hentry]
-      rw [Fintype.prod_sum]
-      refine Finset.sum_congr rfl fun p _ => ?_
-      rw [← Finset.prod_mul_distrib]
-      refine Finset.prod_congr rfl fun k _ => ?_
-      ring
-    rw [this]
-    exact Submodule.sum_mem _ fun p _ => Submodule.smul_mem _ _ (Submodule.subset_span ⟨p, rfl⟩)
-  have hf : ∀ h, (fun g => entry X i j (U (g * h))) = F (A h * X * B h) := by
-    intro h
-    funext g
-    simp only [entry, F]
-    refine Finset.prod_congr rfl fun k _ => ?_
-    have h1 := hAm g h
-    have h2 := hBm g h
-    simp only [A, B] at h1 h2
-    rw [h1, h2]
-    simp only [Matrix.mul_assoc]
-    rfl
-  have hf1 : (fun g => entry X i j (U g)) = F X := by
-    have := hf 1
-    simp only [mul_one] at this
-    rw [this]
-    simp [A, B]
-  have hle : space (fun g => entry X i j (U g)) ≤
-      Submodule.span ℂ (Set.range φ) ⊔ Submodule.span ℂ {1} := by
-    apply sup_le_sup_right
-    rw [Submodule.span_le]
-    rintro _ ⟨h, rfl⟩
-    have e : diffRow (fun g => entry X i j (U g)) h = F (A h * X * B h) - F X := by
-      rw [← hf, ← hf1]; rfl
-    rw [SetLike.mem_coe, e]
-    exact Submodule.sub_mem _ (hF _) (hF _)
-  have : FiniteDimensional ℂ (Submodule.span ℂ (Set.range φ)) :=
-    Module.Finite.span_of_finite ℂ (Set.finite_range φ)
-  exact Submodule.finiteDimensional_of_le hle
-
-lemma cont [TopologicalSpace G] (d n : ℕ) (U : G →* Matrix (Fin d) (Fin d) ℂ) (hU : Continuous U)
-    (X : Matrix (Idx d) (Idx d) ℂ) (i j : Fin n → Idx d) :
-    Continuous (fun g => entry X i j (U g)) := by
-  have hUc : ∀ a b, Continuous fun g => U g a b := fun a b => hU.matrix_elem a b
-  have hA : Continuous fun g => U g ⊗ₖ (U g).map star := by
-    refine continuous_pi fun p => continuous_pi fun q => ?_
-    simp only [kroneckerMap_apply, map_apply]
-    exact (hUc _ _).mul ((hUc _ _).star)
-  have hB : Continuous fun g => (U g)ᴴ ⊗ₖ (U g)ᵀ := by
-    refine continuous_pi fun p => continuous_pi fun q => ?_
-    simp only [kroneckerMap_apply, conjTranspose_apply, transpose_apply]
-    exact ((hUc _ _).star).mul (hUc _ _)
-  exact continuous_finsetProd _ fun k _ =>
-    ((hA.matrix_mul continuous_const).matrix_mul hB).matrix_elem _ _
-
-end OMA.Helper
-
+set_option maxHeartbeats 800000 in
 theorem OMA.solution : type_of% @OMA.S_mo_372522.main := by
-  intro G _ _ _ _ _ _ _ μ _ _ d n U hU X i j f
-  have hf : Continuous f := OMA.Helper.cont d n U hU X i j
-  have : FiniteDimensional ℂ (OMA.S_mo_372522.space f) := OMA.Helper.fd d n U X i j
-  exact ⟨OMA.Helper.grid_exists f, fun I J _ _ x h hg => OMA.Helper.main_part μ f hf x h hg⟩
+  classical
+  intro G _ _ _ _ _ _ _ μ _ _ d n U hU X i j
+  let f : G → ℂ := fun g => entry X i j (U g)
+  change (∃ (I J : Type) (_ : Fintype I) (_ : Fintype J) (x : I → G) (h : J → G),
+    grid f x h) ∧ _
+  have hf : Continuous f :=
+    entry_mem (continuousSubalgebra (R := ℂ)) U X i j
+      (fun a b => by change Continuous (fun g => U g a b); fun_prop)
+      (fun a b => by change Continuous (fun g => star (U g a b)); fun_prop)
+  obtain ⟨s, hs, htrans⟩ := entry_mem (translates G) U X i j
+    (fun a b => coordinate_mem U (RingHom.id ℂ) a b)
+    (fun a b => coordinate_mem U (starRingEnd ℂ) a b)
+  let D := Submodule.span ℂ (Set.range (diffRow f))
+  have hD : D ≤ Submodule.span ℂ s := Submodule.span_le.mpr (by
+    rintro _ ⟨h, rfl⟩
+    exact Submodule.sub_mem _ (htrans h) (by simpa using htrans 1))
+  letI := FiniteDimensional.span_of_finite (K := ℂ) hs
+  letI : FiniteDimensional ℂ D := Submodule.finiteDimensional_of_le hD
+  letI : FiniteDimensional ℂ (space f) := by
+    letI := FiniteDimensional.span_of_finite (K := ℂ) (Set.finite_singleton (1 : G → ℂ))
+    change FiniteDimensional ℂ ↥(D ⊔ Submodule.span ℂ {(1 : G → ℂ)})
+    infer_instance
+  refine ⟨?_, ?_⟩
+  · obtain ⟨J, _, h, hh⟩ := finite_sample (diffRow f)
+    have hp : Submodule.span ℂ (Set.range (point f)) = ⊤ := by
+      apply top_unique
+      intro L _
+      apply FiniteDimensional.mem_span_of_iInf_ker_le_ker
+      intro a ha
+      have hz := (Submodule.mem_iInf _).mp ha
+      have : a = 0 := Subtype.ext (funext fun g => hz g)
+      simp [this]
+    obtain ⟨I, _, x, hx⟩ := finite_sample (point f)
+    exact ⟨I, J, inferInstance, inferInstance, x, h, hh, hx.trans hp⟩
+  · intro I J _ _ x h hg
+    have hc : ∀ a : space f, Continuous a.val := by
+      have hle : space f ≤ (continuousSubalgebra (R := ℂ)).toSubmodule := by
+        apply sup_le <;> apply Submodule.span_le.mpr
+        · rintro _ ⟨b, rfl⟩
+          exact (hf.comp (continuous_id.mul continuous_const)).sub hf
+        · rintro _ rfl
+          exact continuous_const
+      exact fun a => hle a.property
+    let L : Dual ℂ (space f) :=
+      { toFun := fun a => ∫ g, a.val g⁻¹ ∂μ
+        map_add' := fun a b => integral_add
+          ((hc a).comp continuous_inv |>.integrable_of_hasCompactSupport
+            (HasCompactSupport.of_compactSpace _))
+          ((hc b).comp continuous_inv |>.integrable_of_hasCompactSupport
+            (HasCompactSupport.of_compactSpace _))
+        map_smul' := fun c a => integral_smul c (fun g => a.val g⁻¹) }
+    let one : space f := ⟨1, Submodule.mem_sup_right (Submodule.mem_span_singleton_self _)⟩
+    let row (b : G) : space f := ⟨diffRow f b, Submodule.mem_sup_left (Submodule.subset_span ⟨b, rfl⟩)⟩
+    constructor
+    · obtain ⟨w, hw⟩ := (Submodule.mem_span_range_iff_exists_fun ℂ).mp
+        (show L ∈ Submodule.span ℂ (Set.range (point f ∘ x)) by rw [hg.2]; trivial)
+      refine ⟨w, ?_, fun b => ?_⟩
+      · simpa [one, L, point] using congrArg (fun M : Dual ℂ (space f) => M one) hw
+      · have ht := integral_mul_left_eq_self (μ := μ) (fun g => f g⁻¹) (h b)⁻¹
+        simp only [_root_.mul_inv_rev, inv_inv] at ht
+        have hz : L (row (h b)) = 0 := by
+          change (∫ g, f (g⁻¹ * h b) - f g⁻¹ ∂μ) = 0
+          rw [integral_sub, ht, sub_self]
+          · exact (by fun_prop : Continuous (fun g => f (g⁻¹ * h b))).integrable_of_hasCompactSupport
+              (HasCompactSupport.of_compactSpace _)
+          · exact (hf.comp continuous_inv).integrable_of_hasCompactSupport
+              (HasCompactSupport.of_compactSpace _)
+        change (∑ a, w a * (f (x a * h b) - f (x a))) = 0
+        simpa [row, point, diffRow] using
+          ((congrArg (fun M : Dual ℂ (space f) => M (row (h b))) hw).trans hz)
+    · intro w hw
+      let W : (G → ℂ) →ₗ[ℂ] ℂ := ∑ a, w a • LinearMap.proj (x a)
+      have hker : D ≤ LinearMap.ker W := by
+        change Submodule.span ℂ _ ≤ _
+        rw [← hg.1, Submodule.span_le]
+        rintro _ ⟨b, rfl⟩
+        simpa [W, diffRow] using hw.2 b
+      have he (b : G) : (∑ a, w a * f (x a * b)) = ∑ a, w a * f (x a) := by
+        have hz : W (diffRow f b) = 0 := hker (Submodule.subset_span ⟨b, rfl⟩)
+        simpa [W, diffRow, mul_sub, Finset.sum_sub_distrib, sub_eq_zero] using hz
+      have eqn := congrArg (fun k : G → ℂ => ∫ b, k b ∂μ) (funext he)
+      change (∫ b, ∑ a, w a * f (x a * b) ∂μ) =
+        ∫ _ : G, (∑ a, w a * f (x a)) ∂μ at eqn
+      rw [integral_finsetSum] at eqn
+      · simp only [integral_const_mul, integral_mul_left_eq_self, integral_const,
+          probReal_univ, one_smul, ← Finset.sum_mul, hw.1, one_mul] at eqn
+        exact eqn
+      · intro a _
+        exact (by fun_prop : Continuous (fun b => w a * f (x a * b))).integrable_of_hasCompactSupport
+          (HasCompactSupport.of_compactSpace _)
