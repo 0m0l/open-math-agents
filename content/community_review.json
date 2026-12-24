@@ -16223,6 +16223,488 @@
     "matthewalbert-tech"
    ],
    "issue": 189704
+  },
+  "mo-336378": {
+   "date": "2026-12-24",
+   "evidence": [
+    "https://mathoverflow.net/questions/336378",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-336378.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-336378.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/189709"
+   ],
+   "reason": "Community review (issue 189709): The MathOverflow question asks whether the Sobolev embedding H^1(Omega) - H^delta(Omega) is compact on a bounded Lipschitz domain Omega. Instead of formalizing Lipschitz domains, Sobolev spaces, or Sobolev interpolation, statements/mo-336378.lean states only an elementary real-number sequence inequality, and its own docstring concedes that Sobolev interpolation, the compact L^2 embedding, and completeness are external. Source: https://mathoverflow.net/questions/336378 Verbatim evidence: - Source question: \"Let $\\Omega$ be a bounded Lipschitz domain. ... IS the embedding $H^1(\\Omega)\\hookrightarrow H^\\delta(\\Omega)$ compact?\" - `statements/mo-336378.lean` docstring: \"Sobolev interpolation, the compact L² embedding and completeness are assumed or external here.\" - `statements/mo-336378.lean` theorem: `(∀ i j, d₁ i j ≤ M) (hint : ∀ i j, (dh i j)^2 ≤ d₀ i j * d₁ i j) (hweak : ∀ ε 0, ∃ N, ∀ i j, N ≤ i → N ≤ j → d₀ i j ε), ∀ ε 0, ∃ N, ∀ i j, N ≤ i → N ≤ j → dh i j ε` Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-336378.lean Proof: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-336378.lean",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "jswiergo",
+    "nlhoahiep"
+   ],
+   "issue": 189709
+  },
+  "mo-338752": {
+   "date": "2026-12-24",
+   "evidence": [
+    "https://mathoverflow.net/questions/338752",
+    "https://github.com/lefttosolve2/open-math-agents/issues/189721"
+   ],
+   "reason": "Community review (issue 189721): The formal statement in `statements/mo-338752.lean` does not formalize the moduli space of Euclidean $E$-local systems on a surface, its relation to $SU(2)$-local systems, or contact and Legendrian structures. Instead, it states only an elementary arithmetic characterization of when two orientation-preserving Euclidean isometries of $\\mathbb{C}$ commute, share a fixed point, and preserve distances. Source: https://mathoverflow.net/questions/338752",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "jswiergo",
+    "jwiedeman"
+   ],
+   "issue": 189721
+  },
+  "mo-350703": {
+   "date": "2026-12-24",
+   "evidence": [
+    "https://mathoverflow.net/questions/350703",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-350703.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-350703.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/189729"
+   ],
+   "reason": "Community review (issue 189729): The MathOverflow question asks whether every self-diffeomorphism of S^2 x S^2 is isotopic to either a fiber-preserving map or an exchange of the two spheres, noting the induced action on H_2 as already known. Instead of formalizing 4-manifold diffeomorphisms or isotopy, statements/mo-350703.lean checks only a 2x2 integer identity preserving xy, and its docstring admits it does not prove the isotopy claim. Source: https://mathoverflow.net/questions/350703 Verbatim evidence: - Source question: \"Is it true that every self diffeomorphism of $S^2\\times S^2$ either fiber preserving or exchange the two spheres (upto isotopy)?\" - `statements/mo-350703.lean` docstring: \"This justifies the homological observation in the question, with the usual primitive-class qualification; it does not prove the proposed isotopy claim.\" - `statements/mo-350703.lean` theorem: `(∀ x y : ℤ, (a*x+b*y)*(c*x+d*y)=x*y) → (b=0 ∧ c=0 ∧ a*d=1) ∨ (a=0 ∧ d=0 ∧ b*c=1)` Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-350703.lean Proof: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-350703.lean",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "jswiergo",
+    "jwiedeman"
+   ],
+   "issue": 189729
+  },
+  "mo-352172": {
+   "date": "2026-12-24",
+   "evidence": [
+    "https://mathoverflow.net/questions/352172",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-352172.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-352172.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/189730"
+   ],
+   "reason": "Community review (issue 189730): The formal statement replaces a stochastic-analysis question—asking whether sequences of martingale polynomials can be constructed for a general diffusion `X_t`—with an elementary derivative verification for the single Brownian Hermite polynomial `x^3 - 3tx`. Neither diffusions `X_t`, drift and diffusion coefficients, Itô's formula, nor martingale properties appear in `statements/mo-352172.lean`. Source: https://mathoverflow.net/questions/352172 Verbatim source excerpt: If $X_t$ is a diffusion $dX_t = \\mu(X_t,t)dt + \\sigma(X_t,t)dt$ Is it possible to create sequence of polynomials that would be martingales, but now with $X_t$ instead of Brownian motion? Verbatim Lean theorem in `statements/mo-352172.lean`: [code] The docstring itself concedes: \"Itô's formula and the general diffusion problem are not formalized here.\" Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-352172.lean Proof: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-352172.lean",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "jswiergo",
+    "jwiedeman"
+   ],
+   "issue": 189730
+  },
+  "mo-354645": {
+   "date": "2026-12-24",
+   "evidence": [
+    "https://mathoverflow.net/questions/354645",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-354645.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-354645.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/189731"
+   ],
+   "reason": "Community review (issue 189731): The formal statement drops tempered distributions `S'(ℝ^2)`, `L^2(ℝ)` operator domains, and general integral kernels completely, proving only Fubini's theorem for separable rank-one real functions `(a x * b z) * (c z * d y)`. At https://mathoverflow.net/questions/354645 the author asks under what assumptions on distributional kernels `K_A, K_B ∈ S'(ℝ^2)` (or `K_B ∈ L^2(ℝ^2)`) the composition kernel formula `K_{AB}(x, y) = ∫ K_A(x, z) K_B(z, y) dz` makes sense, whereas `statements/mo-354645.lean` formalizes only a factorized real integral. Source: https://mathoverflow.net/questions/354645 I'm looking for books and articles considering under what assumptions on kernels $K_A$ and $K_B$ the last formula or some distributional generalization of it has sense. I'm particularly interested in the case where $K_A,K_B\\in \\mathcal{S}'(\\mathbb{R}^2)$ or $K_A\\in \\mathcal{S}'(\\mathbb{R}^2)$ and $K_B\\in L^2(\\mathbb{R}^2)$. Formal statement (`statements/mo-354645.lean`): [code] Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-354645.lean Proof: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-354645.lean",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "jswiergo",
+    "jwiedeman"
+   ],
+   "issue": 189731
+  },
+  "mo-364876": {
+   "date": "2026-12-24",
+   "evidence": [
+    "https://mathoverflow.net/questions/364876",
+    "https://github.com/lefttosolve2/open-math-agents/issues/189736"
+   ],
+   "reason": "Community review (issue 189736): The formal statement in `statements/mo-364876.lean` omits weak sample means, convergence theorems, and probabilistic limit laws (CLT, SLLN, large deviations, concentration) asked about in the MathOverflow question. Instead, it proves only the finite-sum Markov threshold inequality already mentioned as background in the post. Source: https://mathoverflow.net/questions/364876",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "jswiergo",
+    "matthewalbert-tech"
+   ],
+   "issue": 189736
+  },
+  "mo-366570": {
+   "date": "2026-12-24",
+   "evidence": [
+    "https://mathoverflow.net/questions/366570",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-366570.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-366570.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/189740"
+   ],
+   "reason": "Community review (issue 189740): The formal statement drops higher degrees (`k ≥ 3`) and the question of forming a non-linear Chevalley-Eilenberg complex, instead only differentiating the degree-2 Jacobi map already stated as background in the post. While https://mathoverflow.net/questions/366570 asks whether smooth maps exist whose differentials give the Chevalley-Eilenberg differentials in higher degrees and form a non-linear complex, `statements/mo-366570.lean` verifies only `HasDerivAt (fun t = jac b c t x y z) (...) 0`. Source: https://mathoverflow.net/questions/366570 Question: Are there smooth maps whose differential yield the CE-differentials in higher degree (and which form a non-linear complex in some sense)? Formal statement (`statements/mo-366570.lean`): [code] Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-366570.lean Proof: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-366570.lean",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "jswiergo",
+    "matthewalbert-tech"
+   ],
+   "issue": 189740
+  },
+  "mo-366629": {
+   "date": "2026-12-24",
+   "evidence": [
+    "https://mathoverflow.net/questions/366629",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-366629.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-366629.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/189741"
+   ],
+   "reason": "Community review (issue 189741): The formal statement omits arbitrary fractional orders `α 0`, the Gamma kernel `(t - τ)^{α - 1} / Γ(α)`, and series expansions in terms of iterated integrals `I^k x(t)`, checking only Cauchy's repeated-integration identity at `α = 2`. At https://mathoverflow.net/questions/366629 the author asks for expansion formulas `I^α x(t) = f_0(α, t) I^0 x(t) + f_1(α, t) I^1 x(t) + ...` for general `α 0`, whereas `statements/mo-366629.lean` asserts only `(∫ s in (0 : ℝ)..t, (t - s) * x s) = ∫ s in (0 : ℝ)..t, ∫ u in (0 : ℝ)..s, x u`. Source: https://mathoverflow.net/questions/366629 I would like to know are there some expansion formulas of this operator like: $I^{\\alpha} x(t) = f_0(\\alpha,t) I^0 x(t) + f_1(\\alpha,t) I^1 x(t) + \\ldots$ Formal statement (`statements/mo-366629.lean`): [code] The docstring explicitly concedes: `the general fractional-order expansion is not asserted here.` Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-366629.lean Proof: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-366629.lean",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "jswiergo",
+    "tox5tox5"
+   ],
+   "issue": 189741
+  },
+  "mo-362150": {
+   "date": "2026-12-24",
+   "evidence": [
+    "https://mathoverflow.net/questions/362150",
+    "https://github.com/lefttosolve2/open-math-agents/issues/189748"
+   ],
+   "reason": "Community review (issue 189748): The formal statement in `statements/mo-362150.lean` omits $n \\times n$ symmetric matrices, the embedding $\\phi : \\mathbb{R}^{n(n+1)/2} \\to \\mathrm{Sym}_{n\\times n}(\\mathbb{R})$, and the operator norm, computing only the Lebesgue measures of two intervals on $\\mathbb{R}$. Source: https://mathoverflow.net/questions/362150",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "jswiergo",
+    "matthewalbert-tech"
+   ],
+   "issue": 189748
+  },
+  "mo-348654": {
+   "date": "2026-12-24",
+   "evidence": [
+    "https://mathoverflow.net/questions/348654",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-348654.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-348654.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/189755"
+   ],
+   "reason": "Community review (issue 189755): The MathOverflow question asks whether any two commuting symplectomorphisms of S^2 of orders other than 2 can be deformed to the identity through commuting symplectomorphisms. Instead of formalizing Symp(S^2), general commuting pairs, or the order condition, statements/mo-348654.lean verifies only that z-axis rotations in SO(3) commute along straight-line angle paths, and its docstring admits the sphere's symplectic structure and general question are omitted. Source: https://mathoverflow.net/questions/348654 Verbatim evidence: - Source question: \"Suppose $f_1$ and $f_2$ are two commuting symplectomorphisms of the sphere $\\mathbb S^2$, of orders different from $2$. Is it possible to deform the pair $(f_1,f_2)$ to the pair of identity maps via a continuous family of pairs of commuting symplectomorphisms?\" - `statements/mo-348654.lean` docstring: \"This is a special family; the sphere's symplectic structure and the general commuting-pair question are not formalized.\" - `statements/mo-348654.lean` theorem: checks `Continuous (fun t : ℝ = axisRotation (t * α))`, `SO(3)` relations, and commutativity for `axisRotation (θ)` Statement: https://github.com/lefttosolve2/open-math-agents/blob/ma…",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "jswiergo",
+    "tox5tox5"
+   ],
+   "issue": 189755
+  },
+  "mo-370366": {
+   "date": "2026-12-24",
+   "evidence": [
+    "https://mathoverflow.net/questions/370366",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-370366.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-370366.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/189759"
+   ],
+   "reason": "Community review (issue 189759): The formal statement in `statements/mo-370366.lean` degenerates the general complete-quiver classification question at https://mathoverflow.net/questions/370366 to a trivial two-vertex linear-algebra equivalence. The source asks how to describe and recognize the isomorphism class of the 1-representation of an arbitrary complete quiver `Q`, whereas the Lean theorem checks only that two linear maps `f, g : V →ₗ[K] V` are mutual inverses iff they intertwine linear automorphisms `e₀, e₁`. - **Source quote:** \"• How to find the isomorphism class of the $1$-representation of a quiver Q? • How to find whether a representation of $Q$ belongs to this class? • is there any combinatorial description of elements of this class? • is this class of particular importance in the theory of finite quivers?\" Source: https://mathoverflow.net/questions/370366 - **Lean statement (`OMA.S_mo_370366.main`):** [code] - **Mismatch:** General complete quivers, multi-arrow cycle constraints, combinatorial descriptions, and quiver-representation theory are completely omitted. Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-370366.lean Proof: https://github.com/lefttosolve2/ope…",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "jswiergo",
+    "tox5tox5"
+   ],
+   "issue": 189759
+  },
+  "mo-371583": {
+   "date": "2026-12-24",
+   "evidence": [
+    "https://mathoverflow.net/questions/371583",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-371583.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-371583.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/189764"
+   ],
+   "reason": "Community review (issue 189764): The formal statement in statements/mo-371583.lean omits Hilbert spaces, unbounded self-adjoint operators, strict positivity of B, essential self-adjointness, and projection-valued spectral measures completely. Instead, it proves only the finite-dimensional matrix identity (CA)^T B = B(CA) for symmetric real matrices with B invertible. Source: https://mathoverflow.net/questions/371583 Verbatim source excerpt: \"I was wondering if a version of the spectral theorem (the projection valued measure case) holds for linear pencils of the form $$A-\\lambda B$$ where $A,B$ are self-adjoint on some Hilbert space $\\mathcal{H}$ (and possibly unbounded) but $B$ is strictly positive? ... I was also wondering if there are natural conditions for $B^{-1}A$ to be essentially self-adjoint on $\\mathcal{D}(B^{1/2})$ (with the weighted inner product)?\" Verbatim formal statement (`statements/mo-371583.lean`): - Header comment: `\"The infinite-dimensional spectral theorem is not formalized.\"` - Theorem: [code] Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-371583.lean Proof: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-371583.lean",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "jswiergo",
+    "matthewalbert-tech"
+   ],
+   "issue": 189764
+  },
+  "mo-380698": {
+   "date": "2026-12-24",
+   "evidence": [
+    "https://mathoverflow.net/questions/380698",
+    "https://github.com/lefttosolve2/open-math-agents/issues/189767"
+   ],
+   "reason": "Community review (issue 189767): The formal statement in `statements/mo-380698.lean` replaces an arbitrary $\\mathbb{Z}/2\\mathbb{Z}$ action on the $2n$-torus $T^{2n}$ with the single coordinate-swap involution `Prod.swap` on a product space `X × X`. It neither restricts to tori nor considers general involutions whose fixed-point locus is a closed connected $n$-manifold. Source: https://mathoverflow.net/questions/380698",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "jswiergo",
+    "tox5tox5"
+   ],
+   "issue": 189767
+  },
+  "mo-381136": {
+   "date": "2026-12-24",
+   "evidence": [
+    "https://mathoverflow.net/questions/381136",
+    "https://github.com/lefttosolve2/open-math-agents/issues/189770"
+   ],
+   "reason": "Community review (issue 189770): The formal statement in `statements/mo-381136.lean` omits Riemannian manifolds, hypersurface immersions $M^n \\to N^{n+1}$, the second fundamental form, mean curvature, and smooth normal perturbations $X_u = X + u\\nu$. Instead, it computes only the derivative and second-order Taylor remainder of the one-variable rational function $u \\mapsto n/(r + u)$ at $u = 0$. Source: https://mathoverflow.net/questions/381136",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "jswiergo",
+    "tox5tox5"
+   ],
+   "issue": 189770
+  },
+  "mo-371955": {
+   "date": "2026-12-24",
+   "evidence": [
+    "https://mathoverflow.net/questions/371955",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-371955.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-371955.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/189776"
+   ],
+   "reason": "Community review (issue 189776): The formal statement in statements/mo-371955.lean omits the Luxemburg gauge norm rho_{Phi,u}, nonincreasing rearrangements f^*, and any characterization of conditions under which the Hardy averaging inequality holds. Instead, it checks only three integral identities for the fixed indicator function of (-infinity, 1] with quadratic N-function and linear weight u(t) = t. Source: https://mathoverflow.net/questions/371955 Verbatim source excerpt: \"Question: Under which conditions would the following inequality hold: $$\\rho_{\\Phi, u}\\left(t^{-1}\\int_0^t f^*\\right)\\leq C \\rho_{\\Phi,u}(f^*),$$ where $f^*$ is a nonincreasing rearrangement of $f$ on $\\mathbb{R}_+$.\" Verbatim formal statement (`statements/mo-371955.lean`): - Docstring: `\"This proves the integral obstruction, not a general characterization of weights.\"` - Theorem: [code] Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-371955.lean Proof: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-371955.lean",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "jswiergo"
+   ],
+   "issue": 189776
+  },
+  "mo-379382": {
+   "date": "2026-12-24",
+   "evidence": [
+    "https://mathoverflow.net/questions/379382",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-379382.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-379382.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/189777"
+   ],
+   "reason": "Community review (issue 189777): The formal statement drops projective space `ℙ^3`, the parameter space `ℙ^9`, nine general lines, transversality, and the enumerative count completely, stating only the elementary univariate quadratic discriminant equivalence `(∃ r : ℂ, a*r^2 + b*r + c = 0 ∧ 2*a*r + b = 0) ↔ b^2 - 4*a*c = 0`. At https://mathoverflow.net/questions/379382 the author already knows tangency to one line defines a degree-2 hypersurface in `ℙ^9` and asks whether `2^9 = 512` is the count for nine general lines or whether the hypersurfaces fail to meet transversely, whereas `statements/mo-379382.lean` proves only the complex quadratic discriminant. Source: https://mathoverflow.net/questions/379382 Therefore, the number of quadric surfaces tangent to nine general lines should be $2^9 = 512$. Is this the right number of perhaps the nine hypersurfaces do no intersect transversally? Formal statement (`statements/mo-379382.lean`): [code] The file header admits: `not the count of quadrics tangent to nine general lines.` Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-379382.lean Proof: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-379382.lean",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "jswiergo",
+    "tox5tox5"
+   ],
+   "issue": 189777
+  },
+  "mo-379520": {
+   "date": "2026-12-24",
+   "evidence": [
+    "https://mathoverflow.net/questions/379520",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-379520.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-379520.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/189779"
+   ],
+   "reason": "Community review (issue 189779): The formal statement omits algorithms and asymptotic runtime bounds completely, stating only the static combinatorial equivalence that a finite simple graph contains a 4-cycle iff two distinct vertices have at least two common neighbors. At https://mathoverflow.net/questions/379520 the author asks for a simplified fast algorithm achieving `O(|E|^{4/3})` (sparse) or `O(|V|^{3/2})` (dense) runtime to decide `C_4`-containment, whereas `statements/mo-379520.lean` formalizes no algorithm or complexity bound. Source: https://mathoverflow.net/questions/379520 I'm looking for an algorithm for deciding if a given undirected graph G contains C4 as a sub graph, not necessarily induced. ... I was told there exists an algorithm for sparse graphs with $O(|E|^{4/3})$ and one for dense graphs in $O(|V|^{3/2})$ Formal statement (`statements/mo-379520.lean`): [code] The file header explicitly states: `without a runtime bound.` Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-379520.lean Proof: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-379520.lean",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "jswiergo"
+   ],
+   "issue": 189779
+  },
+  "mo-387001": {
+   "date": "2026-12-24",
+   "evidence": [
+    "https://mathoverflow.net/questions/387001",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-387001.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-387001.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/189781"
+   ],
+   "reason": "Community review (issue 189781): The formal statement in statements/mo-387001.lean omits compact 3-manifolds, differential 1-forms, manifold invariants, and geometric properties of vector fields entirely. It proves only that the Bochner integral of det(X, Y, Z) over R^3 changes sign when swapping X and Y and vanishes when X = Y. Source: https://mathoverflow.net/questions/387001 Verbatim source excerpt: \"I would like to know if it is possible to relate $F$ to some invariants of the manifold. ... I take three vector fields $X,Y,Z$ on $\\mathbb R^3$ and I want to check the quantity $f(X,Y,Z)=\\int_{\\mathbb R^3} \\det(X(x),Y(x),Z(x)) dx.$ A similar question: may I relate $f$ to some geometric properties of the vector fields $X,Y,Z$?\" Verbatim formal statement (`statements/mo-387001.lean`): - Header comment: `\"no claim is made about classification by manifold invariants.\"` - Theorem: [code] Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-387001.lean Proof: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-387001.lean",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "jswiergo",
+    "tox5tox5"
+   ],
+   "issue": 189781
+  },
+  "mo-392907": {
+   "date": "2026-12-24",
+   "evidence": [
+    "https://mathoverflow.net/questions/392907",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-392907.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-392907.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/189789"
+   ],
+   "reason": "Community review (issue 189789): The formal statement in `statements/mo-392907.lean` omits Littlewood-Paley projections, $L^\\infty$, $L^2$ norms, and Schwartz functions from https://mathoverflow.net/questions/392907 and instead proves only an elementary Lipschitz triangle inequality. The source asks for help proving two claims linking the Zygmund class `Z_C` and Schwartz class to `sup (2^k ||P_k f||_{L^2}) ∞`, whereas the Lean theorem checks only that `|f(x - h) + f(x + h) - 2f(x)| / |h| ≤ 2K` for `K`-Lipschitz `f`. - **Source quote:** \"(1) If $f \\in Z_C$, then $\\sup_{k \\geq 0}(2^{k}||P_{k}f||_{L^2}) \\infty$ (2) If $f \\in \\mathcal{S}$ (Here $S$ denotes the Schwartz class of functions) and $\\sup_{k \\in \\mathbb{Z}}(2^{k}||P_{k}f||_{L^2}) \\infty$, then $f \\in Z_C$\" Source: https://mathoverflow.net/questions/392907 - **Lean statement (`OMA.S_mo_392907.main`):** [code] - **Mismatch:** Neither Littlewood-Paley projection operators `P_k`, `L^2`/`L^∞` norms, the Schwartz class, nor either implication (1) or (2) is formalized. Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-392907.lean Proof: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-392907.lean",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "jswiergo",
+    "tox5tox5"
+   ],
+   "issue": 189789
+  },
+  "mo-396056": {
+   "date": "2026-12-24",
+   "evidence": [
+    "https://mathoverflow.net/questions/396056",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-396056.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-396056.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/189790"
+   ],
+   "reason": "Community review (issue 189790): The formal statement degenerates finite-dimensional Alexandrov spaces with lower curvature bounds and arbitrary compact sets `K` to `(ℝ, {0})`, verifying only `deriv (fun y : ℝ = |y|) x ≠ 0` on `ε₁ |x| ε`. At https://mathoverflow.net/questions/396056 the author asks whether for every compact `K ⊂ X` in an Alexandrov space there exist `0 ε_1 ε` with no critical points of `dist(·, K)` in `B_ε(K) \\ B_{ε_1}(K)`, whereas `statements/mo-396056.lean` tests only `|x|` on `ℝ`. Source: https://mathoverflow.net/questions/396056 Let $X$ be a finitely dimensional Alexandrov space with curvature bounded below. For any compact set $K \\subset X$, can we find $0\\epsilon_1\\epsilon$ such that the distance function $f=|\\cdot K|$ has no critical point in $B_{\\epsilon}(K)\\backslash B_{\\epsilon_1}(K)$? Formal statement (`statements/mo-396056.lean`): [code] The file header admits: `not the general Alexandrov space result.` Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-396056.lean Proof: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-396056.lean",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "jswiergo",
+    "tox5tox5"
+   ],
+   "issue": 189790
+  },
+  "mo-396775": {
+   "date": "2026-12-24",
+   "evidence": [
+    "https://mathoverflow.net/questions/396775",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-396775.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-396775.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/189794"
+   ],
+   "reason": "Community review (issue 189794): The formal statement omits reproducing kernel Hilbert spaces and `n 1` completely, verifying only the scalar `n = 1` identity `min x y / max x y = Real.exp (-|Real.log x - Real.log y|)`. At https://mathoverflow.net/questions/396775 the author already knows the `n = 1` RKHS via `log` pullback of `W^{1,2}(ℝ)` and asks for the native RKHS of `K(x, y) = ∑ min(x_i, y_i) / ∑ max(x_i, y_i)` when `n 1`, whereas `statements/mo-396775.lean` checks only the 1D scalar rewrite. Source: https://mathoverflow.net/questions/396775 I would like to know the native space, i.e. the associated reproducing kernel Hilbert-space, of this kernel. I could determine that the space in case $n=1$ is the pull back by $\\log$ of the Sobolev-Space $W^{1,2}(\\mathbb{R})$ (see this answer). But this is no longer true for $n1.$ Formal statement (`statements/mo-396775.lean`): [code] The file header explicitly states: `We do not identify the reproducing kernel Hilbert space for general n.` Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-396775.lean Proof: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-396775.lean",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "jswiergo",
+    "tox5tox5"
+   ],
+   "issue": 189794
+  },
+  "mo-413968": {
+   "date": "2026-12-24",
+   "evidence": [
+    "https://mathoverflow.net/questions/413968",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-413968.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-413968.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/189798"
+   ],
+   "reason": "Community review (issue 189798): The MathOverflow question asks whether solutions of a modified vortex equation with e^g |psi|^2 on a holomorphic line bundle over a Riemann surface can be obtained up to gauge from solutions of the standard vortex equation. Instead of formalizing Riemann surfaces, line bundles, connections, or curvature, statements/mo-413968.lean replaces g by a real constant c and merely scales an entire function C - C by exp(-c/2), admitting in its docstring that connections and bundles are omitted. Source: https://mathoverflow.net/questions/413968 Verbatim evidence: - Source question: \"My question is: can we get solutions of the second set of equations from the first one, maybe with $a=b,$ or with some sort of similar assumption, at least up to gauge?\" - `statements/mo-413968.lean` docstring: \"The constant-g case of the modified vortex equations... Connections and global bundle identification are not formalized.\" - `statements/mo-413968.lean` theorem: `let ψ : ℂ → ℂ := fun z = (Real.exp (-c / 2) : ℂ) * φ z; Differentiable ℂ ψ ∧ ∀ z, Real.exp c * ‖ψ z‖ ^ 2 = ‖φ z‖ ^ 2` Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-413968.lean Proof: https://github.com/lefttos…",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "jswiergo",
+    "tox5tox5"
+   ],
+   "issue": 189798
+  },
+  "mo-416285": {
+   "date": "2026-12-24",
+   "evidence": [
+    "https://mathoverflow.net/questions/416285",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-416285.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-416285.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/189799"
+   ],
+   "reason": "Community review (issue 189799): The formal statement in `statements/mo-416285.lean` checks only three monomial solutions (`X`, `Y`, and `X*Y`) instead of formalizing the classification question at https://mathoverflow.net/questions/416285 . While the post asks how to explicitly describe all formal power series solutions of `D = A ∂_X + B ∂_Y` (both for `A = X(Y + X^2), B = Y^2(1 + Y)` and in general), the Lean theorem neither classifies all solutions nor addresses general `A, B`. - **Source quote:** \"My aim is to describe explicitly all the solutions of $D$ at $(0,0)$ for some particular values of $A$ and $B$, let's say $A=X(Y+X^2)$ and $B=Y^2(1+Y)$ for instance. Are there any results in the litterature to tackle this problem? And in the general case, is it possible to describe the solution set?\" Source: https://mathoverflow.net/questions/416285 - **Lean statement (`OMA.S_mo_416285.main`):** [code] - **Mismatch:** Checking three monomial solutions omits characterizing the full solution set (even for the given `A, B`, let alone for general `A, B ∈ k[[X, Y]]`). Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-416285.lean Proof: https://github.com/lefttosolve2/open-math-agents/blob…",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "jswiergo",
+    "tox5tox5"
+   ],
+   "issue": 189799
+  },
+  "mo-404475": {
+   "date": "2026-12-24",
+   "evidence": [
+    "https://mathoverflow.net/questions/404475",
+    "https://github.com/lefttosolve2/open-math-agents/issues/189807"
+   ],
+   "reason": "Community review (issue 189807): The formal statement in `statements/mo-404475.lean` hardcodes $M = 2$ as a two-term sum instead of addressing the asymptotic growth rate of $S_d(M)$ for general even integers $M$. It provides no asymptotic bound or leading-order behavior in $M$. Source: https://mathoverflow.net/questions/404475",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "jswiergo",
+    "tox5tox5"
+   ],
+   "issue": 189807
+  },
+  "mo-438471": {
+   "date": "2026-12-24",
+   "evidence": [
+    "https://mathoverflow.net/questions/438471",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-438471.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-438471.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/189820"
+   ],
+   "reason": "Community review (issue 189820): The formal statement collapses the question asking for the homotopy type of `GL(2n, ℝ) / Sp(2n)` for general `n` to the `n = 1` (`2 × 2`) observation that every skew-symmetric `2 × 2` matrix is `t • J` and `(-∞, 0)` and `(0, ∞)` are connected. General `n`, the groups `GL(2n, ℝ)` and `Sp(2n)`, quotient spaces, and homotopy equivalence are omitted from `statements/mo-438471.lean`. Source: https://mathoverflow.net/questions/438471 Verbatim source excerpt: $$\\text{What is the homotopy type of } \\text{GL}(2n,\\mathbb R)/\\text{Sp}(2n)?$$ Verbatim Lean definitions and theorem in `statements/mo-438471.lean`: [code] Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-438471.lean Proof: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-438471.lean",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "jeremyfo",
+    "jswiergo"
+   ],
+   "issue": 189820
+  },
+  "mo-446179": {
+   "date": "2026-12-24",
+   "evidence": [
+    "https://mathoverflow.net/questions/446179",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-446179.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-446179.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/189821"
+   ],
+   "reason": "Community review (issue 189821): The formal statement drops general complete Lie algebras, nilradicals, and the nilradical-reduction theorem completely, checking only three coordinate equations for the 2D affine Lie algebra on `ℝ × ℝ`. At https://mathoverflow.net/questions/446179 the author asks why the study of complete Lie algebras reduces to the nilradical and its derivations, whereas `statements/mo-446179.lean` verifies only derivations and center triviality for `[(a,b),(c,d)] = (0, a*d - b*c)`. Source: https://mathoverflow.net/questions/446179 I found this phrase \"L'étude des algèbres de Lie complètes est donc entièrement ramenée à celle du plus grand idéal nilpotent et de ses dérivations.\" which is translated by \"The study of algebras complete Lie algebras is therefore entirely reduced to that of the nilradical and its derivations.\" But I don't know why this is true since the thesis don't discuss this point. Can somone help? Formal statement (`statements/mo-446179.lean`): [code] The docstring explicitly states: `The general nilradical reduction is not addressed.` Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-446179.lean Proof: https://github.com/lefttosolve2/open-math-ag…",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "jeremyfo",
+    "jswiergo"
+   ],
+   "issue": 189821
+  },
+  "mo-450065": {
+   "date": "2026-12-24",
+   "evidence": [
+    "https://mathoverflow.net/questions/450065",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-450065.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-450065.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/189828"
+   ],
+   "reason": "Community review (issue 189828): The formal statement drops Brownian motion, probability spaces, stochastic delay differential equations, and the `t → ∞` asymptotic limit completely, verifying only a deterministic straight line `X(t) = 1/2 - (9/4)t` on `[0, 1]`. While https://mathoverflow.net/questions/450065 asks whether solutions `X_t^θ` and `Y_t^θ` of delayed Brownian SDEs always satisfy `lim_{t → ∞} X_t^θ ∈ {0, 1}` and `lim_{t → ∞} Y_t^θ ∈ {0, 1}`, `statements/mo-450065.lean` checks only `HasDerivAt` for `1/2 - (9/4) * t` on `[0, 1]`. Source: https://mathoverflow.net/questions/450065 where $x^+:=\\max(x,0)$, $(W_t)_{t\\ge 0}$ is a standard Brownian motion and $\\theta\\ge 0$ is a fixed constant. ... My question is whether we always have $\\lim_{t\\to\\infty}X_t^\\theta\\in \\{0,1\\},\\quad \\lim_{t\\to\\infty}Y_t^\\theta\\in \\{0,1\\}?$ Formal statement (`statements/mo-450065.lean`): [code] The docstring explicitly concedes: `This does not assert a Brownian probability or an asymptotic limit.` Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-450065.lean Proof: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-450065.lean",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "jeremyfo",
+    "jswiergo"
+   ],
+   "issue": 189828
+  },
+  "mo-79332": {
+   "date": "2026-12-24",
+   "evidence": [
+    "https://mathoverflow.net/questions/79332",
+    "https://github.com/lefttosolve2/open-math-agents/issues/189834"
+   ],
+   "reason": "Community review (issue 189834): The formal statement in `statements/mo-79332.lean` does not characterize which square-summable ($\\ell^2$) sequences are sinc-summable, as asked in the MathOverflow post. Instead, it only states the elementary dominated-convergence fact that absolutely summable ($\\ell^1$) sequences satisfy $\\lim_{h\\to 0^+} \\sum_n \\operatorname{sinc}(nh) x_n = \\sum_n x_n$. Source: https://mathoverflow.net/questions/79332",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "jswiergo",
+    "nlhoahiep"
+   ],
+   "issue": 189834
+  },
+  "mo-89044": {
+   "date": "2026-12-24",
+   "evidence": [
+    "https://mathoverflow.net/questions/89044",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-89044.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-89044.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/189839"
+   ],
+   "reason": "Community review (issue 189839): The formal statement in `statements/mo-89044.lean` omits the Sobolev and Schwartz regularity question at https://mathoverflow.net/questions/89044 and instead merely checks a normalization typo at `x = 0` in the post's 1D remark. While the post asks whether positive ground-state solutions of `Δu + u^3 = u` lie in `H^s` or Schwartz space, the Lean theorem checks only that `(1 / Real.sqrt 2) / Real.cosh x` does not satisfy `u''(0) + u(0)^3 = u(0)`. - **Source quote:** \"Now I want to ask if there's any result about the integrability of the solution, like if the solution lies in $H^s$ or even Schwartz?\" Source: https://mathoverflow.net/questions/89044 - **Lean statement (`OMA.S_mo_89044.main`):** [code] - **Mismatch:** Neither the 2D elliptic ground-state PDE, radial decay, Sobolev spaces `H^s`, nor Schwartz space membership is formalized. Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-89044.lean Proof: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-89044.lean",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "jeremyfo",
+    "jswiergo"
+   ],
+   "issue": 189839
+  },
+  "mo-89047": {
+   "date": "2026-12-24",
+   "evidence": [
+    "https://mathoverflow.net/questions/89047",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-89047.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-89047.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/189842"
+   ],
+   "reason": "Community review (issue 189842): The formal statement in `statements/mo-89047.lean` replaces the asymptotic delta-method remainder question at https://mathoverflow.net/questions/89047 with the elementary covariance identity `E[XY] = E[X]E[Y] + Cov(X,Y)`. The post asks whether an Oehlert-style error bound in terms of i.i.d. sample size `n` holds for general smooth (not necessarily bounded) functions `g : ℝ² → ℝ`, whereas the Lean theorem omits `g`, sample size `n`, and error bounds. - **Source quote:** \"I'm wanting to approximate the mean $\\mathbb{E}[g(X,Y)]$ with a multivariate Taylor expansion around the mean values of $X$ and $Y$ (delta method) and would like to have an estimate for the order of the error in terms of the sample size $n$ of an i.i.d. sample of $X,Y$.\" Source: https://mathoverflow.net/questions/89047 - **Lean statement (`OMA.S_mo_89047.main`):** [code] - **Mismatch:** General smooth functions `g`, i.i.d. sample means of size `n`, and remainder-order estimates are completely absent. Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-89047.lean Proof: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-89047.lean",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "jeremyfo",
+    "jswiergo"
+   ],
+   "issue": 189842
+  },
+  "mo-53739": {
+   "date": "2026-12-24",
+   "evidence": [
+    "https://mathoverflow.net/questions/53739",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-53739.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-53739.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/189843"
+   ],
+   "reason": "Community review (issue 189843): The formal statement in statements/mo-53739.lean checks only the first two derivatives and endpoint values of the explicit function (x + c)^(-1) solving y'' = 2y^3. It omits general second-order nonlinear boundary value problems, change-of-variables transformations into initial value problems, and any general transformation method asked about in MathOverflow 53739. Source: https://mathoverflow.net/questions/53739 Verbatim source excerpt: \"Is there any methods available for transforming a 2nd order Boundary value problem such as $F\\left(x,y,\\frac{\\text{dy}}{\\text{dx}},\\frac{d^2y}{\\text{dx}^2}\\right)=0$ $y(a)=y_0$ and $y(b)=y_1$ into an initial value problem? ... But I've often seen people make transformations or change of variables, which manage to convert the BVP into an IVP. I was wondering does anyone know or have any references to how one would go about finding such a transformation?\" Verbatim formal statement (`statements/mo-53739.lean`): - Docstring: `\"The theorem supplies one shooting solution, not a general transformation or a uniqueness theorem for nonlinear boundary-value problems.\"` - Theorem: [code] Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/st…",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "jeremyfo",
+    "jswiergo"
+   ],
+   "issue": 189843
   }
  },
  "known": {
@@ -32454,6 +32936,51 @@
     "jswiergo"
    ],
    "issue": 189542
+  },
+  "mo-504006": {
+   "date": "2026-12-24",
+   "evidence": [
+    "https://mathoverflow.net/questions/504006,",
+    "https://arxiv.org/abs/1404.1112,",
+    "https://arxiv.org/abs/2209.04373,",
+    "https://github.com/lefttosolve2/open-math-agents/issues/189727"
+   ],
+   "reason": "Community review (issue 189727): **Summary.** The Lean statement is a fair reading of the MathOverflow question and I found no error in it. The finding is only that the characterisation it states was already in print in 2014, so the result is not new. Nothing here is a criticism of the proof in #77450. **Lean statement** (`statements/mo-504006.lean`, `conjugate r j = #{i : j r i}`): [code] **Source** (https://mathoverflow.net/questions/504006, Nov 2025, no answers): \"What if we relax the column sums and want at most those $c_j$ instead of exactly those $c_j$. What are the then necessary and sufficient conditions.\" **Prior statement 1.** A. Nayyar, M. Negrete-Pincetic, K. Poolla, P. Varaiya, *Duration-Differentiated Services in Electricity*, arXiv:1404.1112 (3 Apr 2014), https://arxiv.org/abs/1404.1112, Section \"Adequacy conditions\", Theorem 1 (Adequacy), part (b). Quoted from the arXiv LaTeX source: - Setting: \"There are $N$ flexible loads, indexed by $i$. Load $i$ requires $1$ kW for any $h_i$ of $T$ time slots. […] we define an associated demand-duration vector $d = (d_1,\\ldots,d_T)$ where $d_t := \\sum_i 1_{\\{t \\leq h_i\\}}$.\" Supply $p_t$ takes non-negative integer values. - Definition (Adequacy): \"The supply pr…",
+   "reporter": "jwiedeman",
+   "confirmed_by": [
+    "CydeWeys",
+    "tox5tox5"
+   ],
+   "issue": 189727
+  },
+  "oeis-a214973": {
+   "date": "2026-12-24",
+   "evidence": [
+    "https://github.com/thatnealpatel/proofs/blob/73c60084c16432ff145c7730e8e31504320257b9/Proofs/Enumerative/A214973SetDistinctFibonacci.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/189752"
+   ],
+   "reason": "Community review (issue 189752): An earlier public Lean 4 formalization already proves the conjecture that `main` states: [Proofs/Enumerative/A214973SetDistinctFibonacci.lean](https://github.com/thatnealpatel/proofs/blob/73c60084c16432ff145c7730e8e31504320257b9/Proofs/Enumerative/A214973SetDistinctFibonacci.lean) in thatnealpatel/proofs (one of the public libraries that the problem briefs list for the \"already solved?\" check). The file was first added on 2026-10-21, and the solve here was recorded on 2026-11-29. The file contains no `sorry` and no `axiom`. Its final theorem is `a214973_records`. The file's docstring: A214973: records of Fibonacci-Lucas greedy length OEIS A214973, Charles R Greathouse IV (Oct 14 2021), with A116470 and A049651; Kimberling's least-value comment in A049651 (Oct 23 2012). Use the positive distinct Fibonacci and Lucas values as the basis, choosing the greatest available value at each step. For every `n ≥ 1`, `A(n) = (F(3n+1)-1)/2` is the first argument with greedy length `n`. The basis excludes `0`, which does not affect the greedy choices. This uses basis values, as in the source programs, rather than the apparent index/value typo in the source's description of the second greedy step.…",
+   "reporter": "mwilkus",
+   "confirmed_by": [
+    "CydeWeys",
+    "jswiergo"
+   ],
+   "issue": 189752
+  },
+  "mo-420733": {
+   "date": "2026-12-24",
+   "evidence": [
+    "https://gdz.sub.uni-goettingen.de/iiif/image/gdz:PPN362162808_0035:00000079/full/1400,/0/default.jpg",
+    "https://doi.org/10.57709/22741005",
+    "https://github.com/lefttosolve2/open-math-agents/issues/189831"
+   ],
+   "reason": "Community review (issue 189831): **Summary.** The Lean statement is a faithful translation of the MathOverflow question (details at the end), and nothing here questions the Lean proof. The finding is about novelty only: the set of *all* pseudo-Frobenius numbers of Backelin's semigroup was published, with proof, in 2021 — before the question was asked (2022-04-20) — and the set `M` of the statement is part of that published list. **Lean statement** (`statements/mo-420733.lean`), with `sB n r = r(3n+2)+3` and `H n r = ⟨s, s+3, s+3n+1, s+3n+2⟩`: [code] **Prior source 1 — the claim itself (1987).** Fröberg, Gottlieb, Häggkvist, *On numerical semigroups*, Semigroup Forum 35 (1987) 63–83, p. 75, EXAMPLE ([scan of p. 75](https://gdz.sub.uni-goettingen.de/iiif/image/gdz:PPN362162808_0035:00000079/full/1400,/0/default.jpg)): Let n ≥ 2 and r ≥ 3n+2 be given and let s = r(3n+2) + 3 and S = s, s+3, s+3n+1, s+3n+2. Let M = {(r+1)s+i; -2 ≤ i ≤ 3n-1, i ≢ 0 (mod 3)}. We claim that M ⊆ S'. […] Thus M ⊆ S' and type S ≥ 2n+2. (`S'` is the paper's notation for the pseudo-Frobenius numbers.) The paper gives only an outline of the proof, which is what the MathOverflow question asks to have filled in. **Prior source 2 — the full set PF(…",
+   "reporter": "jwiedeman",
+   "confirmed_by": [
+    "CydeWeys",
+    "jswiergo"
+   ],
+   "issue": 189831
   }
  },
  "checked": {
