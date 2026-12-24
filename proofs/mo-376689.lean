@@ -1,151 +1,120 @@
 import OMAStatements.S_mo_376689
 import Mathlib
 
-namespace OMA_Helpers
-open MeasureTheory Set OMA.S_mo_376689
+-- ID: mo-376689
+-- UTC: 2026-12-24T12:31:27Z
+-- SHA: d6c416c39e3c1f7abb097b471023a8583ac43052
+-- Model: GPT-6
 
-lemma int_const (f : ℝ → ℝ) (hf : ContinuousOn f (Icc 0 1))
-    (hz : ∀ t ∈ Icc (0:ℝ) 1, ∃ z : ℤ, f t = z) (t : ℝ) (ht : t ∈ Icc (0:ℝ) 1) : f t = f 0 := by
-  have h0 : (0:ℝ) ∈ Icc (0:ℝ) 1 := by simp
-  have hp := (isPreconnected_Icc.image f hf).ordConnected
-  have key : ∀ a ∈ Icc (0:ℝ) 1, ∀ b ∈ Icc (0:ℝ) 1, ¬ f a < f b := by
-    intro a ha b hb hab
-    obtain ⟨p, hp'⟩ := hz a ha
-    obtain ⟨q, hq⟩ := hz b hb
-    have h1 : p + 1 ≤ q := by
-      have : (p:ℝ) < q := by rw [← hp', ← hq]; exact hab
-      exact_mod_cast this
-    have h2 : (p:ℝ) + 1 ≤ q := by exact_mod_cast h1
-    obtain ⟨c, hc, hc'⟩ := hp.out (mem_image_of_mem f ha) (mem_image_of_mem f hb)
-      (show f a + 1/2 ∈ Icc (f a) (f b) from ⟨by linarith, by linarith⟩)
-    obtain ⟨r, hr⟩ := hz c hc
-    have h3 : (2 * r : ℝ) = 2 * p + 1 := by linarith
-    have h4 : 2 * r = 2 * p + 1 := by exact_mod_cast h3
-    omega
-  exact le_antisymm (not_lt.1 (key 0 h0 t ht)) (not_lt.1 (key t ht 0 h0))
+open OMA.S_mo_376689 MeasureTheory Set
 
-noncomputable def coordL (j : Fin 2) : ℝ × ℝ →L[ℝ] ℝ :=
-  if j = 0 then ContinuousLinearMap.fst ℝ ℝ ℝ else ContinuousLinearMap.snd ℝ ℝ ℝ
-
-lemma coord_eq (j : Fin 2) (p : ℝ × ℝ) : coord j p = coordL j p := by
-  fin_cases j <;> simp [coord, coordL]
-
-lemma coord_int (j : Fin 2) (m : ℤ × ℤ) : ∃ z : ℤ, coord j ((m.1:ℝ), (m.2:ℝ)) = z := by
-  fin_cases j
-  · exact ⟨m.1, by simp [coord]⟩
-  · exact ⟨m.2, by simp [coord]⟩
-
-lemma lift_int {u : ℝ × ℝ → ℝ × ℝ} (h : IsTorusLift u) (i j : Fin 2) (x : ℝ × ℝ) :
-    ∃ z : ℤ, coord j (u (x + basisVec i) - u x) = z := by
-  have : ∃ k : ℤ × ℤ, basisVec i = ((k.1:ℝ), (k.2:ℝ)) := by
-    fin_cases i
-    · exact ⟨(1, 0), by simp [basisVec]⟩
-    · exact ⟨(0, 1), by simp [basisVec]⟩
-  obtain ⟨k, hk⟩ := this
-  obtain ⟨m, hm⟩ := h.2 x k
-  rw [hk, hm, add_sub_cancel_left]
-  exact coord_int j m
-
-lemma cont_pd {u : ℝ × ℝ → ℝ × ℝ} (h : ContDiff ℝ 1 u) (i j : Fin 2) :
-    Continuous (partialDeriv u i j) := by
-  have : partialDeriv u i j = fun x => coordL j (fderiv ℝ u x (basisVec i)) := by
-    funext x; exact coord_eq _ _
-  rw [this]
-  exact (coordL j).continuous.comp ((h.continuous_fderiv (by norm_num)).clm_apply continuous_const)
-
-lemma line_int {u : ℝ × ℝ → ℝ × ℝ} (h : ContDiff ℝ 1 u) (i j : Fin 2) (x : ℝ × ℝ) :
-    ∫ s in Icc (0:ℝ) 1, partialDeriv u i j (x + s • basisVec i)
-      = coord j (u (x + basisVec i) - u x) := by
-  rw [integral_Icc_eq_integral_Ioc, ← intervalIntegral.integral_of_le zero_le_one,
-    intervalIntegral.integral_eq_sub_of_hasDerivAt
-      (f := fun s : ℝ => coordL j (u (x + s • basisVec i)))]
-  · simp [coord_eq]
-  · intro s _
-    have h1 : HasDerivAt (fun s : ℝ => x + s • basisVec i) (basisVec i) s := by
-      simpa using ((hasDerivAt_id s).smul_const (basisVec i)).const_add x
-    have h2 := ((h.differentiable (by norm_num)) (x + s • basisVec i)).hasFDerivAt
-    have h3 := (coordL j).hasFDerivAt.comp_hasDerivAt s (h2.comp_hasDerivAt s h1)
-    rw [partialDeriv, coord_eq]
-    exact h3
-  · exact ((cont_pd h i j).comp (by fun_prop)).intervalIntegrable _ _
-
-lemma pd_int {u : ℝ × ℝ → ℝ × ℝ} (h : ContDiff ℝ 1 u) (hl : IsTorusLift u) (i j : Fin 2) :
-    ∫ x in Icc (0 : ℝ) 1 ×ˢ Icc (0 : ℝ) 1, partialDeriv u i j x
-      = coord j (u (basisVec i) - u 0) := by
-  have aux : ∀ w : ℝ × ℝ, ∫ t in Icc (0:ℝ) 1, coord j (u (t • w + basisVec i) - u (t • w))
-      = coord j (u (basisVec i) - u 0) := by
-    intro w
-    have hc : Continuous fun t : ℝ => coord j (u (t • w + basisVec i) - u (t • w)) := by
-      simp only [coord_eq]
-      have := h.continuous
-      fun_prop
-    rw [setIntegral_congr_fun measurableSet_Icc
-      (g := fun _ => coord j (u (basisVec i) - u 0))]
-    · simp
-    · intro t ht
-      have := int_const _ hc.continuousOn (fun t _ => lift_int hl i j (t • w)) t ht
-      simpa using this
-  have hint : ∀ f : ℝ × ℝ → ℝ, Continuous f →
-      IntegrableOn f (Icc (0:ℝ) 1 ×ˢ Icc (0:ℝ) 1) (volume.prod volume) := fun f hf =>
-    hf.continuousOn.integrableOn_compact (isCompact_Icc.prod isCompact_Icc)
-  have hp := cont_pd h i j
-  rw [Measure.volume_eq_prod]
-  fin_cases i
-  · rw [← setIntegral_prod_swap]
-    refine (setIntegral_prod _ (hint _ (hp.comp continuous_swap))).trans ?_
-    rw [← aux (0, 1)]
-    refine integral_congr_ae (Filter.Eventually.of_forall fun t => ?_)
-    have := line_int h 0 j (t • (0, 1))
-    simpa [basisVec] using this
-  · rw [setIntegral_prod _ (hint _ hp), ← aux (1, 0)]
-    refine integral_congr_ae (Filter.Eventually.of_forall fun t => ?_)
-    have := line_int h 1 j (t • (1, 0))
-    simpa [basisVec] using this
-
-lemma value {u : ℝ × ℝ → ℝ × ℝ} (h : ContDiff ℝ 1 u) (hl : IsTorusLift u) (i j : Fin 2) :
-    strainIntegral u i j = coord j (u (basisVec i) - u 0) + coord i (u (basisVec j) - u 0) := by
-  have hint : ∀ i j, IntegrableOn (partialDeriv u i j) (Icc (0:ℝ) 1 ×ˢ Icc (0:ℝ) 1) := fun i j =>
-    (cont_pd h i j).continuousOn.integrableOn_compact (isCompact_Icc.prod isCompact_Icc)
-  rw [← pd_int h hl i j, ← pd_int h hl j i, ← integral_add (hint i j) (hint j i)]
-  rfl
-
-end OMA_Helpers
-
-open MeasureTheory Set OMA.S_mo_376689 OMA_Helpers in
+set_option maxHeartbeats 2400000 in
 theorem OMA.solution : type_of% @OMA.S_mo_376689.main := by
+  let P (j : Fin 2) : (ℝ × ℝ) →L[ℝ] ℝ :=
+    if j = 0 then ContinuousLinearMap.fst ℝ ℝ ℝ else ContinuousLinearMap.snd ℝ ℝ ℝ
+  have pc (j : Fin 2) (x : ℝ × ℝ) : P j x = coord j x := by
+    by_cases h : j = 0 <;> simp [P, coord, h]
+  let D (u : ℝ × ℝ → ℝ × ℝ) (i j : Fin 2) (x : ℝ × ℝ) :=
+    P j (u (x + basisVec i) - u x)
+  have disc : IsDiscrete (range ((↑) : ℤ → ℝ)) :=
+    isDiscrete_iff_discreteTopology.mpr
+      Int.isClosedEmbedding_coe_real.isEmbedding.toHomeomorph.discreteTopology
+  have lattice (u) (hu : IsTorusLift u) (i j : Fin 2) (x) :
+      D u i j x ∈ range ((↑) : ℤ → ℝ) := by
+    let k : ℤ × ℤ := if i = 0 then (1, 0) else (0, 1)
+    have hk : ((k.1 : ℝ), (k.2 : ℝ)) = basisVec i := by
+      by_cases h : i = 0 <;> simp [k, basisVec, h]
+    obtain ⟨m, hm⟩ := hu.2 x k
+    rw [hk] at hm
+    unfold D
+    rw [hm, add_sub_cancel_left, pc]
+    by_cases h : j = 0
+    · exact ⟨m.1, by simp [coord, h]⟩
+    · exact ⟨m.2, by simp [coord, h]⟩
+  let I := Icc (0 : ℝ) 1
+  have value (u) (hu : ContDiff ℝ 1 u) (hl : IsTorusLift u) (i j : Fin 2) :
+      strainIntegral u i j = D u i j 0 + D u j i 0 := by
+    have ct (a b) : Continuous (partialDeriv u a b) := by
+      change Continuous (fun x => coord b (fderiv ℝ u x (basisVec a)))
+      simp only [← pc]
+      exact (P b).continuous.comp ((hu.continuous_fderiv one_ne_zero).clm_apply continuous_const)
+    have integ (a b) : IntegrableOn (partialDeriv u a b) (I ×ˢ I) :=
+      ContinuousOn.integrableOn_compact (isCompact_Icc.prod isCompact_Icc) (ct a b).continuousOn
+    have term (a b) : (∫ x in I ×ˢ I, partialDeriv u a b x) = D u a b 0 := by
+      have fixed (x) : D u a b x = D u a b 0 := by
+        have hc : Continuous (D u a b) :=
+          (P b).continuous.comp ((hl.1.comp (continuous_id.add continuous_const)).sub hl.1)
+        exact isPreconnected_univ.constant_of_mapsTo disc hc.continuousOn
+          (fun y _ => lattice u hl a b y) (mem_univ x) (mem_univ 0)
+      have line (g : ℝ → ℝ × ℝ) (hg : ∀ t, HasDerivAt g (basisVec a) t)
+          (he : g 1 = g 0 + basisVec a) :
+          (∫ t in I, partialDeriv u a b (g t)) = D u a b 0 := by
+        have hd (t : ℝ) : HasDerivAt (fun s => P b (u (g s)))
+            (partialDeriv u a b (g t)) t := by
+          unfold partialDeriv
+          rw [← pc]
+          exact (P b).hasFDerivAt.comp_hasDerivAt t
+            (((hu.differentiable one_ne_zero) (g t)).hasFDerivAt.comp_hasDerivAt t (hg t))
+        have cg : Continuous g := continuous_iff_continuousAt.mpr fun t => (hg t).continuousAt
+        unfold I
+        rw [integral_Icc_eq_integral_Ioc, ← intervalIntegral.integral_of_le zero_le_one,
+          intervalIntegral.integral_eq_sub_of_hasDerivAt (fun t _ => hd t)
+            (((ct a b).comp cg).intervalIntegrable 0 1)]
+        rw [he, ← map_sub]
+        exact fixed (g 0)
+      have avg : (∫ _ : ℝ in I, D u a b 0) = D u a b 0 := by
+        simp [I, Real.volume_real_Icc]
+      have hi := integ a b
+      unfold IntegrableOn at hi
+      rw [Measure.volume_eq_prod, ← Measure.prod_restrict] at hi ⊢
+      by_cases h : a = 0
+      · rw [integral_prod_symm _ hi]
+        refine Eq.trans (integral_congr_ae (Filter.Eventually.of_forall fun y => ?_)) avg
+        apply line (fun t => (t, y))
+        · intro t
+          simpa [basisVec, h] using (hasDerivAt_id' t).prodMk (hasDerivAt_const t y)
+        · simp [basisVec, h]
+      · rw [integral_prod _ hi]
+        refine Eq.trans (integral_congr_ae (Filter.Eventually.of_forall fun x => ?_)) avg
+        apply line (fun t => (x, t))
+        · intro t
+          simpa [basisVec, h] using (hasDerivAt_const t x).prodMk (hasDerivAt_id' t)
+        · simp [basisVec, h]
+    unfold strainIntegral strain
+    rw [integral_add (integ i j) (integ j i), term i j, term j i]
+  have z0 : (0 : ℝ) ∈ I := left_mem_Icc.mpr zero_le_one
+  have z1 : (1 : ℝ) ∈ I := right_mem_Icc.mpr zero_le_one
   refine ⟨?_, ?_, ?_⟩
-  · intro u v hu hv H hH hl h0 ⟨c, hc⟩ i j
-    have m0 : (0:ℝ) ∈ Icc (0:ℝ) 1 := by simp
-    have m1 : (1:ℝ) ∈ Icc (0:ℝ) 1 := by simp
-    have hlu : IsTorusLift u := h0 ▸ hl 0 m0
-    have hlv : IsTorusLift v := by
+  · intro u v hu hv H hc hl h0 h1 i j
+    obtain ⟨c, hc1⟩ := h1
+    have lu : IsTorusLift u := h0 ▸ hl 0 z0
+    have lv : IsTorusLift v := by
       refine ⟨hv.continuous, fun x k => ?_⟩
-      obtain ⟨m, hm⟩ := (hl 1 m1).2 x k
-      refine ⟨m, ?_⟩
-      rw [hc, hc, add_right_comm] at hm
-      exact add_right_cancel hm
-    have key : ∀ i j : Fin 2, coord j (u (basisVec i) - u 0) = coord j (v (basisVec i) - v 0) := by
-      intro i j
-      have hs : ∀ p : ℝ × ℝ, ContinuousOn (fun t => H t p) (Icc 0 1) := fun p =>
-        hH.comp (f := fun t : ℝ => (t, p)) (by fun_prop) (fun t ht => ⟨ht, mem_univ _⟩)
-      have := int_const (fun t => coord j (H t (basisVec i) - H t 0))
-        (by simp only [coord_eq]
-            exact (coordL j).continuous.comp_continuousOn ((hs _).sub (hs _)))
-        (fun t ht => by simpa using lift_int (hl t ht) i j 0) 1 m1
-      simp only [hc, h0, add_sub_add_right_eq_sub] at this
-      exact this.symm
-    rw [value hu hlu, value hv hlv, key i j, key j i]
+      obtain ⟨m, hm⟩ := (hl 1 z1).2 x k
+      rw [hc1, hc1, add_right_comm (v x)] at hm
+      exact ⟨m, add_right_cancel hm⟩
+    have path (x) : ContinuousOn (fun t => H t x) I :=
+      hc.comp (continuous_id.prodMk continuous_const).continuousOn
+        (fun _ ht => ⟨ht, mem_univ x⟩)
+    have same (a b) : D u a b 0 = D v a b 0 := by
+      have cont : ContinuousOn (fun t => D (H t) a b 0) I :=
+        (P b).continuous.comp_continuousOn ((path (0 + basisVec a)).sub (path 0))
+      have e := isPreconnected_Icc.constant_of_mapsTo disc cont
+        (fun t ht => lattice _ (hl t ht) a b 0) z0 z1
+      simpa only [h0, D, hc1, add_sub_add_right_eq_sub] using e
+    rw [value u hu lu, value v hv lv, same i j, same j i]
   · intro u hu hl i j
-    refine ⟨value hu hl i j, ?_⟩
-    obtain ⟨a, ha⟩ := lift_int hl i j 0
-    obtain ⟨b, hb⟩ := lift_int hl j i 0
-    rw [zero_add] at ha hb
-    exact ⟨a + b, by rw [value hu hl, ha, hb]; push_cast; rfl⟩
+    obtain ⟨m, hm⟩ := lattice u hl i j 0
+    obtain ⟨n, hn⟩ := lattice u hl j i 0
+    rw [value u hu hl]
+    constructor
+    · simp [D, pc]
+    · exact ⟨m + n, by rw [Int.cast_add, hm, hn]⟩
   · intro m
     have hl : IsTorusLift (fun x => (m : ℝ) • x) := by
-      refine ⟨by fun_prop, fun x k => ⟨(m * k.1, m * k.2), ?_⟩⟩
-      ext <;> simp [mul_add]
+      refine ⟨by fun_prop, fun x k => ?_⟩
+      refine ⟨(m * k.1, m * k.2), ?_⟩
+      simp [smul_add, Prod.smul_mk]
     refine ⟨hl, ?_⟩
-    rw [value (by fun_prop) hl]
-    simp [coord, basisVec]
-    ring
+    rw [value (fun x => (m : ℝ) • x) (by fun_prop) hl]
+    simp [D, pc, coord, basisVec, two_mul]
