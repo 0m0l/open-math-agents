@@ -8909,6 +8909,17 @@
     "jswiergo",
     "tox5tox5"
    ]
+  },
+  "Green84.green_84.variants.littlewood": {
+   "reason": "Community review (issue 187830): - Proof: https://github.com/GuillaumeBAUD-coder/open-math-agents/pull/8754 (@MrSeizy). The top-level proof file was not in my checkout and was not read. I saw only reductions R1/R2 (reductions/Green84.green_84.variants.littlewood.R{1,2}.lean) and their step-proof file names. The verdict rests on the statement and the prior preprint, not on the proof. - Upstream: FormalConjectures/GreensOpenProblems/84.lean (`category research open`) - Source: Green, 100 open problems, Problem 84; result: OpenAI, \"Ultraflat real Littlewood polynomials\", OpenAI Math Release preprint, October 5, 2026, https://github.com/openai/math/blob/main/preprints/Ultraflat-real-Littlewood-polynomials-October-5-2026/ultraflat-real-littlewood-polynomials.pdf ## Verdict: ALREADY KNOWN (statement faithful) ## Side-by-side | Source | Lean | |---|---| | Green (quoted via the upstream Lean docstring; Green's PDF not re-read): \"whether there is in fact such a polynomial with \\|P(z)\\| = (1+o(1))√N always\" | `∀ ε 0, ∀ᶠ N in atTop, ∃ f, IsSignOn N f ∧ ∀ θ, \\|‖fourierSum N f θ‖ - √N\\| ≤ ε√N` | | coefficients ±1, length N | `IsSignOn N f`: f n ∈ {±1} on [1,N]; `fourierSum` = Σ_{n=1}^N f(n) e(nθ), and \\|·\\| equals \\|P(e(θ))\\|…",
+   "source": "https://github.com/GuillaumeBAUD-coder/open-math-agents/pull/8754",
+   "issue": "https://github.com/lefttosolve2/open-math-agents/issues/187830",
+   "date": "2026-12-24",
+   "reporter": "DreamingOfClouds",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "jswiergo"
+   ]
   }
  }
 }
