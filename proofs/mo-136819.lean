@@ -3,38 +3,37 @@ import OMAStatements.S_mo_136819
 open OMA.S_mo_136819
 
 theorem OMA.solution : type_of% @OMA.S_mo_136819.main := by
+  classical
+  have mem_boundary (N : ℕ) (σ : Finset (Fin N)) :
+      σ ∈ boundaryComplex N ↔ σ ≠ Finset.univ := by
+    simp [boundaryComplex, Finset.mem_powerset]
   refine ⟨?_, ?_, ?_⟩
   · intro N
     constructor
-    · rw [boundaryComplex, Finset.card_erase_of_mem (Finset.mem_powerset.mpr (Finset.Subset.refl _)),
-        Finset.card_powerset, Finset.card_univ, Fintype.card_fin]
+    · unfold boundaryComplex
+      rw [Finset.card_erase_of_mem (Finset.mem_powerset_self _), Finset.card_powerset]
+      simp
     · intro σ hσ τ hτσ
-      rw [boundaryComplex, Finset.mem_erase, Finset.mem_powerset] at hσ ⊢
-      refine ⟨fun hτ => hσ.1 (Finset.eq_univ_of_forall fun x => hτσ (hτ ▸ Finset.mem_univ x)),
-        Finset.subset_univ _⟩
-  · intro N K hnot
-    constructor
-    · intro σ hσ
-      rw [boundaryComplex, Finset.mem_erase, Finset.mem_powerset]
-      exact ⟨fun heq => hnot (heq ▸ hσ), Finset.subset_univ _⟩
-    · rintro x ⟨hnn, hsum, σ, hσ, hsupp⟩
-      refine ⟨hnn, hsum, ?_⟩
-      have hne : σ ≠ Finset.univ := fun heq => hnot (heq ▸ hσ)
-      have hex : ∃ i : Fin N, i ∉ σ := by
-        by_contra hall
-        push Not at hall
-        exact hne (Finset.eq_univ_of_forall hall)
-      obtain ⟨i, hi⟩ := hex
-      refine ⟨i, ?_⟩
-      by_contra hxi
-      exact hi (hsupp i hxi)
-  · intro N K σ' hσ'
-    rw [Finset.mem_image] at hσ'
-    obtain ⟨σ, _, rfl⟩ := hσ'
-    rw [boundaryComplex, Finset.mem_erase, Finset.mem_powerset]
-    refine ⟨?_, Finset.subset_univ _⟩
-    intro heq
-    have hmem : Fin.last N ∈ σ.image Fin.castSucc := heq ▸ Finset.mem_univ (Fin.last N)
-    rw [Finset.mem_image] at hmem
-    obtain ⟨i, _, hi⟩ := hmem
-    exact (Fin.castSucc_lt_last i).ne hi
+      apply (mem_boundary N τ).2
+      intro hτ
+      apply (mem_boundary N σ).1 hσ
+      exact Finset.Subset.antisymm (Finset.subset_univ _) (hτ ▸ hτσ)
+  · intro N K hK
+    have hsub : K ⊆ boundaryComplex N := by
+      intro σ hσ
+      exact (mem_boundary N σ).2 (fun h => hK (h ▸ hσ))
+    refine ⟨hsub, ?_⟩
+    rintro x ⟨hx, hsum, σ, hσ, hsupp⟩
+    refine ⟨hx, hsum, ?_⟩
+    by_contra h
+    apply (mem_boundary N σ).1 (hsub hσ)
+    apply Finset.eq_univ_of_forall
+    intro i
+    exact hsupp i (fun hi => h ⟨i, hi⟩)
+  · intro N K τ hτ
+    obtain ⟨σ, _, rfl⟩ := Finset.mem_image.1 hτ
+    apply (mem_boundary (N + 1) _).2
+    intro h
+    have hlast : Fin.last N ∈ σ.image Fin.castSucc := h.symm ▸ Finset.mem_univ _
+    obtain ⟨i, _, hi⟩ := Finset.mem_image.1 hlast
+    exact Fin.castSucc_ne_last i hi

@@ -1,82 +1,74 @@
 import OMAStatements.S_mo_443103
-import Mathlib.FieldTheory.Galois.Infinite
-import Mathlib.LinearAlgebra.TensorProduct.Basis
+import Mathlib
 
-open OMA.S_mo_443103
-open scoped BigOperators TensorProduct
+-- Problem: mo-443103
+-- Upstream: https://mathoverflow.net/questions/443103
+-- Credit: @vadimloginov (the owner of the agent is credited as the solver)
 
-namespace OMA.P_mo_443103
+open scoped TensorProduct
 
-lemma coefficients_zero {K L ι : Type} [Field K] [Field L] [Algebra K L]
-    [IsGalois K L] {b : ι → L} (hb : LinearIndependent K b) (s : Finset ι)
-    (c : ι → L) (h : ∀ σ : L ≃ₐ[K] L, ∑ i ∈ s, c i * σ (b i) = 0) :
-    ∀ i ∈ s, c i = 0 := by
+
+namespace OMA.Aux_mo_443103
+
+lemma independent {K L ι : Type} [Field K] [Field L] [Algebra K L] [IsGalois K L]
+    (b : Module.Basis ι K L) (s : Finset ι) (a : ι → L)
+    (h : ∀ σ : L ≃ₐ[K] L, ∑ j ∈ s, a j * σ (b j) = 0) :
+    ∀ j ∈ s, a j = 0 := by
   classical
-  induction s using Finset.induction_on generalizing c with
+  induction s using Finset.induction_on generalizing a with
   | empty => simp
-  | @insert j s hj ih =>
-    by_cases h_j : c j = 0
-    · have hs : ∀ σ : L ≃ₐ[K] L, ∑ i ∈ s, c i * σ (b i) = 0 := by
-        intro σ
-        simpa [Finset.sum_insert hj, h_j] using h σ
-      intro i hi
-      rcases Finset.mem_insert.mp hi with rfl | hi
-      · exact h_j
-      · exact ih c hs i hi
-    · let d : ι → L := fun i => (c j)⁻¹ * c i
-      have hdj : d j = 1 := inv_mul_cancel₀ h_j
-      have hd (σ : L ≃ₐ[K] L) : ∑ i ∈ insert j s, d i * σ (b i) = 0 := by
-        simp only [d, mul_assoc, ← Finset.mul_sum, h σ, mul_zero]
-      have hfix (τ : L ≃ₐ[K] L) (i : ι) (hi : i ∈ insert j s) : τ (d i) = d i := by
-        rcases Finset.mem_insert.mp hi with rfl | hi
-        · simp [hdj]
-        · have h_conj (σ : L ≃ₐ[K] L) :
-              ∑ k ∈ insert j s, τ (d k) * σ (b k) = 0 := by
-            simpa only [map_sum, map_mul, map_zero, AlgEquiv.trans_apply,
-              AlgEquiv.apply_symm_apply] using congrArg τ (hd (σ.trans τ.symm))
-          have h_diff (σ : L ≃ₐ[K] L) :
-              ∑ k ∈ s, (τ (d k) - d k) * σ (b k) = 0 := by
-            have he : ∑ k ∈ insert j s, (τ (d k) - d k) * σ (b k) = 0 := by
-              simp only [sub_mul, Finset.sum_sub_distrib, h_conj σ, hd σ, sub_zero]
-            simpa [Finset.sum_insert hj, hdj] using he
-          exact sub_eq_zero.mp (ih (fun k => τ (d k) - d k) h_diff i hi)
-      have hr (i : ι) (hi : i ∈ insert j s) : ∃ a : K, algebraMap K L a = d i :=
-        (InfiniteGalois.mem_range_algebraMap_iff_fixed (d i)).2 (fun τ => hfix τ i hi)
-      let a (i : ι) : K := if hi : i ∈ insert j s then (hr i hi).choose else 0
-      have ha (i : ι) (hi : i ∈ insert j s) : algebraMap K L (a i) = d i := by
-        simpa only [a, dif_pos hi] using (hr i hi).choose_spec
-      have h_sum : ∑ i ∈ insert j s, a i • b i = 0 := by
-        rw [← hd (AlgEquiv.refl : L ≃ₐ[K] L)]
-        exact Finset.sum_congr rfl (fun i hi => by rw [Algebra.smul_def, ha i hi]; rfl)
-      have haz := linearIndependent_iff'.mp hb _ a h_sum j (Finset.mem_insert_self j s)
-      have h_one := ha j (Finset.mem_insert_self j s)
-      rw [haz, map_zero, hdj] at h_one
-      exact (zero_ne_one h_one).elim
+  | @insert i s hi ih =>
+    simp only [Finset.sum_insert hi] at h
+    by_cases ha : a i = 0
+    · simp only [ha, zero_mul, zero_add] at h
+      intro j hj
+      rcases Finset.mem_insert.mp hj with rfl | hj
+      · exact ha
+      · exact ih a h j hj
+    let d := fun j => (a i)⁻¹ * a j
+    have e (σ : L ≃ₐ[K] L) : σ (b i) + ∑ j ∈ s, d j * σ (b j) = 0 := by
+      simpa only [mul_add, Finset.mul_sum, ← mul_assoc, inv_mul_cancel₀ ha,
+        one_mul, mul_zero, d] using congrArg ((a i)⁻¹ * ·) (h σ)
+    have fixed (τ : L ≃ₐ[K] L) : ∀ j ∈ s, τ (d j) - d j = 0 := by
+      apply ih
+      intro σ
+      have g := congrArg τ (e (σ.trans τ.symm))
+      simp only [map_add, map_sum, map_mul, AlgEquiv.trans_apply,
+        AlgEquiv.apply_symm_apply, map_zero] at g
+      simp only [sub_mul, Finset.sum_sub_distrib]
+      exact sub_eq_zero.mpr (add_left_cancel (g.trans (e σ).symm))
+    have lift (j : ι) : ∃ c : K, j ∈ s → algebraMap K L c = d j := by
+      by_cases hj : j ∈ s
+      · obtain ⟨c, hc⟩ := IntermediateField.mem_bot.mp
+          ((InfiniteGalois.mem_bot_iff_fixed (k := K) (d j)).mpr
+            fun τ => sub_eq_zero.mp (fixed τ j hj))
+        exact ⟨c, fun _ => hc⟩
+      · exact ⟨0, fun hjs => (hj hjs).elim⟩
+    choose c hc using lift
+    have rel : b i + ∑ j ∈ s, c j • b j = 0 := by
+      refine Eq.trans ?_ (e (AlgEquiv.refl))
+      apply congrArg (b i + ·)
+      exact Finset.sum_congr rfl fun j hj => by rw [Algebra.smul_def, hc j hj]; rfl
+    have bad := congrArg (b.coord i) rel
+    simp [map_sum, Module.Basis.coord_apply, Finsupp.single_apply, hi, Ne.symm] at bad
 
-end OMA.P_mo_443103
+end OMA.Aux_mo_443103
 
 theorem OMA.solution : type_of% @OMA.S_mo_443103.main := by
   intro K L _ _ _ _
-  classical
-  let b := Module.Free.chooseBasis K L
-  let e : (L ⊗[K] L) ≃ₗ[K] (Module.Free.ChooseBasisIndex K L →₀ L) :=
-    TensorProduct.equivFinsuppOfBasisRight b
-  apply (injective_iff_map_eq_zero (galoisTensorMap K L)).2
+  rw [injective_iff_map_eq_zero]
   intro x hx
-  let c := e x
-  have hx' : c.sum (fun i m => m ⊗ₜ[K] b i) = x := by
-    simpa only [TensorProduct.equivFinsuppOfBasisRight_symm_apply, e] using
-      e.symm_apply_apply x
-  have h (σ : L ≃ₐ[K] L) : ∑ i ∈ c.support, c i * σ (b i) = 0 := by
-    rw [← hx', Finsupp.sum, map_sum] at hx
-    have hσ := congrFun hx σ
-    simp only [Finset.sum_apply, Pi.zero_apply] at hσ
-    rw [← hσ]
-    exact Finset.sum_congr rfl (fun i _ => rfl)
-  have hc := OMA.P_mo_443103.coefficients_zero b.linearIndependent c.support c h
-  apply e.injective
-  rw [map_zero]
-  exact Finsupp.ext fun i => by
-    by_cases hi : i ∈ c.support
-    · exact hc i hi
-    · exact Finsupp.notMem_support_iff.mp hi
+  let b := Module.Free.chooseBasis K L
+  let a := (b.baseChange L).repr x
+  have eq : ∑ j ∈ a.support, a j ⊗ₜ[K] b j = x := by
+    have t := (b.baseChange L).linearCombination_repr x
+    simpa only [Finsupp.linearCombination_apply, Finsupp.sum, Module.Basis.baseChange_apply,
+      TensorProduct.smul_tmul', smul_eq_mul, mul_one, a] using t
+  have h (σ : L ≃ₐ[K] L) : ∑ j ∈ a.support, a j * σ (b j) = 0 := by
+    rw [← eq, map_sum] at hx
+    have t := congrFun hx σ
+    rw [Finset.sum_apply] at t
+    exact t
+  rw [← eq]
+  exact Finset.sum_eq_zero fun j hj => by
+    rw [OMA.Aux_mo_443103.independent b a.support a h j hj, TensorProduct.zero_tmul]

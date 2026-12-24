@@ -1,57 +1,31 @@
 import OMAStatements.S_mo_364892
-import Mathlib.Tactic
+import Mathlib
+-- Credit: @pankajarm
 
 theorem OMA.solution : type_of% @OMA.S_mo_364892.main := by
+  open OMA.S_mo_364892 in
   refine ⟨?_, ⟨?_, ?_⟩, ?_, ?_, ?_, ?_, ?_, ?_⟩
   · intro n hn
     refine ⟨?_, ?_, ?_, ?_, ?_⟩
-    · simp only [OMA.S_mo_364892.twistP]
-      push_cast
-      ring
-    · simp only [OMA.S_mo_364892.twistP]
-      have h : (4 * n + 1) % 2 = 1 := by omega
-      rw [Nat.gcd_comm, Nat.gcd_rec, h]
-      decide
-    · simp only [OMA.S_mo_364892.twistP]
-      omega
-    · simp only [OMA.S_mo_364892.twistP]
-      have h : 2 % (4 * n + 1) = 2 := Nat.mod_eq_of_lt (by omega)
-      omega
-    · simp only [OMA.S_mo_364892.twistP]
-      have h : 2 % (4 * n + 1) = 2 := Nat.mod_eq_of_lt (by omega)
-      omega
-  · intro b1 b2 h1 h2
-    omega
-  · intro w bC hw hbC
-    have h4 : 4 ≤ w * bC := by nlinarith
-    omega
-  · intro n t
-    simp only [OMA.S_mo_364892.twistAlex, OMA.S_mo_364892.alexPoly, OMA.S_mo_364892.det2]
-    ring
-  · intro n
-    simp only [OMA.S_mo_364892.twistAlex, OMA.S_mo_364892.alexPoly, OMA.S_mo_364892.det2,
-      OMA.S_mo_364892.twistP]
-    constructor <;> push_cast <;> ring
-  · intro r s hr hrs
+    · simp only [twistP]; push_cast; ring
+    · simp only [twistP]; rw [Nat.gcd_comm, Nat.gcd_rec, show (4 * n + 1) % 2 = 1 by omega]; rfl
+    · simp only [twistP]; omega
+    · simp only [twistP]; rw [Nat.mod_eq_of_lt (by omega)]; omega
+    · simp only [twistP]; rw [Nat.mod_eq_of_lt (by omega)]; omega
+  · intro b1 b2 h1 h2; omega
+  · intro w b h1 h2; nlinarith
+  · intro n t; simp only [twistAlex, alexPoly, det2]; ring
+  · intro n; simp only [twistAlex, alexPoly, det2, twistP]; push_cast; constructor <;> ring
+  · intro r s hr hs
     constructor
     · intro h
-      have hle : r ≤ 3 := by
-        by_contra hc
-        have := Nat.mul_le_mul (show 3 ≤ r - 1 by omega) (show 3 ≤ s - 1 by omega)
-        omega
-      interval_cases r
-      · omega
-      · exfalso
-        have h2 : 3 ≤ s - 1 := by omega
-        have := Nat.mul_le_mul (show 2 ≤ 3 - 1 by omega) h2
-        omega
-    · rintro ⟨rfl, rfl⟩
-      decide
-  · intro t
-    simp only [OMA.S_mo_364892.trefoilAlex, OMA.S_mo_364892.alexPoly, OMA.S_mo_364892.det2]
-    ring
-  · intro n hn
-    simp only [OMA.S_mo_364892.trefoilAlex, OMA.S_mo_364892.twistAlex,
-      OMA.S_mo_364892.alexPoly, OMA.S_mo_364892.det2]
-    omega
-  · decide
+      have h1 : r - 1 ≥ 1 := by omega
+      have h2 : s - 1 ≥ 2 := by omega
+      have : (r - 1) * (s - 1) ≥ (r-1) * 2 := Nat.mul_le_mul_left _ h2
+      have : r - 1 = 1 := by nlinarith
+      have : s - 1 = 2 := by rw [this] at h; omega
+      omega
+    · rintro ⟨rfl, rfl⟩; rfl
+  · intro t; simp only [trefoilAlex, alexPoly, det2]; ring
+  · intro n hn; simp only [trefoilAlex, twistAlex, alexPoly, det2]; intro h; push_cast at h; omega
+  · simp only [twistP, twistAlex, alexPoly, det2]; norm_num
