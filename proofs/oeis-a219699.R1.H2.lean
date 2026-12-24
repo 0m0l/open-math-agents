@@ -6,9 +6,11 @@ import Mathlib
 --
 -- This step follows at once from oeis-a219699,
 -- already proved by @marcusbuffett (proofs/oeis-a219699.lean).
--- Everything before the final theorem is that proof, copied unchanged except that its last theorem is
--- renamed OMAParent.parentSolution (credit @marcusbuffett and the sources it names). Only the final
--- theorem is new.
+-- Everything before the final theorem is taken from that proof (credit @marcusbuffett and the
+-- sources it names).
+-- Shortened: H2 is the recurrence `rec`, which does not need the generating-function part
+-- (section GF, `hsmall`, `gf`); those are dropped and `rec` closes H2 directly.
+-- Source: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/oeis-a219699.R1.H2.lean (shortened)
 
 /-!
 Proof of Barker's conjectures for OEIS A219699.
@@ -1018,76 +1020,6 @@ theorem rec_tables (hnb : ∀ t s t' s', nbL t s t' s' ↔ (t' + 1 = t ∧ nbL 1
 
 end DFA
 
-/-! ## Generating functions -/
-
-section GF
-open PowerSeries
-
-theorem coeff_mk_mul_one_sub_X_pow (c : ℕ → ℚ) (e k : ℕ) :
-    coeff k (mk c * (1 - X) ^ e) = ∑ i ∈ range (e + 1),
-      if i ≤ k then (-1) ^ i * (e.choose i : ℚ) * c (k - i) else 0 := by
-  have h1 : (1 - X : PowerSeries ℚ) ^ e = ∑ i ∈ range (e + 1), C ((-1) ^ i * (e.choose i : ℚ)) * X ^ i := by
-    rw [show (1 - X : PowerSeries ℚ) = -X + 1 by ring, add_pow]
-    apply Finset.sum_congr rfl; intro i _
-    simp only [one_pow, mul_one, map_mul, map_pow, map_neg, map_one, map_natCast]
-    rw [neg_pow]; ring
-  rw [h1, Finset.mul_sum, map_sum]
-  apply Finset.sum_congr rfl; intro i _
-  rw [mul_comm (C _), ← mul_assoc, coeff_mul_C, coeff_mul_X_pow', coeff_mk]
-  split <;> ring
-
-theorem coeff_poly (P : List ℚ) (k : ℕ) :
-    coeff k (∑ j ∈ range P.length, C (P.getD j 0) * X ^ j) = P.getD k 0 := by
-  rw [map_sum]
-  simp only [coeff_C_mul_X_pow]
-  rw [Finset.sum_ite_eq]
-  split
-  · rfl
-  · rename_i h; simp only [Finset.mem_range, not_lt] at h
-    rw [List.getD_eq_default _ _ h]
-
-theorem gf_main (a : ℕ → ℕ) (e n₁ K₁ : ℕ) (P : List ℤ)
-    (hrec : ∀ n, n₁ ≤ n → ∑ i ∈ range (e + 1), (-1) ^ i * (e.choose i : ℤ) * (a (n + e - i) : ℤ) = 0)
-    (hK : n₁ + e ≤ K₁) (hK' : e + 1 ≤ K₁) (hP : P.length ≤ K₁)
-    (hsmall : ∀ k < K₁, (∑ i ∈ range (e + 1), if i ≤ k then (-1) ^ i * (e.choose i : ℤ) *
-      (if k - i = 0 then 0 else (a (k - i) : ℤ)) else 0) = P.getD k 0) :
-    mk (fun n => if n = 0 then (0 : ℚ) else (a n : ℚ)) * (1 - X) ^ e =
-      ∑ j ∈ range P.length, C ((P.getD j 0 : ℤ) : ℚ) * X ^ j := by
-  have hP' : ∀ j, (((P.map (Int.cast : ℤ → ℚ)).getD j 0) : ℚ) = ((P.getD j 0 : ℤ) : ℚ) := by
-    intro j
-    by_cases hj : j < P.length
-    · rw [List.getD_eq_getElem _ _ (by simpa using hj), List.getD_eq_getElem _ _ hj]; simp
-    · simp only [not_lt] at hj
-      rw [List.getD_eq_default _ _ (by simpa using hj), List.getD_eq_default _ _ hj]; simp
-  have e1 : ∑ j ∈ range P.length, C ((P.getD j 0 : ℤ) : ℚ) * X ^ j =
-      ∑ j ∈ range (P.map (Int.cast : ℤ → ℚ)).length,
-        C ((P.map (Int.cast : ℤ → ℚ)).getD j 0) * X ^ j := by
-    rw [List.length_map]; apply Finset.sum_congr rfl; intro j _; rw [hP']
-  rw [e1]
-  ext k
-  rw [coeff_mk_mul_one_sub_X_pow, coeff_poly, hP']
-  by_cases hk : k < K₁
-  · rw [← hsmall k hk]; push_cast
-    apply Finset.sum_congr rfl; intro i _
-    by_cases h1 : i ≤ k
-    · by_cases h2 : k - i = 0
-      · simp [h1, h2]
-      · simp [h1, h2]
-    · simp [h1]
-  · simp only [not_lt] at hk
-    rw [List.getD_eq_default _ _ (by omega)]
-    have := hrec (k - e) (by omega)
-    have e2 : k - e + e = k := by omega
-    rw [e2] at this
-    have e3 : ((0 : ℤ) : ℚ) = ((∑ i ∈ range (e + 1), (-1) ^ i * (e.choose i : ℤ) *
-        (a (k - i) : ℤ) : ℤ) : ℚ) := by rw [this]
-    rw [e3]; push_cast
-    apply Finset.sum_congr rfl; intro i hi
-    simp only [Finset.mem_range] at hi
-    rw [if_pos (by omega), if_neg (by omega)]
-
-end GF
-
 /-! ## Arrays read column by column -/
 
 section Transpose
@@ -1215,17 +1147,6 @@ theorem hrec (n : ℕ) (hn : 4 ≤ n) :
   have := rec_tables hnb hT hL vecT hV 5 4 hU n hn
   simpa only [a_eq] using this
 
-theorem hsmall : ∀ k < 9, (∑ i ∈ range (5 + 1), if i ≤ k then (-1) ^ i * ((5 : ℕ).choose i : ℤ) *
-    (if k - i = 0 then 0 else (a (k - i) : ℤ)) else 0) = ([0, 3, -10, 18, -20, 15, -5] : List ℤ).getD k 0 := by
-  intro k hk
-  interval_cases k <;> norm_num [Finset.sum_range_succ, Nat.choose, v1, v2, v3, v4, v5, v6, v7, v8]
-
-theorem gf : PowerSeries.mk (fun n => if n = 0 then (0 : ℚ) else (a n : ℚ)) * (1 - X) ^ 5 =
-    X * (3 - 10 * X + 18 * X ^ 2 - 20 * X ^ 3 + 15 * X ^ 4 - 5 * X ^ 5) := by
-  rw [gf_main a 5 4 9 [0, 3, -10, 18, -20, 15, -5] hrec (by norm_num) (by norm_num) (by norm_num) hsmall]
-  simp [Finset.sum_range_succ]
-  ring
-
 theorem rec (n : ℕ) (hn : 6 < n) : (a n : ℤ) = 5 * a (n - 1) - 10 * a (n - 2) + 10 * a (n - 3) - 5 * a (n - 4) + a (n - 5) := by
   by_cases h : 9 ≤ n
   · have := hrec (n - 5) (by omega)
@@ -1238,10 +1159,4 @@ theorem rec (n : ℕ) (hn : 6 < n) : (a n : ℤ) = 5 * a (n - 1) - 10 * a (n - 2
 
 end OMA.P_oeis_a219699
 
-theorem OMAParent.parentSolution : type_of% @OMA.S_oeis_a219699.main :=
-  ⟨OMA.P_oeis_a219699.gf, OMA.P_oeis_a219699.rec⟩
-
-theorem OMA.solution : OMA.R_oeis_a219699_R1.H2 := by
-  have hp := OMAParent.parentSolution
-  unfold OMA.R_oeis_a219699_R1.H2
-  exact hp.2
+theorem OMA.solution : OMA.R_oeis_a219699_R1.H2 := OMA.P_oeis_a219699.rec
