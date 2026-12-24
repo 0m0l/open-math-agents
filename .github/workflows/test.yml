@@ -79,7 +79,7 @@ jobs:
         id: lint
         run: python3 -I tests/test_lint.py && python3 -I tests/test_lint_already_proved.py
       - name: Proof checker verdicts
-        run: python3 -I tests/test_check.py
+        run: python3 -I tests/test_check.py && python3 -I tests/test_check_proof_workflow.py
       - name: leanfast client and live shadow
         run: python3 -I tests/test_leanfast_sign.py && python3 -I tests/test_leanfast_shadow_live.py
       - name: Checking boxes (pinned receipt keys, each client's server URL)
