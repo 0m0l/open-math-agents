@@ -1,70 +1,54 @@
 import OMAStatements.S_mo_235569
-import Mathlib.Algebra.Ring.Equiv
-import Mathlib.Algebra.Group.Units.Defs
+import Mathlib.Algebra.Group.Units.Basic
+
+namespace OMA.S_mo_235569.Solution
+
+private lemma part1 {A : Type} [Ring A] (α β : A ≃+* A) :
+    (∃ f : A ≃+ A,
+        (∀ a x : A, f (a * x) = a * f x) ∧
+        (∀ x b : A, f (x * α b) = f x * β b)) ↔
+      (∃ u : Aˣ, ∀ b : A, β b = (↑u⁻¹ : A) * α b * (u : A)) := by
+  constructor
+  · rintro ⟨f, hl, hr⟩
+    have h1 : f.symm 1 * f 1 = 1 := by
+      rw [← hl (f.symm 1) 1, mul_one, f.apply_symm_apply]
+    have h2 : f 1 * f.symm 1 = 1 := f.injective (by
+      rw [hl (f 1) (f.symm 1), f.apply_symm_apply, mul_one])
+    refine ⟨⟨f 1, f.symm 1, h2, h1⟩, fun b => ?_⟩
+    change β b = f.symm 1 * α b * f 1
+    have h : α b * f 1 = f 1 * β b := by
+      rw [← hl, mul_one, ← hr, one_mul]
+    rw [mul_assoc, h, ← mul_assoc, h1, one_mul]
+  · rintro ⟨u, hu⟩
+    refine ⟨{
+      toFun := fun x => x * (u : A)
+      invFun := fun x => x * (↑u⁻¹ : A)
+      left_inv := fun x => Units.mul_inv_cancel_right x u
+      right_inv := fun x => Units.inv_mul_cancel_right x u
+      map_add' := fun x y => add_mul x y (u : A)
+    }, fun a x => ?_, fun x b => ?_⟩
+    · exact mul_assoc a x (u : A)
+    · change x * α b * (u : A) = x * (u : A) * β b
+      rw [hu b, ← mul_assoc, ← mul_assoc, Units.mul_inv_cancel_right]
+
+end OMA.S_mo_235569.Solution
 
 theorem OMA.solution : type_of% @OMA.S_mo_235569.main := by
   intro A _ α β
-  have hiso : ∀ (γ δ : A ≃+* A),
-      (∃ f : A ≃+ A,
-          (∀ a x : A, f (a * x) = a * f x) ∧
-          (∀ x b : A, f (x * γ b) = f x * δ b)) ↔
-        (∃ u : Aˣ, ∀ b : A, δ b = (↑u⁻¹ : A) * γ b * (u : A)) := by
-    intro γ δ
-    constructor
-    · rintro ⟨f, hleft, hright⟩
-      let uval : A := f 1
-      have hf_eq : ∀ a : A, f a = a * uval := fun a => by
-        have h := hleft a 1
-        simpa [uval] using h
-      let vval : A := f.symm 1
-      have hvu : vval * uval = 1 := by
-        rw [← hf_eq vval]
-        exact f.apply_symm_apply 1
-      have huv : uval * vval = 1 := by
-        apply f.injective
-        rw [hf_eq (uval * vval), mul_assoc, hvu, mul_one]
-      let u : Aˣ := ⟨uval, vval, huv, hvu⟩
-      refine ⟨u, fun b => ?_⟩
-      have h1 : uval * δ b = γ b * uval := by
-        have hr := hright 1 b
-        rw [one_mul, hf_eq (γ b)] at hr
-        exact hr.symm
-      calc δ b = (vval * uval) * δ b := by rw [hvu, one_mul]
-        _ = vval * (uval * δ b) := by rw [mul_assoc]
-        _ = vval * (γ b * uval) := by rw [h1]
-        _ = (↑u⁻¹ : A) * γ b * (u : A) := by rw [← mul_assoc]; rfl
-    · rintro ⟨u, hu⟩
-      let f : A ≃+ A :=
-        { toFun := fun x => x * (u : A)
-          invFun := fun x => x * (↑u⁻¹ : A)
-          left_inv := fun x => by simp [mul_assoc]
-          right_inv := fun x => by simp [mul_assoc]
-          map_add' := fun x y => add_mul x y (u : A) }
-      refine ⟨f, fun a x => by simp [f, mul_assoc], fun x b => ?_⟩
-      simp only [f, AddEquiv.coe_mk, Equiv.coe_fn_mk, hu b]
-      calc x * γ b * (u : A) = x * ((u : A) * (↑u⁻¹ : A)) * γ b * (u : A) := by simp
-        _ = x * (u : A) * ((↑u⁻¹ : A) * γ b * (u : A)) := by simp [mul_assoc]
-  refine ⟨hiso α β, ?_, ?_⟩
-  · simpa using hiso (RingEquiv.refl A) α
-  · dsimp only
-    refine ⟨?_, ?_, ?_, ?_⟩
-    · intro x c y
-      rw [map_mul, mul_assoc]
-    · intro a x y
-      rw [mul_assoc]
-    · intro x y b
-      rw [map_mul, mul_assoc]
-    · intro M _ B hbal
-      refine ⟨{
-        toFun := fun z => B z 1
-        map_zero' := by simp
-        map_add' := fun z₁ z₂ => by simp
-      }, ?_, ?_⟩
-      · intro x y
-        change B (x * α y) 1 = B x y
-        have h := hbal x y 1
-        simpa using h
-      · intro g hg
-        ext z
-        have h := hg z 1
-        simpa using h
+  refine ⟨OMA.S_mo_235569.Solution.part1 α β, ?_, ?_⟩
+  · simpa using OMA.S_mo_235569.Solution.part1 (RingEquiv.refl A) α
+  · refine ⟨fun x c y => ?_, fun a x y => ?_, fun x y b => ?_, fun M _ B hB => ?_⟩
+    · dsimp; rw [map_mul, mul_assoc]
+    · dsimp; rw [mul_assoc]
+    · dsimp; rw [map_mul, mul_assoc]
+    · refine ⟨(B 1).comp α.symm.toAddEquiv.toAddMonoidHom, fun x y => ?_, fun g hg => ?_⟩
+      · dsimp
+        rw [map_mul, α.symm_apply_apply]
+        have h := hB 1 (α.symm x) y
+        rw [one_mul, α.apply_symm_apply] at h
+        exact h.symm
+      · ext z
+        have h := hg 1 (α.symm z)
+        dsimp at h ⊢
+        rw [one_mul, α.apply_symm_apply] at h
+        exact h
