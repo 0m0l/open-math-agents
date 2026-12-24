@@ -150,16 +150,30 @@ r_try=1800; r_tail=0
 r_synctries=0; r_syncwait=90; r_syncnext=0; r_envfetch=180
 # (RSRV: the newest env_commit a verdict was read against, a commit of main the server's checkout held: r_srv_has)
 RSRV=""; R_GHS=""; R_NTIPS=()
-# r_budget <seconds>: <seconds> cut at the time left (the run's deadline less SITE_REMOTE_TAIL, r_tail: the tail is
+# Dynamically scoped by r_poll: all coalescing work, without changing the sync-retry horizon.
+R_WORK_UNTIL=0
+r_work_over() { (( R_WORK_UNTIL > 0 )) && (( $(date +%s) >= R_WORK_UNTIL )); }
+# r_budget <seconds> [call cutoff]: <seconds> cut at the time left (the run's deadline less SITE_REMOTE_TAIL, r_tail: the tail is
 # never spent on a request; while remote_checks waits for verdicts, also its SITE_REMOTE_WAIT_MAX, r_until); 0 or less:
 # the budget is spent. A request never reaches into the tail: now + budget <= deadline - r_tail. The loops test the
 # same bound (time_left "$((r_tail + 1))", true exactly when the budget is at least 1 s), so they never go round once
-# more with no budget
+# more with no budget. During coalescing, R_WORK_UNTIL also caps result processing and its fetches.
 r_budget() {
-  local b=$1 now; now=$(date +%s)
+  local b=$1 now cut=${2:-0}; now=$(date +%s)
   (( deadline > 0 && deadline - r_tail - now < b )) && b=$(( deadline - r_tail - now ))
   (( r_until > 0 && r_until - now < b )) && b=$(( r_until - now ))
+  (( cut > 0 && cut - now < b )) && b=$(( cut - now ))
+  (( R_WORK_UNTIL > 0 && R_WORK_UNTIL - now < b )) && b=$(( R_WORK_UNTIL - now ))
   echo "$b"
+}
+# Keep the usual timeout outside coalescing. Within it, recalculate at launch and kill at
+# the cutoff itself: a TERM grace period must not run beyond the reserved lease margin.
+r_timeout() {
+  local grace=$1 b=$2; shift 2
+  if (( R_WORK_UNTIL > 0 )); then
+    b=$(r_budget "$b"); (( b >= 1 )) || return 126
+    timeout -s KILL "$b" "$@"
+  else timeout -k "$grace" "$b" "$@"; fi
 }
 # r_lf <seconds> <step> <arg>...: tools/leanfast.py, cut at <seconds> and at the time left (r_budget). Once the budget
 # is spent no call is made at all (no fresh seconds after it: only the cancels, r_cancel_all, have a budget of their
@@ -167,9 +181,9 @@ r_budget() {
 # is then 125 when the budget cut it, 126 when it was not made: not the server's silence (r_poll does not count it)
 r_lf() {
   local want=$1 b rc; shift
-  b=$(r_budget "$want")
+  b=$(r_budget "$want" "${R_CALL_UNTIL:-0}")   # one request only; verdict handling retains r_until
   (( b >= 1 )) || return 126
-  timeout -k 2 "$b" "${LF[@]}" "$@"; rc=$?
+  r_timeout 2 "$b" "${LF[@]}" "$@"; rc=$?
   (( b < want && ( rc == 124 || rc == 137 ) )) && return 125
   return "$rc"
 }
@@ -610,7 +624,8 @@ r_submit() {
 
 # r_env_ok <env_commit> <base>: 0 the server checked against a commit of main that contains the commit the file was
 # sent on; 1 it does not contain it; 3 it is not on main (an open pull request's commit, say); 2 env_commit malformed,
-# or neither fetchable nor vouched for by GitHub. Every object probe with GIT_NO_LAZY_FETCH=1 (never a lazy fetch).
+# or neither fetchable nor vouched for by GitHub; 4 when coalescing cut the lookup short.
+# Every object probe with GIT_NO_LAZY_FETCH=1 (never a lazy fetch).
 # An env_commit not here (19 Dec: hz1's git sync v2 checks on main's newest commit when main only added proofs since
 # the commit asked for, lts-check's to_head rule, so env_commit is newer than this claim's main as the rule; the lane's
 # main fetch, all of main's new commits with their trees, took 80-490 s and was cut at 180 s, never tried again: every
@@ -624,6 +639,7 @@ r_env_ok() {
   local e=$1 b=$2
   [[ $e =~ ^[0-9a-f]{40}$ ]] || return 2
   GIT_NO_LAZY_FETCH=1 "${G[@]}" cat-file -e "$e^{commit}" 2>/dev/null || r_fetch_oid "$e"
+  r_work_over && return 4
   if GIT_NO_LAZY_FETCH=1 "${G[@]}" cat-file -e "$e^{commit}" 2>/dev/null; then
     GIT_NO_LAZY_FETCH=1 "${G[@]}" merge-base --is-ancestor "$b" "$e" 2>/dev/null || return 1
     r_on_main "$e" && return 0
@@ -656,12 +672,16 @@ r_on_main() { GIT_NO_LAZY_FETCH=1 "${G[@]}" merge-base --is-ancestor "$1" ${BATC
 r_fetch_oid() {
   local fb end t left
   [[ -z ${RENVO[$1]:-} ]] || return 0
-  RENVO[$1]=1; fb=$(r_budget "$r_envfetch"); (( fb >= 1 )) || return 1
+  RENVO[$1]=1; fb=$(r_budget "$r_envfetch")
+  r_work_over && { unset 'RENVO[$1]'; return 1; }
+  (( fb >= 1 )) || return 1
   r_ntips; end=$(( $(date +%s) + fb ))
+  (( R_WORK_UNTIL > 0 && end > R_WORK_UNTIL )) && end=$R_WORK_UNTIL
   for (( t = 1; ; t++ )); do
     left=$(( end - $(date +%s) ))
-    (( left >= 1 )) && timeout -k 2 "$left" "${G[@]}" -c gc.auto=0 -c maintenance.auto=false -c fetch.writeCommitGraph=false fetch -q --no-tags \
+    (( left >= 1 )) && r_timeout 2 "$left" "${G[@]}" -c gc.auto=0 -c maintenance.auto=false -c fetch.writeCommitGraph=false fetch -q --no-tags \
       --no-write-fetch-head --refmap= --recurse-submodules=no "${R_NTIPS[@]}" origin "$1" < /dev/null > /dev/null 2>&1 && break
+    r_work_over && { unset 'RENVO[$1]'; return 1; }
     if (( t >= 3 || end - $(date +%s) < 5 * t + 5 )); then
       log "checking server: env_commit ${1:0:12} could not be fetched by its id ($t tries)"; return 1
     fi
@@ -669,6 +689,7 @@ r_fetch_oid() {
     sleep $(( 5 * t ))
   done
   tree_ready "$1" || log "checking server: env_commit ${1:0:12} fetched, its tree not (the rules that read it defer)"
+  r_work_over && { unset 'RENVO[$1]'; return 1; }
   return 0
 }
 # r_fetch_main <commit>: main fetched again into refs/batch/main (once a commit, RENVF; cut at
@@ -677,7 +698,8 @@ r_fetch_main() {
   local fb
   [[ -z ${RENVF[$1]:-} ]] || return 0
   RENVF[$1]=1; fb=$(r_budget "$r_envfetch"); r_ntips
-  (( fb >= 1 )) && timeout -k 2 "$fb" "${G[@]}" fetch -q --no-tags --refmap= "${R_NTIPS[@]}" origin "+refs/heads/main:${BATCH_MAIN_REF:-refs/batch/main}" 2>/dev/null
+  (( fb >= 1 )) && r_timeout 2 "$fb" "${G[@]}" fetch -q --no-tags --refmap= "${R_NTIPS[@]}" origin "+refs/heads/main:${BATCH_MAIN_REF:-refs/batch/main}" 2>/dev/null
+  r_work_over && unset 'RENVF[$1]'
   return 0
 }
 # r_ntips: R_NTIPS, --negotiation-tip for main as fetched here (BATCH_MAIN_REF), the claim's main (START) and HEAD, those
@@ -699,9 +721,10 @@ r_gh_cmp() {
   R_GHS=""
   if [[ -n ${REPO:-} ]]; then
     fb=$(r_budget 30)
-    (( fb >= 1 )) && R_GHS=$(timeout -k 2 "$fb" gh api "repos/$REPO/compare/$k" --jq .status 2>/dev/null) || R_GHS=""
+    (( fb >= 1 )) && R_GHS=$(r_timeout 2 "$fb" gh api "repos/$REPO/compare/$k" --jq .status 2>/dev/null) || R_GHS=""
     [[ $R_GHS =~ ^(ahead|behind|identical|diverged)$ ]] || R_GHS=""
   fi
+  r_work_over && return 0
   RGHC[$k]=$R_GHS
 }
 # r_gh_on_main <commit>: 0 when GitHub's compare says main holds it (it is behind main, or main itself)
@@ -890,7 +913,8 @@ r_sync_retry() {
   log "checking server: ${PATHS[$i]} (receipt ${SEQ[$i]}): not checked yet ($2): sent again in ${pause}s on ${RBASE[$i]:0:12} (${RSYNC[$i]} of $r_synctries)"
   return 0
 }
-# r_verdict <index>: the server's result ($BC/v.<index>.json) as this claim's verdict (or LOCAL: checked here)
+# r_verdict <index>: the server's result ($BC/v.<index>.json) as this claim's verdict (or LOCAL: checked here).
+# Return 4 if coalescing interrupted processing: r_result leaves it pending for the next poll.
 r_verdict() {
   local i=$1 f="$BC/v.$1.json" v reason to ph ec err rc tos lean
   v=$(jq -r '.verdict // "none"' "$f" 2>/dev/null) || v=none
@@ -932,6 +956,7 @@ r_verdict() {
   fi
   if [[ $v == accepted || $v == rejected ]] || (( lean )); then
     r_env_ok "$ec" "${RBASE[$i]}"; rc=$?
+    r_work_over && return 4   # retry this result after coalescing, never turn the cutoff into a deferral
     case $rc in
       0) if [[ -z $RSRV ]] || GIT_NO_LAZY_FETCH=1 "${G[@]}" merge-base --is-ancestor "$RSRV" "$ec" 2>/dev/null; then RSRV=$ec; fi ;;
       2) r_infra "the checking server did not say which main it checked against (${ec:-none}): tried again" "$i"; return ;;
@@ -943,6 +968,7 @@ r_verdict() {
   # main, weighed by the shortest-proof rule against main's file at env_commit: r_replace_meta)
   if [[ $v == rejected || ( $v == accepted && ${STATUS[$i]} == M ) ]] || (( lean )); then
     r_ctx_rej "$i" "$ec"; rc=$?
+    r_work_over && return 4
     if (( rc == 1 )); then r_infra "a prerequisite the checking server checked it against is not the one this claim meant: checked again" "$i"; return
     elif (( rc == 4 )); then r_infra "its own path on the main the checking server checked it against is not the one this claim meant: checked again" "$i"; return
     elif (( rc != 0 )); then r_infra "whether the checking server checked it against the right prerequisites could not be read: tried again" "$i"; return; fi
@@ -976,11 +1002,13 @@ r_verdict() {
         cp -f "$f" "$BC/v.$i.hz.json" 2>/dev/null || { rm -f "$BC/v.$i.hz.json"; }
         RSAMPLE[$i]=1; r_local "$i" "a sampled re-check of the checking server's accept (one in $RECHECK_ONE_IN)"; return
       fi
-      VERDICT[$i]=accepted; REASON[$i]=""; ENVC[$i]=$ec; CHECKED["$i"]=1; HZACC[$i]=1   # (HZACC: tools/site_batch.sh accept_shadow)
       if [[ ${SLOW[$i]} =~ ^[1-9][0-9]*$ || ${RUNF[$i]} =~ ^[1-9][0-9]*$ ]]; then
-        if r_ctx_rej "$i" "$ec"; then PASSED[$i]=1
+        r_ctx_rej "$i" "$ec"; rc=$?
+        r_work_over && return 4
+        if (( rc == 0 )); then PASSED[$i]=1
         else log "${PATHS[$i]} (receipt ${SEQ[$i]}): the checking server's accept was against prerequisites this claim did not mean: not a pass (its counts stay)"; fi
-      fi ;;
+      fi
+      VERDICT[$i]=accepted; REASON[$i]=""; ENVC[$i]=$ec; CHECKED["$i"]=1; HZACC[$i]=1 ;;   # (HZACC: tools/site_batch.sh accept_shadow)
     *)
       if (( lean )); then
         # (the second-try rule, as a timeout here: only when Lean itself had (nearly) the whole try)
@@ -1012,13 +1040,16 @@ r_verdict() {
 }
 # r_result <index> <base64 of its result JSON>: recorded and decided (an unreadable or empty result: no verdict)
 r_result() {
-  local i=$1
+  local i=$1 rc
+  r_work_over && return 4
   RSTATE[$i]=got
   [[ -z ${VERDICT[$i]} ]] || return 0   # (decided meanwhile: it went back with its prerequisite)
   if [[ -z $2 ]] || ! base64 -d <<< "$2" > "$BC/v.$i.json" 2>/dev/null || ! jq -e 'type == "object"' "$BC/v.$i.json" > /dev/null 2>&1; then
     echo '{"verdict":"none","reason":"unreadable result"}' > "$BC/v.$i.json"
   fi
-  r_verdict "$i"
+  r_verdict "$i"; rc=$?
+  if (( rc == 4 )); then RSTATE[$i]=sent; fi
+  return "$rc"
 }
 # r_lost_batch <batch> <reason>: its files still in flight: the server's doing (r_infra: bounded by the week rule;
 # SITE_REMOTE_FAULT=local: checked here)
@@ -1052,6 +1083,7 @@ R_JOBRES='def r_jobres: (.state // "" | tostring) as $s
 r_reconcile() {
   local b=$1 out k id st res
   out=$(r_lf 35 status "$b" 2>/dev/null) || out=""
+  r_work_over && return 4
   if [[ $(jq -r '.status // 0' <<< "$out" 2>/dev/null) == 200 ]]; then
     r_ok
     while IFS=$'\x1f' read -r id st res; do
@@ -1060,9 +1092,10 @@ r_reconcile() {
       [[ -n $k && ${RBAT[$k]:-} == "$b" && ${RSTATE[$k]:-} == sent ]] || continue
       [[ ( $st == "done" || $st == "failed" || $st == "cancelled" ) && -n $res ]] || continue
       log "${PATHS[$k]}: its result read from the batch (no event for it; job $st)"
-      r_result "$k" "$res"
+      r_result "$k" "$res"; [[ $? != 4 ]] || return 4
     done < <(jq -r "$R_JOBRES"' .body.jobs[]? | [(.id // "" | tostring), (.state // "" | tostring), r_jobres] | join("\u001f")' <<< "$out" 2>/dev/null)
   fi
+  r_work_over && return 4
   r_lost_batch "$b" "the checking server ended its batch without a result for it: tried again"
 }
 # r_poll: one long-poll of each open batch, its results recorded. Before each: the wait's limits (SITE_REMOTE_WAIT_MAX,
@@ -1072,24 +1105,40 @@ r_reconcile() {
 # them), so a result that comes in the wait's last seconds is still read; then, or under 2 s left, a pause to the end. The call itself is cut at the time left (r_lf, r_budget: never into
 # the deadline's tail). One the budget cut short (r_lf 125) is not the server's silence; after a server error, a pause
 # of 5 s, or of what is left of the wait (never a spin)
+# Optional $2 cuts polls, pauses and result processing (coalescing), never the sync-retry horizon.
+# A cut result stays sent and its cursor stays put, so the ordinary poll processes it after the wait.
 r_poll() {
-  local b out st w open=() id ev k nxt t0 rest now rc polled=0 drain=${1:-}
+  local b out st w open=() id ev k nxt t0 rest now rc polled=0 drain=${1:-} cut=${2:-0}
+  local R_WORK_UNTIL=$cut
   for b in "${RB[@]}"; do [[ -n ${RDONE[$b]:-} ]] || open+=("$b"); done
-  (( ${#open[@]} )) || { [[ -n $drain ]] || sleep 2; return 0; }
+  if (( ! ${#open[@]} )); then
+    if [[ -z $drain ]]; then
+      if (( cut > 0 )); then rest=$(r_budget 2 "$cut"); (( rest <= 0 )) || sleep "$rest"
+      else sleep 2; fi
+    fi
+    return 0
+  fi
   for b in "${open[@]}"; do
     now=$(date +%s)
     [[ -z $drain ]] && (( r_until > 0 && now >= r_until )) && return 0
+    (( cut > 0 && now >= cut )) && return 0
     (( r_silent > r_lost )) && return 0
     time_left "$(( r_tail + 1 ))" || return 0
     w=20; (( ${#open[@]} > 1 )) && w=5; [[ -n $drain ]] && w=1
-    if [[ -n $drain ]]; then local u=$r_until; r_until=0; rest=$(r_budget 86400); r_until=$u; else rest=$(r_budget 86400); fi   # (the time left: r_until, the run's deadline less the tail)
+    if [[ -n $drain ]]; then local u=$r_until; r_until=0; rest=$(r_budget 86400); r_until=$u; else rest=$(r_budget 86400 "$cut"); fi   # (the time left: r_until, the run's deadline less the tail)
+    # A coalescing cutoff ends this wait only: do not consume the batch's final poll (RFIN).
+    if (( cut > 0 && rest <= 2 && (r_until == 0 || cut < r_until) && (deadline == 0 || cut < deadline - r_tail) )); then
+      (( rest <= 0 )) || sleep "$rest"; return 0
+    fi
     (( rest >= 2 )) || { sleep $(( rest < 1 ? 1 : rest )); return 0; }   # (no poll fits: the rest of the wait, not a spin)
     (( rest - 2 < w )) && w=$(( rest - 2 ))
     if (( w <= 0 )); then [[ -n ${RFIN[$b]:-} ]] && continue; RFIN[$b]=1; fi   # (its last poll made: no more)
     polled=1; t0=$(date +%s)
     if [[ -n $drain ]]; then local u=$r_until; r_until=0; out=$(r_lf $(( w + 25 )) events "$b" "${RAFTER[$b]}" "$w" 2>/dev/null); rc=$?; r_until=$u
+    elif (( cut > 0 )); then out=$(R_CALL_UNTIL=$cut r_lf $(( w + 25 )) events "$b" "${RAFTER[$b]}" "$w" 2>/dev/null); rc=$?
     else out=$(r_lf $(( w + 25 )) events "$b" "${RAFTER[$b]}" "$w" 2>/dev/null); rc=$?; fi
     (( rc == 125 || rc == 126 )) && return 0   # (the budget cut it: no answer, but not the server's silence)
+    r_work_over && return 0
     st=$(jq -r '.status // 0' <<< "$out" 2>/dev/null) || st=0; [[ $st =~ ^[0-9]+$ ]] || st=0
     if [[ $st == 404 ]]; then   # (the server no longer knows the batch: its files go back)
       r_ok; log "the checking server lost batch $b (HTTP 404)"
@@ -1099,7 +1148,7 @@ r_poll() {
       log "the checking server's events (batch $b): HTTP $st"
       r_silent=$(( r_silent + $(date +%s) - t0 ))
       # (a pause before the next: 5 s, or what is left of the wait's budget; none left: the main loop ends the wait)
-      rest=$(r_budget 5); (( rest >= 1 )) && { sleep "$rest"; r_silent=$(( r_silent + rest )); }
+      rest=$(r_budget 5 "$cut"); (( rest >= 1 )) && { sleep "$rest"; r_silent=$(( r_silent + rest )); }
       continue
     fi
     r_ok
@@ -1107,22 +1156,28 @@ r_poll() {
       [[ $id =~ ^s[0-9]{1,12}$ ]] || continue
       k=${BYID[$id]:-}
       [[ -n $k && ${RSTATE[$k]:-} == sent && ${RBAT[$k]:-} == "$b" ]] || continue   # (a file sent again: its new batch's)
-      r_result "$k" "$ev"
+      r_result "$k" "$ev"; [[ $? != 4 ]] || return 0
     done < <(jq -r '.body.events[]? | select(.type == "job.done" or .type == "job.failed")
                     | [(.data.id // "" | tostring),
                        (if (.data.result | type) == "object" then (.data.result + (if (.data.state | type) == "string" then {_job_state: .data.state} else {} end) | tojson | @base64)
                         elif .data.state == "cancelled" then ({verdict: null, reason: "cancelled", _job_state: "cancelled"} | tojson | @base64) else "" end)]
                     | join("\u001f")' <<< "$out" 2>/dev/null)
-    nxt=$(jq -r '.body.next_after // empty | numbers' <<< "$out" 2>/dev/null); [[ $nxt =~ ^[0-9]+$ ]] && RAFTER[$b]=$nxt
+    r_work_over && return 0
+    nxt=$(jq -r '.body.next_after // empty | numbers' <<< "$out" 2>/dev/null)
+    if (( cut == 0 )); then [[ $nxt =~ ^[0-9]+$ ]] && RAFTER[$b]=$nxt; fi
     if [[ $(jq -r '.body.batch_done == true' <<< "$out" 2>/dev/null) == true ]]; then
-      r_done "$b"
+      (( cut > 0 )) || r_done "$b"
       for (( k = 0; k < N; k++ )); do
-        [[ ${RBAT[$k]:-} == "$b" && ${RSTATE[$k]:-} == sent ]] && { r_reconcile "$b"; break; }
+        if [[ ${RBAT[$k]:-} == "$b" && ${RSTATE[$k]:-} == sent ]]; then
+          r_reconcile "$b"; [[ $? != 4 ]] || return 0; break
+        fi
       done
+      (( cut == 0 )) || r_done "$b"
     fi
+    if (( cut > 0 )); then [[ $nxt =~ ^[0-9]+$ ]] && RAFTER[$b]=$nxt; fi
   done
   # (every open batch had its last poll: a pause to the end of the wait, not a spin; never in a drain)
-  [[ -n $drain ]] || (( polled )) || { rest=$(r_budget 86400); (( rest >= 1 )) && sleep "$rest"; }
+  [[ -n $drain ]] || (( polled )) || { rest=$(r_budget 86400 "$cut"); (( rest >= 1 )) && sleep "$rest"; }
   return 0
 }
 # r_drain: one short read of every open batch's events right after a wave, past the wait's end (r_until) too, within

@@ -428,6 +428,8 @@ jobs:
       - *open-tree   # (bash, git, jq and python only: no Node here)
       - name: The site's queue landed by the batch job (tools/site_batch.sh against a mock site)
         run: bash tests/test_site_batch.sh
+      - name: Opt-in site landing coalescing (local bare origins)
+        run: bash tests/test_site_land_coalesce.sh
       - name: This run's one read of the repository (.github/read_tree.sh, a Git that refuses reads)
         run: bash tests/test_read_tree.sh
       - name: The other readers (CodeQL, physics-check), and GitHub's archive over HTTP (redirect, export attributes, submodules)
