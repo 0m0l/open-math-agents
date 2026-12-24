@@ -285,149 +285,29 @@ private lemma exists_riccati_Y {k m : ℕ} (B : Matrix (Fin m) (Fin m) ℂ)
       Y * B = ε • (-U + A * Y - Y * D + Y * V * Y) ∧
       ‖Y‖ ≤ 4 * L ^ 5 * ‖ε‖ ∧
       ‖Y - (-ε • (U * B⁻¹))‖ ≤ 12 * L ^ 10 * ‖ε‖ ^ 2 := by
-  have hL0 : 0 ≤ L := by linarith
-  have hL_le_L3 : L ≤ L ^ 3 := by simpa using pow_le_pow_right₀ hL1 (by norm_num : 1 ≤ 3)
-  have hL2_le_L3 : L ^ 2 ≤ L ^ 3 := pow_le_pow_right₀ hL1 (by norm_num : 2 ≤ 3)
-  let Ψ : Matrix (Fin k) (Fin m) ℂ → Matrix (Fin k) (Fin m) ℂ :=
-    fun Y => ε • ((-U + A * Y - Y * D + Y * V * Y) * B⁻¹)
-  have hΨ_bound : ∀ Y : Matrix (Fin k) (Fin m) ℂ, ‖Y‖ ≤ 1 → ‖Ψ Y‖ ≤ 4 * L ^ 5 * ‖ε‖ := by
-    intro Y hY
-    have h1 : ‖-U‖ ≤ L ^ 3 := by rw [norm_neg]; exact hU.trans hL_le_L3
-    have h2 : ‖A * Y‖ ≤ L ^ 3 :=
-      (norm_mul_le_card A Y).trans (by
-        calc (k : ℝ) * ‖A‖ * ‖Y‖ ≤ L * L * 1 := by gcongr
-          _ = L ^ 2 := by ring
-          _ ≤ L ^ 3 := hL2_le_L3)
-    have h3 : ‖Y * D‖ ≤ L ^ 3 :=
-      (norm_mul_le_card Y D).trans (by
-        calc (m : ℝ) * ‖Y‖ * ‖D‖ ≤ L * 1 * L := by gcongr
-          _ = L ^ 2 := by ring
-          _ ≤ L ^ 3 := hL2_le_L3)
-    have h4 : ‖Y * V * Y‖ ≤ L ^ 3 := by
-      have hYV : ‖Y * V‖ ≤ L ^ 2 :=
-        (norm_mul_le_card Y V).trans (by
-          calc (m : ℝ) * ‖Y‖ * ‖V‖ ≤ L * 1 * L := by gcongr
-            _ = L ^ 2 := by ring)
-      exact (norm_mul_le_card (Y * V) Y).trans (by
-        calc (k : ℝ) * ‖Y * V‖ * ‖Y‖ ≤ L * L ^ 2 * 1 := by gcongr
-          _ = L ^ 3 := by ring)
-    have hsum : ‖-U + A * Y - Y * D + Y * V * Y‖ ≤ 4 * L ^ 3 := by
-      have s1 := norm_add_le (-U + A * Y - Y * D) (Y * V * Y)
-      have s2 := norm_sub_le (-U + A * Y) (Y * D)
-      have s3 := norm_add_le (-U) (A * Y)
-      linarith
-    calc ‖Ψ Y‖ = ‖ε‖ * ‖(-U + A * Y - Y * D + Y * V * Y) * B⁻¹‖ := norm_smul _ _
-      _ ≤ ‖ε‖ * ((m : ℝ) * ‖-U + A * Y - Y * D + Y * V * Y‖ * ‖B⁻¹‖) :=
-          mul_le_mul_of_nonneg_left (norm_mul_le_card _ B⁻¹) (norm_nonneg _)
-      _ ≤ ‖ε‖ * (L * (4 * L ^ 3) * L) := by gcongr
-      _ = 4 * L ^ 5 * ‖ε‖ := by ring
-  have h4L : 4 * L ^ 5 * ‖ε‖ ≤ 1 / 2 := by
-    have hpos : 0 < 16 * L ^ 6 := by positivity
-    have hmul : ‖ε‖ * (16 * L ^ 6) < 1 := (lt_div_iff₀ hpos).mp hε
-    have hL56 : 4 * L ^ 5 * ‖ε‖ ≤ 4 * L ^ 6 * ‖ε‖ := by
-      have : L ^ 5 ≤ L ^ 6 := pow_le_pow_right₀ hL1 (by norm_num)
-      nlinarith [norm_nonneg ε]
-    linarith
-  have hmaps : ∀ Y : Matrix (Fin k) (Fin m) ℂ, ‖Y‖ ≤ 1 → ‖Ψ Y‖ ≤ 1 := fun Y hY =>
-    (hΨ_bound Y hY).trans (by linarith)
-  have hlip : ∀ X Y : Matrix (Fin k) (Fin m) ℂ, ‖X‖ ≤ 1 → ‖Y‖ ≤ 1 →
-      ‖Ψ X - Ψ Y‖ ≤ (1 / 2 : ℝ) * ‖X - Y‖ := by
-    intro X Y hX hY
-    have hdiff : Ψ X - Ψ Y =
-        ε • ((A * (X - Y) - (X - Y) * D + (X - Y) * V * X + Y * V * (X - Y)) * B⁻¹) := by
-      simp only [Ψ, ← smul_sub, ← Matrix.sub_mul]
-      congr 2
-      simp only [Matrix.sub_mul, Matrix.mul_sub]
-      abel
-    rw [hdiff, norm_smul]
-    have h1 : ‖A * (X - Y)‖ ≤ L ^ 3 * ‖X - Y‖ :=
-      (norm_mul_le_card _ _).trans (by
-        calc (k : ℝ) * ‖A‖ * ‖X - Y‖ ≤ L * L * ‖X - Y‖ := by gcongr
-          _ = L ^ 2 * ‖X - Y‖ := by ring
-          _ ≤ L ^ 3 * ‖X - Y‖ := mul_le_mul_of_nonneg_right hL2_le_L3 (norm_nonneg _))
-    have h2 : ‖(X - Y) * D‖ ≤ L ^ 3 * ‖X - Y‖ :=
-      (norm_mul_le_card _ _).trans (by
-        calc (m : ℝ) * ‖X - Y‖ * ‖D‖ ≤ L * ‖X - Y‖ * L := by gcongr
-          _ = L ^ 2 * ‖X - Y‖ := by ring
-          _ ≤ L ^ 3 * ‖X - Y‖ := mul_le_mul_of_nonneg_right hL2_le_L3 (norm_nonneg _))
-    have h3 : ‖(X - Y) * V * X‖ ≤ L ^ 3 * ‖X - Y‖ := by
-      have hXV : ‖(X - Y) * V‖ ≤ L ^ 2 * ‖X - Y‖ :=
-        (norm_mul_le_card _ _).trans (by
-          calc (m : ℝ) * ‖X - Y‖ * ‖V‖ ≤ L * ‖X - Y‖ * L := by gcongr
-            _ = L ^ 2 * ‖X - Y‖ := by ring)
-      exact (norm_mul_le_card _ _).trans (by
-        calc (k : ℝ) * ‖(X - Y) * V‖ * ‖X‖ ≤ L * (L ^ 2 * ‖X - Y‖) * 1 := by gcongr
-          _ = L ^ 3 * ‖X - Y‖ := by ring)
-    have h4 : ‖Y * V * (X - Y)‖ ≤ L ^ 3 * ‖X - Y‖ := by
-      have hYV : ‖Y * V‖ ≤ L ^ 2 :=
-        (norm_mul_le_card _ _).trans (by
-          calc (m : ℝ) * ‖Y‖ * ‖V‖ ≤ L * 1 * L := by gcongr
-            _ = L ^ 2 := by ring)
-      exact (norm_mul_le_card _ _).trans (by
-        calc (k : ℝ) * ‖Y * V‖ * ‖X - Y‖ ≤ L * L ^ 2 * ‖X - Y‖ := by gcongr
-          _ = L ^ 3 * ‖X - Y‖ := by ring)
-    have hsum : ‖A * (X - Y) - (X - Y) * D + (X - Y) * V * X + Y * V * (X - Y)‖ ≤
-        4 * L ^ 3 * ‖X - Y‖ := by
-      have s1 := norm_add_le (A * (X - Y) - (X - Y) * D + (X - Y) * V * X) (Y * V * (X - Y))
-      have s2 := norm_add_le (A * (X - Y) - (X - Y) * D) ((X - Y) * V * X)
-      have s3 := norm_sub_le (A * (X - Y)) ((X - Y) * D)
-      linarith
-    calc ‖ε‖ * ‖(A * (X - Y) - (X - Y) * D + (X - Y) * V * X + Y * V * (X - Y)) * B⁻¹‖
-        ≤ ‖ε‖ * ((m : ℝ) * ‖A * (X - Y) - (X - Y) * D + (X - Y) * V * X + Y * V * (X - Y)‖ * ‖B⁻¹‖) :=
-          mul_le_mul_of_nonneg_left (norm_mul_le_card _ B⁻¹) (norm_nonneg _)
-      _ ≤ ‖ε‖ * (L * (4 * L ^ 3 * ‖X - Y‖) * L) := by gcongr
-      _ = (4 * L ^ 5 * ‖ε‖) * ‖X - Y‖ := by ring
-      _ ≤ (1 / 2 : ℝ) * ‖X - Y‖ := mul_le_mul_of_nonneg_right h4L (norm_nonneg _)
-  obtain ⟨Y, hY1, hfix⟩ := exists_fixedPoint_closedBall zero_le_one hmaps hlip
-  have hY_norm : ‖Y‖ ≤ 4 * L ^ 5 * ‖ε‖ := hfix ▸ hΨ_bound Y hY1
-  have hYB : Y * B = ε • (-U + A * Y - Y * D + Y * V * Y) := by
-    calc Y * B = (ε • ((-U + A * Y - Y * D + Y * V * Y) * B⁻¹)) * B := congrArg (· * B) hfix.symm
-      _ = ε • ((-U + A * Y - Y * D + Y * V * Y) * (B⁻¹ * B)) := by
-          rw [Matrix.smul_mul, Matrix.mul_assoc]
-      _ = ε • (-U + A * Y - Y * D + Y * V * Y) := by
-          rw [Matrix.nonsing_inv_mul B hB, Matrix.mul_one]
-  have hY_err : ‖Y - (-ε • (U * B⁻¹))‖ ≤ 12 * L ^ 10 * ‖ε‖ ^ 2 := by
-    have hrew : Y - (-ε • (U * B⁻¹)) = ε • ((A * Y - Y * D + Y * V * Y) * B⁻¹) := by
-      calc Y - (-ε • (U * B⁻¹))
-          = ε • ((-U + A * Y - Y * D + Y * V * Y) * B⁻¹) + ε • (U * B⁻¹) := by
-            rw [neg_smul, sub_neg_eq_add]
-            exact congrArg (· + ε • (U * B⁻¹)) hfix.symm
-        _ = ε • ((-U + A * Y - Y * D + Y * V * Y) * B⁻¹ + U * B⁻¹) := (smul_add _ _ _).symm
-        _ = ε • ((A * Y - Y * D + Y * V * Y) * B⁻¹) := by
-            rw [← Matrix.add_mul]
-            congr 2
-            abel
-    rw [hrew, norm_smul]
-    have h1 : ‖A * Y‖ ≤ L ^ 3 * ‖Y‖ :=
-      (norm_mul_le_card _ _).trans (by
-        calc (k : ℝ) * ‖A‖ * ‖Y‖ ≤ L * L * ‖Y‖ := by gcongr
-          _ = L ^ 2 * ‖Y‖ := by ring
-          _ ≤ L ^ 3 * ‖Y‖ := mul_le_mul_of_nonneg_right hL2_le_L3 (norm_nonneg _))
-    have h2 : ‖Y * D‖ ≤ L ^ 3 * ‖Y‖ :=
-      (norm_mul_le_card _ _).trans (by
-        calc (m : ℝ) * ‖Y‖ * ‖D‖ ≤ L * ‖Y‖ * L := by gcongr
-          _ = L ^ 2 * ‖Y‖ := by ring
-          _ ≤ L ^ 3 * ‖Y‖ := mul_le_mul_of_nonneg_right hL2_le_L3 (norm_nonneg _))
-    have h3 : ‖Y * V * Y‖ ≤ L ^ 3 * ‖Y‖ := by
-      have hYV : ‖Y * V‖ ≤ L ^ 2 * ‖Y‖ :=
-        (norm_mul_le_card _ _).trans (by
-          calc (m : ℝ) * ‖Y‖ * ‖V‖ ≤ L * ‖Y‖ * L := by gcongr
-            _ = L ^ 2 * ‖Y‖ := by ring)
-      exact (norm_mul_le_card _ _).trans (by
-        calc (k : ℝ) * ‖Y * V‖ * ‖Y‖ ≤ L * (L ^ 2 * ‖Y‖) * 1 := by gcongr
-          _ = L ^ 3 * ‖Y‖ := by ring)
-    have hsum : ‖A * Y - Y * D + Y * V * Y‖ ≤ 3 * L ^ 3 * ‖Y‖ := by
-      have s1 := norm_add_le (A * Y - Y * D) (Y * V * Y)
-      have s2 := norm_sub_le (A * Y) (Y * D)
-      linarith
-    calc ‖ε‖ * ‖(A * Y - Y * D + Y * V * Y) * B⁻¹‖
-        ≤ ‖ε‖ * ((m : ℝ) * ‖A * Y - Y * D + Y * V * Y‖ * ‖B⁻¹‖) :=
-          mul_le_mul_of_nonneg_left (norm_mul_le_card _ B⁻¹) (norm_nonneg _)
-      _ ≤ ‖ε‖ * (L * (3 * L ^ 3 * ‖Y‖) * L) := by gcongr
-      _ ≤ ‖ε‖ * (L * (3 * L ^ 3 * (4 * L ^ 5 * ‖ε‖)) * L) := by gcongr
-      _ = 12 * L ^ 10 * ‖ε‖ ^ 2 := by ring
-  exact ⟨Y, hY1, hYB, hY_norm, hY_err⟩
-
+  have hB' : IsUnit Bᵀ.det := by rwa [Matrix.det_transpose]
+  have hBinv' : ‖Bᵀ⁻¹‖ ≤ L := by
+    rw [← Matrix.transpose_nonsing_inv, Matrix.norm_transpose]
+    exact hBinv
+  have hA' : ‖Aᵀ‖ ≤ L := by rwa [Matrix.norm_transpose]
+  have hU' : ‖Uᵀ‖ ≤ L := by rwa [Matrix.norm_transpose]
+  have hV' : ‖Vᵀ‖ ≤ L := by rwa [Matrix.norm_transpose]
+  have hD' : ‖Dᵀ‖ ≤ L := by rwa [Matrix.norm_transpose]
+  obtain ⟨X, hX1, hBX, hX_norm, hX_err⟩ :=
+    exists_riccati_X Bᵀ Aᵀ Vᵀ Uᵀ Dᵀ hB' L hL1 hBinv' hA' hV' hU' hD' hk hm ε hε
+  refine ⟨Xᵀ, ?_, ?_, ?_, ?_⟩
+  · rwa [Matrix.norm_transpose]
+  · have h := congrArg (fun M => Mᵀ) hBX
+    rw [Matrix.transpose_mul, Matrix.transpose_transpose] at h
+    simpa [Matrix.transpose_add, Matrix.transpose_sub, Matrix.transpose_neg,
+      Matrix.transpose_smul, Matrix.transpose_mul, Matrix.transpose_transpose,
+      Matrix.mul_assoc] using h
+  · rwa [Matrix.norm_transpose]
+  · have heq : Xᵀ - (-ε • (U * B⁻¹)) = (X - (-ε • (Bᵀ⁻¹ * Uᵀ)))ᵀ := by
+      simp [Matrix.transpose_sub, Matrix.transpose_smul, Matrix.transpose_mul,
+        Matrix.transpose_nonsing_inv]
+    rw [heq, Matrix.norm_transpose]
+    exact hX_err
 private lemma exists_inv_one_add {k : ℕ} (W : Matrix (Fin k) (Fin k) ℂ)
     (hW : (k : ℝ) * ‖W‖ ≤ 1 / 2) :
     ∃ Z : Matrix (Fin k) (Fin k) ℂ,
