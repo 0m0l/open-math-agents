@@ -3,164 +3,132 @@ import Mathlib
 
 open OMA.S_arxiv_2305_11268
 
-private lemma derived_normal {G : Type} [Group G] (n : ℕ) : (derived (G := G) n).Normal := by
-  induction n with
-  | zero => unfold derived; infer_instance
-  | succ k ih =>
-    have := ih
-    unfold derived
-    infer_instance
-
-private lemma derived_antitone_step {G : Type} [Group G] (n : ℕ) :
-    derived (G := G) (n + 1) ≤ derived (G := G) n := by
-  have := derived_normal (G := G) n
-  change ⁅derived (G := G) n, derived (G := G) n⁆ ≤ derived (G := G) n
-  exact Subgroup.commutator_le_left (derived (G := G) n) (derived (G := G) n)
-
-private lemma derived_map_le {G H : Type} [Group G] [Group H] (f : G →* H) (n : ℕ) :
-    (derived (G := G) n).map f ≤ derived (G := H) n := by
-  induction n with
-  | zero => simp [derived]
-  | succ k ih =>
-    unfold derived
-    rw [Subgroup.map_commutator]
-    exact Subgroup.commutator_mono ih ih
-
 theorem OMA.solution : type_of% @OMA.S_arxiv_2305_11268.main := by
+  show MainClaim
   refine ⟨?_, ?_, ?_, ?_⟩
   · intro G _
-    refine ⟨derived_normal, derived_antitone_step, ?_, ?_, ?_⟩
-    · intro m n hmn
-      induction hmn with
-      | refl => exact le_refl _
-      | step _ ih => exact (derived_antitone_step _).trans ih
+    have hn : ∀ n : ℕ, (derived (G := G) n).Normal := by
+      intro n
+      induction n with
+      | zero => rw [derived]; infer_instance
+      | succ n ih => rw [derived]; infer_instance
+    have hle : ∀ n : ℕ, derived (G := G) (n + 1) ≤ derived (G := G) n := by
+      intro n
+      have := hn n
+      rw [derived]
+      exact Subgroup.commutator_le_self _
+    have hmap : ∀ (H : Type) [Group H] (f : G →* H) (n : ℕ),
+        (derived (G := G) n).map f ≤ derived (G := H) n := by
+      intro H _ f n
+      induction n with
+      | zero => exact le_top
+      | succ n ih =>
+        rw [derived, derived, Subgroup.map_commutator]
+        exact Subgroup.commutator_mono ih ih
+    refine ⟨hn, hle, ?_, ?_, hmap⟩
+    · intro m n h
+      exact antitone_nat_of_succ_le (f := derived (G := G)) hle h
     · intro e n
-      apply le_antisymm
-      · exact derived_map_le e.toMonoidHom n
-      · intro x hx
-        have h := derived_map_le e.symm.toMonoidHom n ⟨x, hx, rfl⟩
-        exact ⟨e.symm x, h, e.apply_symm_apply x⟩
-    · intro H _ f n
-      exact derived_map_le f n
+      refine le_antisymm (hmap G e.toMonoidHom n) ?_
+      intro x hx
+      exact ⟨e.symm x, hmap G e.symm.toMonoidHom n ⟨x, hx, rfl⟩, e.apply_symm_apply x⟩
   · intro G _
-    unfold derived
-    rw [Subgroup.commutator_eq_bot_iff_le_centralizer]
-    intro x _ y _
+    rw [derived, derived, Subgroup.commutator_eq_bot_iff_le_centralizer]
+    intro x _
+    rw [Subgroup.mem_centralizer_iff]
+    intro y _
     exact mul_comm y x
-  · intro K _ V _ _ _ g B L hdim hsym hnd hiso hLdim
-    let φ : V →ₗ[K] Module.Dual K L :=
-      { toFun := fun v => (B v).comp L.subtype
-        map_add' := fun v₁ v₂ => by ext w; simp
-        map_smul' := fun c v => by ext w; simp }
-    let ψ : V →ₗ[K] Module.Dual K V := B
-    have hψ_inj : Function.Injective ψ := by
-      rw [LinearMap.ker_eq_bot.symm, Submodule.eq_bot_iff]
-      intro x hx
-      exact hnd x fun y => by
-        have := congrArg (fun f => f y) (LinearMap.mem_ker.mp hx)
-        simpa [ψ] using this
-    have hφ_surj : Function.Surjective φ := by
-      have hcomp : φ = (Submodule.dualRestrict L).comp ψ := rfl
-      rw [hcomp]
-      have hψ_surj : Function.Surjective ψ := by
-        have hrk := LinearMap.finrank_range_add_finrank_ker ψ
-        have hker : Module.finrank K (LinearMap.ker ψ) = 0 := by
-          rw [LinearMap.ker_eq_bot.mpr hψ_inj, finrank_bot]
-        have hdual : Module.finrank K (Module.Dual K V) = Module.finrank K V :=
-          Subspace.dual_finrank_eq
-        exact LinearMap.range_eq_top.mp (Submodule.eq_top_of_finrank_eq (by omega))
-      have hres_surj : Function.Surjective (Submodule.dualRestrict L) := by
-        obtain ⟨M, hM⟩ := Submodule.exists_isCompl L
-        intro f
-        refine ⟨f.comp (Submodule.projectionOnto L M hM), ?_⟩
-        ext ⟨x, hx⟩
-        change f ((Submodule.projectionOnto L M hM) (⟨x, hx⟩ : L)) = f ⟨x, hx⟩
-        rw [Submodule.projectionOnto_apply_left hM ⟨x, hx⟩]
-      exact hres_surj.comp hψ_surj
-    have hL_le_ker : L ≤ LinearMap.ker φ := by
-      intro x hx
-      rw [LinearMap.mem_ker]
-      ext ⟨y, hy⟩
-      exact hiso x hx y hy
-    have hker_dim : Module.finrank K (LinearMap.ker φ) = g := by
-      have hrk := LinearMap.finrank_range_add_finrank_ker φ
-      rw [LinearMap.range_eq_top.mpr hφ_surj, finrank_top, Subspace.dual_finrank_eq] at hrk
-      omega
-    have hL_eq_ker : L = LinearMap.ker φ :=
-      Submodule.eq_of_le_of_finrank_eq hL_le_ker (by omega)
-    refine ⟨?_, ?_⟩
-    · intro v
-      have hmem : v ∈ L ↔ v ∈ LinearMap.ker φ :=
-        ⟨fun hv => hL_le_ker hv, fun hv => (le_of_eq hL_eq_ker.symm) hv⟩
-      rw [hmem, LinearMap.mem_ker]
+  · intro K _ V _ _ _ g B L hV hs hnd hL hLg
+    constructor
+    · have hinj : Function.Injective B := by
+        rw [← LinearMap.ker_eq_bot, LinearMap.ker_eq_bot']
+        intro x hx
+        exact hnd x (fun y => by rw [hx]; rfl)
+      have hB : Function.Surjective B :=
+        (LinearMap.injective_iff_surjective_of_finrank_eq_finrank
+          (Subspace.dual_finrank_eq (K := K) (V := V)).symm).1 hinj
+      let Φ : V →ₗ[K] Module.Dual K L := L.subtype.dualMap.comp B
+      have hΦ : Function.Surjective Φ :=
+        (LinearMap.dualMap_surjective_of_injective L.injective_subtype).comp hB
+      have hr := Φ.finrank_range_add_finrank_ker
+      rw [LinearMap.range_eq_top.2 hΦ, finrank_top, Subspace.dual_finrank_eq, hLg, hV] at hr
+      have hle : L ≤ LinearMap.ker Φ := by
+        intro x hx
+        rw [LinearMap.mem_ker]
+        apply LinearMap.ext
+        intro w
+        exact hL x hx w.1 w.2
+      have heq : L = LinearMap.ker Φ := Submodule.eq_of_le_of_finrank_le hle (by omega)
+      intro v
       constructor
-      · intro h; ext ⟨w, hw⟩; exact h w hw
-      · intro h w hw; simpa [φ] using congrArg (fun f => f ⟨w, hw⟩) h
+      · intro h
+        rw [heq, LinearMap.mem_ker]
+        apply LinearMap.ext
+        intro w
+        exact h w.1 w.2
+      · intro h w hw
+        exact hL v h w hw
     · intro P hP
-      have hinf : P ⊓ L = ⊥ := by
-        rw [Submodule.eq_bot_iff]
-        intro x ⟨hxP, hxL⟩
-        by_contra hne
-        exact hP x hxP hne (hiso x hxL x hxL)
-      have hsup := Submodule.finrank_sup_add_finrank_inf_eq P L
-      rw [hinf, finrank_bot, add_zero] at hsup
-      have hle : Module.finrank K (P ⊔ L : Submodule K V) ≤ Module.finrank K V :=
-        Submodule.finrank_le _
+      have hd : P ⊓ L = ⊥ := by
+        rw [eq_bot_iff]
+        intro x hx
+        by_contra h
+        exact hP x hx.1 (by simpa using h) (hL x hx.2 x hx.2)
+      have := Submodule.finrank_sup_add_finrank_inf_eq P L
+      rw [hd, finrank_bot] at this
+      have := Submodule.finrank_le (P ⊔ L)
       omega
   · intro g
+    have ap : ∀ x y : Fin (2 * g) → ℝ, hypForm g x y = ∑ i : Fin g,
+          (x ⟨2 * i.val, by omega⟩ * y ⟨2 * i.val + 1, by omega⟩ +
+           x ⟨2 * i.val + 1, by omega⟩ * y ⟨2 * i.val, by omega⟩) := fun _ _ => rfl
     refine ⟨?_, ?_, ?_⟩
     · intro x y
-      change ∑ i : Fin g, _ = ∑ i : Fin g, _
+      rw [ap, ap]
       exact Finset.sum_congr rfl fun i _ => by ring
     · intro x hx
-      funext k
-      have hk : k.val < 2 * g := k.isLt
-      let i : Fin g := ⟨k.val / 2, by omega⟩
-      by_cases heven : k.val % 2 = 0
-      · let y : Fin (2 * g) → ℝ := fun j => if j.val = 2 * i.val + 1 then 1 else 0
-        have hy := hx y
-        change ∑ j : Fin g, _ = 0 at hy
-        rw [Finset.sum_eq_single i] at hy
-        · have hkeq : k = ⟨2 * i.val, by omega⟩ := by ext; dsimp [i]; omega
-          simp only [y, show 2 * i.val ≠ 2 * i.val + 1 by omega, ↓reduceIte, mul_one, mul_zero,
-            add_zero] at hy
-          rw [hkeq]; exact hy
-        · intro j _ hji
-          have h1 : 2 * j.val + 1 ≠ 2 * i.val + 1 := by
-            intro heq; apply hji; ext; omega
-          have h2 : 2 * j.val ≠ 2 * i.val + 1 := by omega
-          simp only [y, h1, h2, ↓reduceIte, mul_zero, add_zero]
-        · intro h; exact absurd (Finset.mem_univ i) h
-      · let y : Fin (2 * g) → ℝ := fun j => if j.val = 2 * i.val then 1 else 0
-        have hy := hx y
-        change ∑ j : Fin g, _ = 0 at hy
-        rw [Finset.sum_eq_single i] at hy
-        · have hkeq : k = ⟨2 * i.val + 1, by omega⟩ := by ext; dsimp [i]; omega
-          simp only [y, show 2 * i.val + 1 ≠ 2 * i.val by omega, ↓reduceIte, mul_one, mul_zero,
-            zero_add] at hy
-          rw [hkeq]; exact hy
-        · intro j _ hji
-          have h1 : 2 * j.val ≠ 2 * i.val := by
-            intro heq; apply hji; ext; omega
-          have h2 : 2 * j.val + 1 ≠ 2 * i.val := by omega
-          simp only [y, h1, h2, ↓reduceIte, mul_zero, add_zero]
-        · intro h; exact absurd (Finset.mem_univ i) h
+      funext j
+      obtain ⟨j, hj⟩ := j
+      obtain ⟨k, rfl | rfl⟩ := Nat.even_or_odd' j
+      · have h := hx (Pi.single ⟨2*k+1, by omega⟩ 1)
+        rw [ap, Finset.sum_eq_single (⟨k, by omega⟩ : Fin g)] at h
+        · have n1 : 2 * k ≠ 2 * k + 1 := by omega
+          simpa [Pi.single_apply, Fin.ext_iff, n1] using h
+        · intro i _ hi
+          have : i.val ≠ k := fun e => hi (Fin.ext e)
+          have n1 : 2 * i.val + 1 ≠ 2 * k + 1 := by omega
+          have n2 : 2 * i.val ≠ 2 * k + 1 := by omega
+          simp [Pi.single_apply, Fin.ext_iff, n2, this]
+        · simp
+      · have h := hx (Pi.single ⟨2*k, by omega⟩ 1)
+        rw [ap, Finset.sum_eq_single (⟨k, by omega⟩ : Fin g)] at h
+        · have n1 : 2 * k + 1 ≠ 2 * k := by omega
+          simpa [Pi.single_apply, Fin.ext_iff, n1] using h
+        · intro i _ hi
+          have : i.val ≠ k := fun e => hi (Fin.ext e)
+          have n1 : 2 * i.val + 1 ≠ 2 * k := by omega
+          have n2 : 2 * i.val ≠ 2 * k := by omega
+          simp [Pi.single_apply, Fin.ext_iff, n1, this]
+        · simp
     · let f : (Fin g → ℝ) →ₗ[ℝ] (Fin (2 * g) → ℝ) :=
-        { toFun := fun c k => if h : k.val % 2 = 0 then c ⟨k.val / 2, by omega⟩ else 0
-          map_add' := fun c₁ c₂ => by
-            funext k; by_cases h : k.val % 2 = 0 <;> simp [h]
-          map_smul' := fun r c => by
-            funext k; by_cases h : k.val % 2 = 0 <;> simp [h] }
-      have hf_inj : Function.Injective f := by
-        intro c₁ c₂ hc
+        { toFun := fun c j => if j.val % 2 = 0 then c ⟨j.val / 2, by omega⟩ else 0
+          map_add' := fun a b => by
+            funext j
+            simp only [Pi.add_apply]
+            split <;> simp
+          map_smul' := fun r a => by
+            funext j
+            simp only [Pi.smul_apply, RingHom.id_apply]
+            split <;> simp }
+      have hf : Function.Injective f := by
+        intro a b h
         funext i
-        have hi := congrFun hc ⟨2 * i.val, by omega⟩
-        simp only [f, LinearMap.coe_mk, AddHom.coe_mk, show (2 * i.val) % 2 = 0 by omega,
-          ↓reduceDIte, show (2 * i.val) / 2 = i.val by omega] at hi
-        exact hi
+        have := congrFun h ⟨2 * i.val, by omega⟩
+        simpa [f] using this
       refine ⟨LinearMap.range f, ?_, ?_⟩
-      · rintro _ ⟨c₁, rfl⟩ _ ⟨c₂, rfl⟩
-        change ∑ i : Fin g, _ = 0
-        refine Finset.sum_eq_zero fun i _ => ?_
-        simp [f]
-      · rw [LinearMap.finrank_range_of_inj hf_inj, Module.finrank_fin_fun]
+      · rintro x ⟨a, rfl⟩ y ⟨b, rfl⟩
+        rw [ap]
+        refine Finset.sum_eq_zero (fun i _ => ?_)
+        have o : (2 * i.val + 1) % 2 = 1 := by omega
+        simp [f, o]
+      · rw [LinearMap.finrank_range_of_inj hf, Module.finrank_fin_fun]
