@@ -16,7 +16,7 @@ lemma f_piece1 {T N t : ℝ} (hT : 0 < T) (hN : 0 < N) (h1 : -N ≤ t) (h2 : t �
   unfold f
   rw [min_eq_left a2, min_eq_right a1, max_eq_right a0]
 
-lemma f_piece2 {T N t : ℝ} (hT : 0 < T) (hN : 0 < N) (h1 : 0 ≤ t) (h2 : t ≤ T) :
+lemma f_piece2 {T N t : ℝ} (hN : 0 < N) (h1 : 0 ≤ t) (h2 : t ≤ T) :
     f T N t = 1 := by
   have a1 : 1 ≤ (t + N) / N := (le_div_iff₀ hN).2 (by linarith)
   have a2 : 1 ≤ (T + N - t) / N := (le_div_iff₀ hN).2 (by linarith)
@@ -31,7 +31,7 @@ lemma f_piece3 {T N t : ℝ} (hT : 0 < T) (hN : 0 < N) (h1 : T ≤ t) (h2 : t �
   unfold f
   rw [min_eq_right a2, min_eq_right a1, max_eq_right a0]
 
-lemma f_zero {T N t : ℝ} (hT : 0 < T) (hN : 0 < N) (h : t ∉ Set.Ioo (-N) (T + N)) :
+lemma f_zero {T N t : ℝ} (hN : 0 < N) (h : t ∉ Set.Ioo (-N) (T + N)) :
     f T N t = 0 := by
   unfold f
   simp only [Set.mem_Ioo, not_and_or, not_lt] at h
@@ -61,12 +61,13 @@ lemma hasDeriv_aff (α β : ℂ) {c : ℂ} (hc : c ≠ 0) (t : ℝ) :
 lemma piece {a b : ℝ} (hab : a ≤ b) (α β : ℂ) {c : ℂ} (hc : c ≠ 0) (g : ℝ → ℂ)
     (hg : ∀ t, a ≤ t → t ≤ b → g t = (α * t + β) * Complex.exp (c * t)) :
     ∫ t in a..b, g t =
-      ((α * b + β) * Complex.exp (c * b) / c - α * Complex.exp (c * b) / c ^ 2) -
-      ((α * a + β) * Complex.exp (c * a) / c - α * Complex.exp (c * a) / c ^ 2) := by
+      (g b - g a) / c - α * (Complex.exp (c * b) - Complex.exp (c * a)) / c ^ 2 := by
   rw [intervalIntegral.integral_congr (g := fun t : ℝ => (α * t + β) * Complex.exp (c * t))]
-  · apply intervalIntegral.integral_eq_sub_of_hasDerivAt (fun t _ => hasDeriv_aff α β hc t)
-    apply Continuous.intervalIntegrable
-    fun_prop
+  · rw [intervalIntegral.integral_eq_sub_of_hasDerivAt (fun t _ => hasDeriv_aff α β hc t)]
+    · rw [hg b hab le_rfl, hg a le_rfl hab]
+      ring
+    · apply Continuous.intervalIntegrable
+      fun_prop
   · intro t ht
     rw [Set.uIcc_of_le hab] at ht
     exact hg t ht.1 ht.2
@@ -102,7 +103,7 @@ theorem OMA.solution : type_of% @OMA.S_mo_357799.main := by
     by_contra hcon
     apply ht
     have : t ∉ Set.Ioo (-N) (T + N) := fun h => hcon (Set.Ioo_subset_Ioc_self h)
-    simp [hgdef, f_zero hT hN this]
+    simp [hgdef, f_zero hN this]
   rw [← intervalIntegral.integral_eq_integral_of_support_subset hsupp]
   rw [← intervalIntegral.integral_add_adjacent_intervals (b := 0) (hg.intervalIntegrable _ _)
     (hg.intervalIntegrable _ _)]
@@ -112,27 +113,21 @@ theorem OMA.solution : type_of% @OMA.S_mo_357799.main := by
   rw [piece (by linarith) (1 / N) 1 hc g (fun t h1 h2 => by
         simp only [hgdef, f_piece1 hT hN h1 h2]; push_cast; field_simp),
       piece hT.le 0 1 hc g (fun t h1 h2 => by
-        simp only [hgdef, f_piece2 hT hN h1 h2]; push_cast; ring),
+        simp only [hgdef, f_piece2 hN h1 h2]; push_cast; ring),
       piece (by linarith) (-1 / N) ((T + N) / N) hc g (fun t h1 h2 => by
         simp only [hgdef, f_piece3 hT hN h1 h2]; push_cast; field_simp; ring)]
-  have key : ((1 / (N : ℂ) * (0 : ℝ) + 1) * Complex.exp (c * (0 : ℝ)) / c -
-        1 / (N : ℂ) * Complex.exp (c * (0 : ℝ)) / c ^ 2 -
-        ((1 / (N : ℂ) * ((-N : ℝ) : ℂ) + 1) * Complex.exp (c * ((-N : ℝ) : ℂ)) / c -
-          1 / (N : ℂ) * Complex.exp (c * ((-N : ℝ) : ℂ)) / c ^ 2)) +
-      (((0 : ℂ) * (T : ℂ) + 1) * Complex.exp (c * T) / c - 0 * Complex.exp (c * T) / c ^ 2 -
-        ((0 * ((0 : ℝ) : ℂ) + 1) * Complex.exp (c * ((0 : ℝ) : ℂ)) / c -
-          0 * Complex.exp (c * ((0 : ℝ) : ℂ)) / c ^ 2)) +
-      ((-1 / (N : ℂ) * ((T + N : ℝ) : ℂ) + (T + N) / N) * Complex.exp (c * ((T + N : ℝ) : ℂ)) / c -
-          -1 / (N : ℂ) * Complex.exp (c * ((T + N : ℝ) : ℂ)) / c ^ 2 -
-        ((-1 / (N : ℂ) * (T : ℂ) + (T + N) / N) * Complex.exp (c * T) / c -
-          -1 / (N : ℂ) * Complex.exp (c * T) / c ^ 2)) =
-      (Complex.exp (c * ((-N : ℝ) : ℂ)) - 1 + Complex.exp (c * ((T + N : ℝ) : ℂ)) -
-        Complex.exp (c * T)) / ((N : ℂ) * c ^ 2) := by
-    simp only [Complex.ofReal_zero, mul_zero, Complex.exp_zero]
-    push_cast
+  have key (u v w z a b d e : ℂ) :
+      ((v - u) / c - (1 / N : ℂ) * (b - a) / c ^ 2) +
+      ((w - v) / c - 0 * (d - b) / c ^ 2) +
+      ((z - w) / c - (-1 / N : ℂ) * (e - d) / c ^ 2) =
+      (z - u) / c + (a - b + e - d) / ((N : ℂ) * c ^ 2) := by
     field_simp
     ring
   rw [← add_assoc, key]
+  have hleft : g (-N) = 0 := by simp [hgdef, f_piece1 hT hN le_rfl (by linarith)]
+  have hright : g (T + N) = 0 := by simp [hgdef, f_piece3 hT hN (by linarith) le_rfl]
+  simp only [hleft, hright, sub_self, zero_div, zero_add, Complex.ofReal_zero, mul_zero,
+    Complex.exp_zero]
   have hcn : ‖c‖ = L := by
     rw [hcdef, norm_mul, Complex.norm_I, mul_one, Complex.norm_real, Real.norm_of_nonneg hL.le]
   have hden : ‖(N : ℂ) * c ^ 2‖ = N * L ^ 2 := by
