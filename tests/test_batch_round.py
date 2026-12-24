@@ -147,7 +147,9 @@ class Round(unittest.TestCase):
         for file in (reads, output, page, diffs, self.t / "slept"):
             file.write_text("")
         env = {**ENV, "PATH": f"{self.t}/bin:{ENV['PATH']}", "GH_TOKEN": "secret-token", "READS": str(reads), "DIFFS": str(diffs),
-               "REFUSE": checkout_refuse, "GITHUB_SERVER_URL": f"file://{self.t}", "GITHUB_REPOSITORY": "hub"}
+               "REFUSE": checkout_refuse, "GITHUB_SERVER_URL": f"file://{self.t}", "GITHUB_REPOSITORY": "hub",
+               "RUNNER_TEMP": str(self.t), "GITHUB_RUN_ID": "7"}
+        (self.t / "met429").unlink(missing_ok=True)
         # (the step's own GIT_CONFIG_* replaces the fixtures' settings)
         main = self.step("Read main, once for every job of the run")
         done = subprocess.run(["bash", "-e", "-c", main], cwd=self.work, env=env, capture_output=True, text=True)
@@ -1100,6 +1102,21 @@ worker
         self.assertEqual((code, output["count"]), (0, "9"), log)
         self.assertEqual({*(self.t / "asked").read_text().split()}, {f"proofs/P{n}.lean" for n in range(1, 10)})
 
+    def test_the_429_answers_are_counted(self):
+        self.pull(1, "proofs/P1.lean")
+        self.census()
+        page, env = self.t / "page", {**ENV, "RUNNER_TEMP": str(self.t), "GITHUB_RUN_ID": "7", "OUT": str(self.out)}
+        count = lambda: subprocess.run(["bash", "-e", "-c", self.step("Count the 429 answers")], check=True,
+                                       env={**env, "GITHUB_STEP_SUMMARY": str(page)}, stderr=subprocess.DEVNULL)
+        code, _, log = self.run_round(refuse="1 3", checkout_refuse="1", ONCE="1")
+        count()
+        self.assertEqual((code, (self.out / "met.tsv").read_text()), (0, "7\t3\t1\n"), log)
+        self.assertEqual(page.read_text(), "- GitHub 429 answers in this census: Git 3, REST 1\n")
+        (self.t / "met429").unlink()
+        count()
+        self.assertFalse((self.out / "met.tsv").exists())
+        self.assertIn("in this census: unknown\n", page.read_text())
+
     def test_a_check_alone_does_not_start_late(self):
         """The first round's job has no time left for it: no verdict, handed on. The next one starts with it, alone."""
         script = (ROOT / "tools/batch_check.sh").read_text().split('\ncase "$CMD" in')[0] + """
@@ -1205,6 +1222,8 @@ if 'artifacts?name=bcensus' in url:
     print('1\\t7')
 elif 'artifacts?name=bv-' in url:
     if mode == 'shard': sys.exit(1)
+    shard = url.split('name=bv-')[1].split('&')[0]
+    if (Path(os.environ['FIXTURE']) / f'bv-{shard}.zip').exists(): print(f'5{shard}\\t7')
     if mode in ('expired', 'expired-after-page', 'page-limit'):
         expired = mode == 'expired' or (mode == 'expired-after-page' and not url.endswith('page=1'))
         for i in range(10): print(f'{100 + i}\\t8\\t{str(expired).lower()}')
@@ -1216,6 +1235,8 @@ elif url.endswith('/actions/runs/7'):
 elif url.endswith('/artifacts/1/zip'):
     if mode == 'prev-zip': sys.exit(1)
     sys.stdout.buffer.write((Path(os.environ['FIXTURE']) / 'prev.zip').read_bytes())
+elif '/artifacts/5' in url:
+    sys.stdout.buffer.write((Path(os.environ['FIXTURE']) / f"bv-{url.split('/artifacts/5')[1][0]}.zip").read_bytes())
 elif url.endswith('/branches/merger-state'):
     if mode == 'checkpoint': sys.exit(1)
     print('b' * 40 + '\\t2026-12-21T23:59:00Z')
@@ -1294,6 +1315,43 @@ elif not url.startswith('search/'):
         del self.previous["alone.tsv"]                       # (a census of before)
         self.assertEqual(self.run_census().returncode, 0)
         self.assertEqual((self.out / "alone.tsv").read_text(), "")
+
+    def test_the_page_says_what_the_last_round_met_and_gave(self):
+        a, since, page = "a" * 40, 1797890000, self.t / "page"
+        self.env.update(MAX_SHARDS="3", GITHUB_STEP_SUMMARY=str(page), RUNNER_TEMP=str(self.t))
+        verdict = lambda pr, t, word="accepted": json.dumps(dict(pr=pr, head=a, t=t, verdict=word)) + "\n"
+
+        def job(number, **files):
+            with zipfile.ZipFile(self.t / f"bv-{number}.zip", "w") as archive:
+                for name, text in {"done.tsv": "", "verdicts.jsonl": "", "killed": "", "met.tsv": "9\t0\t0\n", **files}.items():
+                    archive.writestr(name, text)
+
+        def last():
+            page.write_text("")
+            result = self.run_census()
+            self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+            return page.read_text().split("jobs): ")[-1]
+        self.assertIn("(run unknown, 0 pull requests, 0 jobs)", last() and page.read_text())        # (a census of before)
+        self.assertEqual(page.read_text().count("unknown ("), 5)
+        self.previous.update({"tried.tsv": "", "round-at": f"{since}\n", "met.tsv": "9\t4\t2\n", "round.tsv": "".join(
+            f"{n % 3}\t{n}\t{a}\t{a}\tproofs/P{n}.lean\n" for n in range(6))})
+        # Published again from before, a fault, one twice, one of another job: no verdict of this job in this round.
+        full = {"verdicts.jsonl": verdict(3, since - 5) + verdict(3, since + 5, "fault") + verdict(3, since + 9, "rejected")
+                + verdict(3, since + 10) + verdict(77, since + 9), "killed": "6G\n13G\n", "alone.tsv": f"3\t{a}\t{since + 9}\n", "ended": ""}
+        job(0, **full)
+        job(1, **{"met.tsv": "9\t1\t0\n", "verdicts.jsonl": verdict(4, since + 5), "ended": ""})
+        job(2, ended="")
+        self.assertEqual(last(), "GitHub 429 answers: Git 5, REST 2; checks killed for memory: 2; "
+                                 "checks handed to the next round: 1; verdicts given: 2\n")
+        # Job 1 is lost after an upload; then job 2 before its first one: its newest artifact is an older round's.
+        job(1, **{"met.tsv": "9\t1\t0\n", "verdicts.jsonl": verdict(4, since + 5)})
+        lost = "1 of 3 jobs did not report)"
+        self.assertEqual(last(), f"GitHub 429 answers: Git 5, REST 2; checks killed for memory: unknown (at least 2, {lost}; "
+                                 f"checks handed to the next round: unknown (at least 1, {lost}; verdicts given: unknown (at least 2, {lost}\n")
+        job(1, ended="")
+        job(2, **{**full, "met.tsv": "8\t0\t0\n"})
+        self.assertIn("Git unknown (at least 4, 1 of 4 jobs did not report), REST unknown (at least 2, 1 of 4", last())
+        self.assertIn(f"verdicts given: unknown (at least 1, {lost}\n", page.read_text())
 
     def check_fault_receipt(self, mark, age, *, queued=False, other_head=False, strict="1"):
         head, when = "a" * 40, int(time.time())

@@ -578,7 +578,9 @@ lean_check() {  # $1 work dir, $2 require-cap
     { tail -c 8192 "$W/sandbox.log" | LC_ALL=C tr -d '\000' | LC_ALL=C grep -av '^check times: ' | tail -n 6 |
         LC_ALL=C sed 's/::/:%3A/g; s/##/#%23/g; s/$/ | /' | LC_ALL=C tr -d '\n' | LC_ALL=C tr -c '[:print:]' ' ' |
         tail -c 600; } > "$W/tail" 2>/dev/null || true
-    if [ "$RC" = 137 ] && [ "${#CAP[@]}" -gt 0 ]; then printf '{"verdict":"fault","reason":"checker produced no verdict: out of memory (over %s)"}' "$CHECK_MEM" > "$W/verdict.json"
+    if [ "$RC" = 137 ] && [ "${#CAP[@]}" -gt 0 ]; then
+      [ ! -e "$BC/pub/killed" ] || echo "$CHECK_MEM" >> "$BC/pub/killed"   # (counted: .github/batch_counts.py)
+      printf '{"verdict":"fault","reason":"checker produced no verdict: out of memory (over %s)"}' "$CHECK_MEM" > "$W/verdict.json"
     else printf '{"verdict":"fault","reason":"checker produced no verdict (exit %s)"}' "$RC" > "$W/verdict.json"; fi
   fi
   rm -rf "$FW"
@@ -1999,6 +2001,7 @@ publish() {  # one round: new verdicts go out at most once a minute; a round wai
 stop() {
   touch "$BC/stop"
   local I; for I in $(seq 1 "${STOP_WAIT:-600}"); do [ -e "$BC/worker.done" ] && break; sleep 1; done
+  [ ! -e "$BC/worker.done" ] || : > "$BC/pub/ended"   # (this job's counts are complete: .github/batch_counts.py)
   publish_now
   if grep -q 'check reuse: STOPPED' "$BC/worker.log" 2>/dev/null; then
     echo "::warning title=prerequisite reuse stopped::Checks disagreed. Review the worker log before enabling reuse again."

@@ -77,6 +77,8 @@ FILE = re.compile(r"(proofs|reductions|statements)/[A-Za-z0-9_.'-]+\.lean")
 REFUSED = re.compile(r"returned error: (429|5\d\d)|HTTP (429|5\d\d)|Too Many Requests|rate limit|unable to access|"
                      r"RPC failed|\bEOF\b|hung up|unexpected disconnect|connecti(on|ng)|dial tcp|handshake|timed out", re.I)
 waited = reads = refused = 0
+# What GitHub refused, for the count of 429 answers (batch-check.yml)
+MET = open(os.path.join(os.environ["RUNNER_TEMP"], "met429") if os.environ.get("RUNNER_TEMP") else os.devnull, "ab", 0)
 summary = []        # lines for the run's page
 waiting = {}        # {(number, head): (why, times tried, when its turn comes)} of those that wait
 aside = set()       # the numbers of those set aside
@@ -116,6 +118,7 @@ def remote(*args, lines=(), program="git", tries=None):
             if done.returncode == 0:
                 return done.stdout
             error = done.stderr.strip()[-300:]
+            MET.write(done.stderr.encode())
         except subprocess.TimeoutExpired:
             error = "timed out"
             waited += 300
@@ -311,7 +314,7 @@ def described(name, merge, _blob=None):
 
 
 def description(*item):
-    done = subprocess.run(["gh", *described(*item)], stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, text=True, timeout=60)
+    done = subprocess.run(["gh", *described(*item)], stdout=subprocess.PIPE, stderr=MET, text=True, timeout=60)
     return done.stdout if done.returncode == 0 else None
 
 
@@ -339,7 +342,7 @@ def content(blob):
     """One file's contents from the REST API into the repository, if they give this very id."""
     done = subprocess.run(["gh", "api", "-H", "Accept: application/vnd.github.raw+json",
                            f"repos/{os.environ['GITHUB_REPOSITORY']}/git/blobs/{blob}"],
-                          stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, timeout=60)
+                          stdout=subprocess.PIPE, stderr=MET, timeout=60)
     if done.returncode or hashlib.sha1(b"blob %d\0" % len(done.stdout) + done.stdout).hexdigest() != blob:
         return None
     subprocess.run(["git", "hash-object", "-w", "--stdin"], input=done.stdout, stdout=subprocess.DEVNULL, check=True)
@@ -357,7 +360,7 @@ def fetch_contents(lost):
     except Refused:
         try:
             spare = int(subprocess.run(["gh", "api", "rate_limit", "--jq", ".resources.core.remaining"], text=True,
-                                       capture_output=True, check=True, timeout=60).stdout)
+                                       stdout=subprocess.PIPE, stderr=MET, check=True, timeout=60).stdout)
         except (OSError, ValueError, subprocess.SubprocessError):
             spare = 0
         if spare >= SPARE + len(lost):
