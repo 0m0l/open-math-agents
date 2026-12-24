@@ -5,6 +5,7 @@ import json
 import os
 from pathlib import Path
 import signal
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -127,6 +128,69 @@ class RetryRecovery(unittest.TestCase):
             self.assertFalse(journal.exists())
             subprocess.run(["bash", "-c", guard], cwd=root, env={**env, "RC": "0"}, check=True)
             self.assertEqual(journal.read_text(), f"done 17 {'a' * 40} {'b' * 40}\n")
+
+    def test_stalled_github_read_queues_credit_for_retry(self):
+        # Select the actual GNU executable even on hosts where timeout names another implementation.
+        gnu = next((p for name in ("timeout", "gtimeout", "gnutimeout")
+                    if (p := shutil.which(name)) and b"GNU coreutils" in subprocess.run([p, "--version"], capture_output=True).stdout), None)
+        self.assertIsNotNone(gnu, "credit read tests require GNU coreutils timeout")
+        for nested in (0, 1, 2):
+            with self.subTest(nested=nested), tempfile.TemporaryDirectory() as tmp:
+                root = Path(tmp)
+                inbox = root / "credit_retry.txt"
+                # Shorten only the new outer deadline; preserve the real timeout semantics.
+                timer = root / "timeout"
+                timer.write_text('#!/bin/bash\nif [[ "$1 $2 $3" == "-k 1 15" ]]; then shift 3; exec "$REAL_TIMEOUT" -k 1 0.3 "$@"; fi\nexec "$REAL_TIMEOUT" "$@"\n')
+                timer.chmod(0o755)
+                # Mirror the exported merger gh wrapper, which itself uses timeout.
+                script = """
+                    gh() {
+                        echo "$@" >> calls
+                        if [[ "$NESTED" == 2 ]]; then timeout 5 bash -c 'trap "" TERM; sleep 4';
+                        elif [[ "$NESTED" == 1 ]]; then timeout 5 sleep 4; else sleep 4; fi
+                        return 1
+                    }
+                    export -f gh
+                    bash "$1" 17
+                """
+                env = {"PATH": f"{root}:{os.environ['PATH']}", "REPO": "owner/repo", "NESTED": str(nested), "REAL_TIMEOUT": gnu,
+                       "CREDIT_EXPECT_HEAD": "a" * 40, "CREDIT_EXPECT_MERGE": "b" * 40,
+                       "CREDIT_RETRY_FILE": str(inbox), "OMA_SITE": "http://127.0.0.1:1"}
+                result = subprocess.run(["bash", "-c", script, "_", HELPER.with_name("credit.sh")],
+                                        cwd=root, env=env, timeout=3, capture_output=True)
+                self.assertIn(result.returncode, (124, 137), result.stderr)
+                self.assertEqual((root / "calls").read_text(), "api repos/owner/repo/pulls/17\n")
+                self.assertEqual(inbox.read_text(), "17\n")
+                self.assertFalse((root / "credit.json").exists())
+
+    def test_github_read_requires_working_gnu_timeout(self):
+        gnu = next((p for name in ("timeout", "gtimeout", "gnutimeout")
+                    if (p := shutil.which(name)) and b"GNU coreutils" in subprocess.run([p, "--version"], capture_output=True).stdout), None)
+        self.assertIsNotNone(gnu, "credit read tests require GNU coreutils timeout")
+        for alias in (None, "gtimeout", "gnutimeout"):
+            with self.subTest(alias=alias), tempfile.TemporaryDirectory() as tmp:
+                root = Path(tmp)
+                inbox = root / "retry"
+                (root / "gh").write_text('#!/bin/bash\necho called >> calls\nsleep 4\n')
+                (root / "gh").chmod(0o755)
+                for name in ("timeout", "gtimeout", "gnutimeout"):
+                    f = root / name
+                    if name == alias:
+                        f.write_text('#!/bin/bash\nif [[ "$1 $2 $3" == "-k 1 15" ]]; then shift 3; exec "$REAL_TIMEOUT" -k 1 0.3 "$@"; fi\nexec "$REAL_TIMEOUT" "$@"\n')
+                    else:
+                        f.write_text('#!/bin/sh\necho timeout unsupported\nexit 1\n')
+                    f.chmod(0o755)
+                env = {"PATH": f"{root}:{os.environ['PATH']}", "REPO": "owner/repo", "REAL_TIMEOUT": gnu,
+                       "CREDIT_EXPECT_HEAD": "a" * 40, "CREDIT_EXPECT_MERGE": "b" * 40,
+                       "CREDIT_RETRY_FILE": str(inbox), "OMA_SITE": "http://127.0.0.1:1"}
+                result = subprocess.run(["bash", HELPER.with_name("credit.sh"), "17"], cwd=root, env=env,
+                                        capture_output=True, timeout=3)
+                self.assertIn(result.returncode, (124, 137) if alias else (1,), result.stderr)
+                self.assertEqual((root / "calls").exists(), alias is not None)
+                self.assertEqual(inbox.read_text(), "17\n")
+                self.assertFalse((root / "credit.json").exists())
+                if alias is None:
+                    self.assertIn(b"GNU timeout unavailable", result.stderr)
 
     def test_initial_credit_records_a_failed_file_read(self):
         with tempfile.TemporaryDirectory() as tmp:

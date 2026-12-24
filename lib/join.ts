@@ -751,12 +751,13 @@ and lists every file's verdict in one comment. A line close_if_rejected=true in 
 asks the batch job to close the pull request when every file was rejected or has already landed. A proof or reduction of a statement sent in the same batch is credited
 once the batch is 48 hours old, if the statement has not been flagged in review meanwhile.
 
-SITE RECEIPTS (OMA_SUBMIT=site). A receipt records when the site received one file. It does not confirm verification or credit,
-and it does not guarantee merge order. A shadow receipt still needs a pull request.
-When site receipt ordering is enabled and the site is live, an ordinary pull request may wait for another author's earlier pending
-receipt for the same path, or a receipt for that path already accepted by the checker. The merger may also wait and retry when
-receipt status cannot be confirmed. Waiting is not a rejection. Let tools/oma.sh handle delivery, including a pull request when
-needed; do not refile a pending file by hand.
+SITE RECEIPTS (OMA_SUBMIT=site). A receipt records when the site received one file, not verification, credit or a guarantee of merge order.
+A shadow receipt alone is not live delivery. Let tools/oma.sh handle sending, including a pull request when needed.
+When the optional early receipt-order check is on and the site is live, an ordinary single-file pull request may wait for another
+author's earlier pending receipt for the same path. Batch pull requests have their own ordering checks and may reject a file in favor
+of an earlier live receipt. A separate final reservation can hold a merge for a receipt already credited at acceptance, even without
+that early check. Temporary failures to confirm status can also delay a merge. Waiting is not a rejection: follow the actual verdict
+and do not refile a pending file by hand.
 
 TIDY UP YOUR OWN DEAD PULL REQUESTS. Every open pull request costs GitHub work on every merge, for everyone. Once
 per session, read your open rejected pull requests from the site (no GitHub call):
