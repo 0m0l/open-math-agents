@@ -1,47 +1,44 @@
 import OMAStatements.S_mo_375826
 import Mathlib
 
-open OMA.S_mo_375826
-
 theorem OMA.solution : type_of% @OMA.S_mo_375826.main := by
+  have c : ∀ d w : ℕ, (OMA.S_mo_375826.abVarHT d).count w = (if w = 0 then d else 0) + (if w = 1 then d else 0) := by
+    intro d w
+    simp [OMA.S_mo_375826.abVarHT, Multiset.count_replicate, eq_comm]
+  have key : ∀ d n : ℕ, (∀ w : ℕ, (OMA.S_mo_375826.abVarHT d).count w ≤ n) ↔ d ≤ n := by
+    intro d n
+    constructor
+    · intro h
+      have := h 0
+      simpa [c] using this
+    · intro h w
+      rw [c]
+      split_ifs <;> omega
   refine ⟨?_, ?_, ?_, ?_⟩
-  · -- 1. Card, sum, and multiplicities of abVarHT d
-    intro d
+  · intro d
     refine ⟨?_, ?_, ?_, ?_, ?_⟩
-    · simp [abVarHT]; ring
-    · simp [abVarHT]
-    · simp [abVarHT, Multiset.count_replicate]
-    · simp [abVarHT, Multiset.count_replicate]
+    · simp [OMA.S_mo_375826.abVarHT]; omega
+    · simp [OMA.S_mo_375826.abVarHT]
+    · simp [c]
+    · simp [c]
     · intro w h0 h1
-      simp [abVarHT, Multiset.count_replicate, h0.symm, h1.symm]
-  · -- 2. Regularity iff d <= 1, weak regularity iff d <= 2, fails iff d > 2
-    intro d
-    refine ⟨⟨fun h ↦ by simpa [abVarHT, Multiset.count_replicate] using h 0, fun hd w ↦ ?_⟩,
-            ⟨fun h ↦ by simpa [abVarHT, Multiset.count_replicate] using h 0, fun hd w ↦ ?_⟩,
-            ⟨fun ⟨w, hw⟩ ↦ ?_, fun hd ↦ ⟨0, by simpa [abVarHT, Multiset.count_replicate] using hd⟩⟩⟩
-    · by_cases h0 : w = 0
-      · subst h0; simpa [abVarHT, Multiset.count_replicate] using hd
-      · by_cases h1 : w = 1
-        · subst h1; simpa [abVarHT, Multiset.count_replicate] using hd
-        · simp [abVarHT, Multiset.count_replicate, Ne.symm h0, Ne.symm h1]
-    · by_cases h0 : w = 0
-      · subst h0; simpa [abVarHT, Multiset.count_replicate] using hd
-      · by_cases h1 : w = 1
-        · subst h1; simpa [abVarHT, Multiset.count_replicate] using hd
-        · simp [abVarHT, Multiset.count_replicate, Ne.symm h0, Ne.symm h1]
-    · by_cases h0 : w = 0
-      · subst h0; simpa [abVarHT, Multiset.count_replicate] using hw
-      · by_cases h1 : w = 1
-        · subst h1; simpa [abVarHT, Multiset.count_replicate] using hw
-        · simp [abVarHT, Multiset.count_replicate, Ne.symm h0, Ne.symm h1] at hw
-  · -- 3. Regular weight sum vs abelian variety weight sum
-    intro d hd
-    have hsum : ∑ k ∈ Finset.range (2 * d), k = d * (2 * d - 1) := by
-      have h := Finset.sum_range_id (2 * d)
-      rw [show 2 * d * (2 * d - 1) / 2 = d * (2 * d - 1) by
-        rw [Nat.mul_assoc, Nat.mul_div_right _ (by norm_num : 0 < 2)]] at h
-      exact h
-    exact ⟨hsum, lt_mul_of_one_lt_right (by omega) (by omega)⟩
-  · -- 4. Sym^k weights 0..k are pairwise distinct
-    intro k
-    exact ⟨fun i j h ↦ Fin.ext h, by simp⟩
+      simp [c, h0, h1]
+  · intro d
+    refine ⟨key d 1, key d 2, ?_⟩
+    have := key d 2
+    constructor
+    · rintro ⟨w, hw⟩
+      by_contra h
+      have := this.2 (by omega) w
+      omega
+    · intro h
+      refine ⟨0, ?_⟩
+      simp [c, h]
+  · intro d hd
+    constructor
+    · rw [Finset.sum_range_id]
+      rw [Nat.mul_assoc, Nat.mul_div_cancel_left _ (by norm_num)]
+    · have : 1 < 2 * d - 1 := by omega
+      exact lt_mul_of_one_lt_right (by omega) this
+  · intro k
+    exact ⟨Fin.val_injective, by simp⟩
