@@ -4,51 +4,35 @@ open OMA.S_mo_421980
 
 theorem OMA.solution : type_of% @OMA.S_mo_421980.main := by
   intro R _ _
-  have hcomm : ∀ p q : R, IsProj p → IsProj q → (p * q = p ↔ q * p = p) := by
-    intro p q ⟨_, hsp⟩ ⟨_, hsq⟩
-    constructor
-    · intro h
-      have hs := congrArg star h
-      rwa [star_mul, hsp, hsq] at hs
-    · intro h
-      have hs := congrArg star h
-      rwa [star_mul, hsp, hsq] at hs
-  refine ⟨hcomm, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
-  · intro p ⟨hpp, _⟩
-    exact hpp
+  have flipMul (p q : R) (hp : IsProj p) (hq : IsProj q) :
+      p * q = p ↔ q * p = p := by
+    constructor <;> intro h <;>
+      simpa only [star_mul, hp.2, hq.2] using congrArg star h
+  refine ⟨flipMul, fun p hp => hp.1, ?_, ?_, ?_, ?_, ?_, ?_⟩
   · intro p q hp hq hpq hqp
-    have hqp' : q * p = p := (hcomm p q hp hq).mp hpq
-    exact hqp'.symm.trans hqp
+    exact ((flipMul p q hp hq).mp hpq).symm.trans hqp
   · intro p q r hpq hqr
-    change p * r = p
+    unfold projLe at *
     calc
       p * r = (p * q) * r := by rw [hpq]
-      _ = p * (q * r) := mul_assoc p q r
-      _ = p * q := by rw [hqr]
-      _ = p := hpq
-  · refine ⟨⟨mul_zero 0, star_zero R⟩, ⟨mul_one 1, star_one R⟩, fun p _ => ⟨zero_mul p, mul_one p⟩⟩
-  · intro p ⟨hpp, hsp⟩
+      _ = p := by rw [mul_assoc, hqr, hpq]
+  · simp [IsProj, projLe]
+  · intro p hp
     refine ⟨⟨?_, ?_⟩, sub_sub_cancel 1 p⟩
-    · rw [mul_sub, mul_one, sub_mul, one_mul, hpp, sub_self, sub_zero]
-    · rw [star_sub, star_one, hsp]
+    · rw [mul_sub, mul_one, sub_mul, one_mul, hp.1, sub_self, sub_zero]
+    · rw [star_sub, star_one, hp.2]
   · intro p q hp hq hpq
-    change (1 - q) * (1 - p) = 1 - q
-    have hqp : q * p = p := (hcomm p q hp hq).mp hpq
-    rw [mul_sub, mul_one, sub_mul, one_mul, hqp, sub_self, sub_zero]
-  · intro p q ⟨hpp, hsp⟩ ⟨hqq, hsq⟩ hpq
+    have h := (flipMul p q hp hq).mp hpq
+    unfold projLe
+    rw [mul_sub, mul_one, sub_mul, one_mul, h, sub_self, sub_zero]
+  · intro p q hp hq hpq
     have hqp : q * p = 0 := by
-      have hs := congrArg star hpq
-      rwa [star_mul, hsp, hsq, star_zero] at hs
+      simpa only [star_mul, hp.2, hq.2, star_zero] using congrArg star hpq
     refine ⟨hqp, ⟨?_, ?_⟩, ?_, ?_, ?_⟩
-    · calc
-        (p + q) * (p + q) = p * p + p * q + (q * p + q * q) := by
-          rw [add_mul, mul_add, mul_add]
-        _ = p + q := by rw [hpp, hpq, hqp, hqq, add_zero, zero_add]
-    · rw [star_add, hsp, hsq]
-    · change p * (p + q) = p
-      rw [mul_add, hpp, hpq, add_zero]
-    · change q * (p + q) = q
-      rw [mul_add, hqp, hqq, zero_add]
+    · simp only [add_mul, mul_add, hp.1, hq.1, hpq, hqp, add_zero, zero_add]
+    · rw [star_add, hp.2, hq.2]
+    · exact show p * (p + q) = p by rw [mul_add, hp.1, hpq, add_zero]
+    · exact show q * (p + q) = q by rw [mul_add, hqp, hq.1, zero_add]
     · intro r _ hpr hqr
-      change (p + q) * r = p + q
+      unfold projLe at hpr hqr ⊢
       rw [add_mul, hpr, hqr]
