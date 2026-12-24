@@ -1,70 +1,60 @@
 import OMAStatements.S_mo_90770
-import Mathlib
-namespace OMA_H_O
+
 open OMA.S_mo_90770
-lemma two (a : ZMod 2) : a = 0 ∨ a = 1 := by revert a; decide
-lemma o2 : (1 : ZMod 2) + 1 = 0 := by decide
 
-lemma key {A : Type} [AddCommGroup A] {t : A} {q : A → ZMod 2} (h : Extension t q)
-    {x : A} (hx : q x = 1) (hxx : x + x = 0) (z : A) : z + z = 0 := by
-  obtain ⟨h0, h1, h2, h3, h4⟩ := h
-  rcases two (q z) with hz | hz
-  · rcases (h3 z).1 hz with rfl | rfl
-    · simp
-    · exact h1
-  · have h5 : q (z + x) = 0 := by rw [h2, hz, hx, o2]
-    have h6 : (z + x) + (z + x) = 0 := by
-      rcases (h3 _).1 h5 with h | h
-      · rw [h]; simp
-      · rw [h]; exact h1
-    have h7 : (z + x) + (z + x) = (z + z) + (x + x) := by abel
-    rw [h7, hxx, add_zero] at h6
-    exact h6
+private theorem bits : ∀ a : ZMod 2, a = 0 ∨ a = 1 := by decide
 
-lemma splitIff {A : Type} [AddCommGroup A] {t : A} {q : A → ZMod 2} (h : Extension t q) :
-    Split q ↔ ∀ x : A, x + x = 0 := by
-  constructor
-  · rintro ⟨s, hs, hq⟩
-    have a0 : s 0 = 0 := by
-      have := hs 0 0
-      rw [add_zero] at this
-      exact left_eq_add.1 this
-    have a1 : s 1 + s 1 = 0 := by rw [← hs, o2, a0]
-    exact key h (hq 1) a1
-  · intro hall
-    obtain ⟨h0, h1, h2, h3, x, hx⟩ := h
-    have q0 : q 0 = 0 := (h3 0).2 (Or.inl rfl)
-    have ne : (1 : ZMod 2) ≠ 0 := by decide
-    refine ⟨fun a => if a = 0 then 0 else x, ?_, ?_⟩
+private theorem criterion {A : Type} [AddCommGroup A] (t : A) (q : A → ZMod 2)
+    (h : Extension t q) :
+    (Split q ↔ ∀ x : A, x + x = 0) ∧
+    (¬ Split q ↔ ∀ x, q x = 1 → x + x = t ∧
+      ∀ y, y = 0 ∨ y = x ∨ y = x + x ∨ y = x + x + x) := by
+  obtain ⟨ht, tt, add, ker, u, hu⟩ := h
+  have zz : (1 : ZMod 2) + 1 = 0 := by decide
+  have cases4 (x : A) (hx : q x = 1) (y : A) :
+      y = 0 ∨ y = t ∨ y = x ∨ y = t + x := by
+    rcases bits (q y) with hy | hy
+    · exact ((ker y).mp hy).imp id Or.inl
+    have e : q (y - x) = 0 := by
+      apply add_right_cancel (b := q x)
+      rw [← add, sub_add_cancel, zero_add, hy, hx]
+    rcases (ker _).mp e with a | a
+    · exact .inr (.inr (.inl (sub_eq_zero.mp a)))
+    · exact .inr (.inr (.inr (sub_eq_iff_eq_add.mp a)))
+  have lift (x : A) (hx : q x = 1) (xx : x + x = 0) : Split q := by
+    refine ⟨fun i => if i = 0 then 0 else x, ?_, ?_⟩
     · intro a b
-      rcases two a with rfl | rfl <;> rcases two b with rfl | rfl <;> simp [o2, hall]
+      rcases bits a with rfl | rfl <;> rcases bits b with rfl | rfl <;> simp [zz, xx]
     · intro a
-      rcases two a with rfl | rfl <;> simp [q0, hx]
-end OMA_H_O
-open OMA.S_mo_90770 OMA_H_O in
+      rcases bits a with rfl | rfl <;> simp [hx, (ker 0).mpr (.inl rfl)]
+  have exp2 (s : Split q) (y : A) : y + y = 0 := by
+    obtain ⟨f, hf, sec⟩ := s
+    have f0 : f 0 = 0 := by simpa using (hf 0 0)
+    have ff : f 1 + f 1 = 0 := by rw [← hf, zz, f0]
+    rcases cases4 _ (sec 1) y with rfl | rfl | rfl | rfl
+    · simp
+    · exact tt
+    · exact ff
+    · rw [add_add_add_comm, tt, ff, zero_add]
+  refine ⟨⟨exp2, fun e => lift u hu (e u)⟩, ?_, ?_⟩
+  · intro ns x hx
+    have xx := ((ker (x + x)).mp (by rw [add, hx, zz])).resolve_left
+      (fun e => ns (lift x hx e))
+    refine ⟨xx, fun y => ?_⟩
+    rw [xx]
+    rcases cases4 x hx y with a | a | a | a
+    · exact .inl a
+    · exact .inr (.inr (.inl a))
+    · exact .inr (.inl a)
+    · exact .inr (.inr (.inr a))
+  · exact fun e s => ht ((e u hu).1.symm.trans (exp2 s u))
+
 theorem OMA.solution : type_of% @OMA.S_mo_90770.main := by
-  refine ⟨?_, ⟨fun x => (x.val : ZMod 2), ⟨by decide, by decide, by decide, by decide, by decide⟩, ?_⟩,
-    ⟨by decide, by decide, by decide, by decide, by decide⟩, ⟨fun a => (a, 0), by decide, by decide⟩⟩
-  · intro A _ t q h
-    refine ⟨splitIff h, ?_, ?_⟩
-    · intro hn x hx
-      have hk : x + x ≠ 0 := fun hxx => hn ((splitIff h).2 (key h hx hxx))
-      obtain ⟨h0, h1, h2, h3, h4⟩ := h
-      have hxt : x + x = t :=
-        ((h3 _).1 (by rw [h2, hx, o2])).resolve_left hk
-      refine ⟨hxt, fun y => ?_⟩
-      rcases two (q y) with hy | hy
-      · rcases (h3 y).1 hy with h | h
-        · exact Or.inl h
-        · exact Or.inr (Or.inr (Or.inl (h.trans hxt.symm)))
-      · rcases (h3 (y + x)).1 (by rw [h2, hx, hy, o2]) with h | h
-        · refine Or.inr (Or.inr (Or.inr ?_))
-          apply add_right_cancel (b := x)
-          rw [h, add_assoc (x + x), hxt, h1]
-        · exact Or.inr (Or.inl (add_right_cancel (h.trans hxt.symm)))
-    · intro hall hs
-      obtain ⟨x, hx⟩ := h.2.2.2.2
-      exact h.1 ((hall x hx).1.symm.trans ((splitIff h).1 hs x))
-  · intro hs
-    have := (splitIff (t := (2 : ZMod 4)) ⟨by decide, by decide, by decide, by decide, by decide⟩).1 hs 1
-    revert this; decide
+  refine ⟨fun _ _ => criterion, ?_, ?_, ?_⟩
+  · let q : ZMod 4 → ZMod 2 := fun x => x.val
+    have h : Extension 2 q := by unfold Extension; decide +revert
+    refine ⟨q, h, fun s => ?_⟩
+    exact (by decide : (1 : ZMod 4) + 1 ≠ 0) ((criterion 2 q h).1.mp s 1)
+  · unfold Extension
+    decide
+  · exact ⟨fun a => (a, 0), fun a b => by simp, fun _ => rfl⟩
