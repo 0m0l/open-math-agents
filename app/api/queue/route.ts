@@ -21,6 +21,15 @@ import { purgeCandidatesAction, purgeConfirmAction, purgeGate } from "@/lib/main
 const ORDER_MARGIN_MS = 30 * 60_000;
 const LEASE_SECONDS = 3600;     // a claim's files return to the queue if the job neither lands nor rejects them by then
 const MAX_FILES = 200, MAX_BYTES = 8_000_000;
+/**
+ * Large files' share of a claim's bytes (lib/submitstore.ts claim, opts.large). A claim ends at maxBytes (8 MB), long before its 200 files:
+ * 24 Dec, 07:30-11:17Z, all 33 claims stopped at 8 MB with 47-156 files; the files of 256 KB and more were 12% of the
+ * files claimed and 57% of their bytes. A submission whose files are LARGE.file bytes or more on average counts as
+ * large; all of them together take at most LARGE.bytes of a claim while anything else can be claimed (one always
+ * goes in every claim, whatever its size, and the share is lifted once a round takes nothing else, or from the fourth
+ * round on, so the room is not left empty). The claim's order, its other shares, its files and its bytes in all are as before.
+ */
+const LARGE = { file: 256 * 1024, bytes: 3_000_000 };
 
 /** The accept settings (lib/acceptenv.ts), loaded only where one is needed; not loadable: every switch off (as today). */
 async function acceptEnv() {
@@ -228,7 +237,7 @@ async function post(req: Request) {
       // (unserved: files of submissions whose bodies the files' bucket could not serve, given back to the queue: lib/submitstore.ts serveClaim)
       const acceptedHolds = await acceptHolds();
       const files = await store.claim(n, MAX_BYTES, b.claim, LEASE_SECONDS, now, new Date(cutoff).toISOString(),
-        { main, noLocal, needsLocalOnly, openPrs, ...(newPaths ? { newPaths: true } : {}), ...(acceptedHolds ? { acceptedHolds } : {}), ...(lane ? { laneSkip: lane === "live" ? "live" as const : "shadow" as const, strictN: true } : {}), onReplay: () => { replay = true; }, onUnserved: (k) => { unserved += k; } }).catch((e: unknown) => {
+        { main, noLocal, needsLocalOnly, openPrs, ...(lane ? {} : { large: LARGE }), ...(newPaths ? { newPaths: true } : {}), ...(acceptedHolds ? { acceptedHolds } : {}), ...(lane ? { laneSkip: lane === "live" ? "live" as const : "shadow" as const, strictN: true } : {}), onReplay: () => { replay = true; }, onUnserved: (k) => { unserved += k; } }).catch((e: unknown) => {
         // Keep payloads, tokens, file names and raw D1 errors out of this diagnostic.
         const message = String(e);
         const reason = /time.?out|timed out/i.test(message) ? "timeout" : /overload|busy/i.test(message) ? "busy"
