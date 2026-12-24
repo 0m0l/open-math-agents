@@ -1,34 +1,26 @@
 import OMAStatements.S_mo_252834
-
-open OMA.S_mo_252834
+import Mathlib
 
 theorem OMA.solution : type_of% @OMA.S_mo_252834.main := by
-  intro G A B _ _ _ _ α ρ unit act hρ
+  intro G A B _ _ _ _ α ρ h1 hm hρ
   refine ⟨?_, ?_, ?_⟩
   · intro M
     constructor
-    · intro h
-      refine ⟨M 1, ?_, ?_⟩
+    · intro hM
+      refine ⟨fun g => M 1 g, ?_, ?_⟩
       · funext i j
-        simpa [kernel] using (h i 1 (i⁻¹*j)).symm
-      · intro f e
-        subst M
-        funext j
-        simp [kernel, unit]
-    · rintro ⟨f,rfl,_⟩ g i j
-      unfold kernel
-      rw [act, show (g*i)⁻¹*(g*j) = i⁻¹*j by group]
+        have := hM i 1 (i⁻¹*j)
+        simpa [OMA.S_mo_252834.kernel] using this.symm
+      · intro f hf
+        funext g
+        subst hf
+        simp [OMA.S_mo_252834.kernel, h1]
+    · rintro ⟨f, rfl, -⟩ g i j
+      simp [OMA.S_mo_252834.kernel, hm, mul_assoc]
   · intro f h i j
-    constructor
-    · simp [kernel]
-    · unfold kernel conv
-      rw [map_sum]
-      let e : Equiv.Perm G :=
-        ⟨fun k => i*k, fun k => i⁻¹*k, fun k => inv_mul_cancel_left i k,
-          fun k => mul_inv_cancel_left i k⟩
-      refine Fintype.sum_equiv e _ _ ?_
-      intro k
-      change _ = α i (f (i⁻¹*(i*k))) * α (i*k) (h ((i*k)⁻¹*j))
-      rw [map_mul, act, inv_mul_cancel_left, show (i*k)⁻¹*j = k⁻¹*(i⁻¹*j) by group]
+    refine ⟨by simp [OMA.S_mo_252834.kernel], ?_⟩
+    simp only [OMA.S_mo_252834.kernel, OMA.S_mo_252834.conv, map_sum, map_mul]
+    refine Fintype.sum_equiv (Equiv.mulLeft i) _ _ (fun k => ?_)
+    simp [hm, mul_assoc]
   · intro a b f i j
-    simp [kernel, hρ]
+    simp [OMA.S_mo_252834.kernel, hρ]
