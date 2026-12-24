@@ -1,268 +1,183 @@
 import OMAStatements.S_mo_394542
-import Mathlib
+import Mathlib.Algebra.BigOperators.Group.Finset.Piecewise
+import Mathlib.Tactic
+
 -- Credit: @pankajarm
 
+open OMA.S_mo_394542
 open scoped BigOperators
 
-namespace OMA.S_mo_394542
+namespace OMA.P_mo_394542
 
-theorem x394_pos_neg (a : Int) : intPos (-a) = intNeg a := by
-  unfold intPos intNeg; split_ifs <;> omega
+variable {n : ℕ} {K : Type} [Field K]
 
-theorem x394_neg_neg (a : Int) : intNeg (-a) = intPos a := by
-  unfold intPos intNeg; split_ifs <;> omega
+@[simp] lemma pos_neg (a : ℤ) : intPos (-a) = intNeg a := by
+  simp [intPos, intNeg, neg_pos]
 
-theorem x394_pos_sub_neg (a : Int) : a = intPos a - intNeg a := by
-  unfold intPos intNeg; split_ifs <;> omega
+@[simp] lemma neg_negpart (a : ℤ) : intNeg (-a) = intPos a := by
+  simp [intPos, intNeg, neg_lt_zero]
 
-theorem x394_pos_zero : intPos 0 = 0 := rfl
-theorem x394_neg_zero : intNeg 0 = 0 := rfl
+lemma parts (a : ℤ) : a = intPos a - intNeg a := by
+  rcases lt_trichotomy a 0 with h | h | h
+  · simp [intPos, intNeg, h, not_lt_of_ge h.le]
+  · simp [h, intPos, intNeg]
+  · simp [intPos, intNeg, h, not_lt_of_ge h.le]
 
-theorem x394_part1 {n : Nat} (B : Fin n → Fin n → Int) (k : Fin n) (hB : IsSkewSymm B) :
+lemma diag {B : Fin n → Fin n → ℤ} (h : IsSkewSymm B) (k : Fin n) : B k k = 0 := by
+  have := h k k
+  omega
+
+lemma matrix (B : Fin n → Fin n → ℤ) (k : Fin n) (h : IsSkewSymm B) :
     IsSkewSymm (mutMat B k) ∧ mutMat (mutMat B k) k = B := by
   constructor
   · intro i j
-    unfold mutMat
-    by_cases hi : i = k
-    · simp [hi, hB k j]
-    by_cases hj : j = k
-    · simp [hj, hB i k]
-    simp only [hi, hj, or_self, if_false]
-    rw [hB i j, hB i k, hB k j, x394_pos_neg, x394_neg_neg, x394_pos_neg, x394_neg_neg]
-    ring
-  · funext i j
-    unfold mutMat
-    by_cases hi : i = k
-    · simp [hi]
-    by_cases hj : j = k
-    · simp [hj]
-    simp only [hi, hj, or_self, if_false, or_true, true_or, if_true]
-    rw [x394_pos_neg, x394_neg_neg, x394_pos_neg, x394_neg_neg]
-    ring
+    by_cases hi : i = k <;> by_cases hj : j = k
+    all_goals simp [mutMat, hi, hj, h i j, h k j, h i k, diag h k] <;> ring
+  · ext i j
+    by_cases hi : i = k <;> by_cases hj : j = k
+    all_goals simp [mutMat, hi, hj] <;> ring
 
-theorem x394_zpow_sum {K ι : Type} [Field K] (a : K) (ha : a ≠ 0) (s : Finset ι) (f : ι → ℤ) :
-    a ^ (∑ i ∈ s, f i) = ∏ i ∈ s, a ^ f i := by
+lemma off {B : Fin n → Fin n → ℤ} {k i j : Fin n} (hi : i ≠ k) (hj : j ≠ k) :
+    mutMat B k i j = B i j + intPos (B i k) * B k j + B i k * intNeg (B k j) := by
+  simp only [mutMat, hi, hj, or_self, if_false]
+  have hx := parts (B i k)
+  have hy := parts (B k j)
+  linear_combination -(intNeg (B k j)) * hx - intPos (B i k) * hy
+
+lemma prod_powers {ι : Type*} (s : Finset ι) (a : K) (ha : a ≠ 0) (e : ι → ℤ) :
+    (∏ i ∈ s, a ^ e i) = a ^ (∑ i ∈ s, e i) := by
   classical
   induction s using Finset.induction_on with
   | empty => simp
-  | insert x s hx ih => rw [Finset.sum_insert hx, Finset.prod_insert hx, zpow_add₀ ha, ih]
+  | insert i s hi ih => simp [hi, ih, zpow_add₀ ha]
 
-theorem x394_key {K : Type} [Field K] (P N X L : K) (hP : P ≠ 0) (hN : N ≠ 0) (hL : L ≠ 0)
-    (e : ℤ) :
-    ((P + N) / L) ^ (-e) * (X * P ^ intPos e * (N ^ intNeg e)⁻¹ / L ^ e) =
-      (if 0 < e then X * (1 + (P / N)⁻¹) ^ (-e) else X * (1 + P / N) ^ (-e)) := by
-  rcases lt_trichotomy e 0 with he | he | he
-  · obtain ⟨m, hm⟩ := Int.eq_ofNat_of_zero_le (show 0 ≤ -e by omega)
-    have hpe : intPos e = 0 := by unfold intPos; split_ifs <;> omega
-    have hne : intNeg e = m := by unfold intNeg; split_ifs <;> omega
-    have hee : e = -(m : ℤ) := by omega
-    rw [if_neg (by omega), hpe, hne, hm, hee, zpow_neg, zpow_natCast, zpow_natCast, zpow_zero,
-      mul_one, zpow_natCast]
-    rw [show 1 + P / N = (N + P) / N by field_simp]
-    rw [zpow_natCast, div_pow, add_comm N P]
-    field_simp
-    rw [div_pow]
-    field_simp
-  · subst he; simp [intPos, intNeg]
-  · obtain ⟨m, hm⟩ := Int.eq_ofNat_of_zero_le (le_of_lt he)
-    have hpe : intPos e = m := by unfold intPos; split_ifs <;> omega
-    have hne : intNeg e = 0 := by unfold intNeg; split_ifs <;> omega
-    rw [if_pos he, hpe, hne, hm, zpow_neg, zpow_neg, zpow_natCast, zpow_natCast, zpow_zero,
-      inv_one, mul_one, zpow_natCast]
-    rw [show 1 + (P / N)⁻¹ = (P + N) / P by field_simp]
-    by_cases hS : P + N = 0
-    · have hm0 : m ≠ 0 := by omega
-      simp [hS, zero_pow hm0]
-    · rw [zpow_natCast, div_pow]
-      field_simp
-      rw [div_pow]
-      field_simp
+lemma x_off {B : Fin n → Fin n → ℤ} {k i : Fin n} (x : Fin n → K)
+    (hi : i ≠ k) (hx : x k ≠ 0) :
+    mutX B k x i = x i * (1 + x k) ^ (-B i k) * x k ^ intPos (B i k) := by
+  have hdiv : 1 + (x k)⁻¹ = (1 + x k) / x k := by rw [add_div, div_self hx, one_div, add_comm]
+  by_cases hp : 0 < B i k
+  · simp only [mutX, hi, if_false, hp, if_true, intPos, hdiv, div_zpow, zpow_neg]
+    simp only [div_eq_mul_inv, mul_inv, inv_inv]
+    ring
+  · simp [mutX, hi, hp, intPos]
 
-theorem x394_part2 {n : Nat} {K : Type} [Field K] (B : Fin n → Fin n → Int) (k : Fin n)
-    (lam : Fin n → K) (hB : IsSkewSymm B) (hlam : ∀ j : Fin n, lam j ≠ 0) :
-    ensembleMap (mutMat B k) (mutA B k lam) = mutX B k (ensembleMap B lam) := by
-  have hkk : B k k = 0 := by have := hB k k; omega
-  set P := ∏ j : Fin n, (lam j) ^ (intPos (B k j)) with hPdef
-  set N := ∏ j : Fin n, (lam j) ^ (intNeg (B k j)) with hNdef
-  have hP : P ≠ 0 := Finset.prod_ne_zero_iff.mpr (fun j _ => zpow_ne_zero _ (hlam j))
-  have hN : N ≠ 0 := Finset.prod_ne_zero_iff.mpr (fun j _ => zpow_ne_zero _ (hlam j))
-  have hxk : ensembleMap B lam k = P / N := by
-    unfold ensembleMap
-    rw [hPdef, hNdef, ← Finset.prod_div_distrib]
-    refine Finset.prod_congr rfl (fun j _ => ?_)
-    rw [← zpow_sub₀ (hlam j), ← x394_pos_sub_neg]
-  have hAk : mutA B k lam k = (P + N) / lam k := by simp [mutA, hPdef, hNdef]
-  have hAj : ∀ j, j ≠ k → mutA B k lam j = lam j := fun j hj => by simp [mutA, hj]
+lemma equivariance (B : Fin n → Fin n → ℤ) (k : Fin n) (a : Fin n → K)
+    (h : IsSkewSymm B) (ha : ∀ j, a j ≠ 0) :
+    ensembleMap (mutMat B k) (mutA B k a) = mutX B k (ensembleMap B a) := by
+  let x := ensembleMap B a
+  let N := ∏ j, a j ^ intNeg (B k j)
+  have hN : N ≠ 0 := Finset.prod_ne_zero_iff.mpr fun j _ => zpow_ne_zero _ (ha j)
+  have hx : x k ≠ 0 := Finset.prod_ne_zero_iff.mpr fun j _ => zpow_ne_zero _ (ha j)
+  have hP : x k * N = ∏ j, a j ^ intPos (B k j) := by
+    simp only [x, N, ensembleMap, ← Finset.prod_mul_distrib]
+    apply Finset.prod_congr rfl
+    intro j _
+    rw [← zpow_add₀ (ha j)]
+    congr 1
+    linarith [parts (B k j)]
   funext i
+  change ensembleMap (mutMat B k) (mutA B k a) i = mutX B k x i
   by_cases hi : i = k
-  · subst hi
-    simp only [ensembleMap, mutX, if_true]
+  · subst i
+    rw [mutX, if_pos (Eq.refl k)]
+    change (∏ j, (mutA B k a j) ^ mutMat B k k j) = (∏ j, a j ^ B k j)⁻¹
     rw [← Finset.prod_inv_distrib]
-    refine Finset.prod_congr rfl (fun j _ => ?_)
-    by_cases hj : j = i
-    · subst hj; simp [mutMat, hkk]
-    · rw [hAj j hj]; simp [mutMat, zpow_neg]
-  · set e := B i k with he
-    let F : Fin n → K := fun j => lam j ^ (B i j) * (lam j ^ intPos (B k j)) ^ intPos e *
-      ((lam j ^ intNeg (B k j)) ^ intNeg e)⁻¹
-    have hF : ∀ j, j ≠ k → mutA B k lam j ^ mutMat B k i j = F j := by
-      intro j hj
-      rw [hAj j hj]
-      simp only [mutMat, hi, hj, or_self, if_false, F]
-      rw [zpow_sub₀ (hlam j), zpow_add₀ (hlam j), mul_comm (intPos e), mul_comm (intNeg e),
-        zpow_mul, zpow_mul, div_eq_mul_inv]
-    have hFk : F k = lam k ^ e := by
-      simp [F, hkk, x394_pos_zero, x394_neg_zero, he]
-    have hFprod : ∏ j, F j = ensembleMap B lam i * P ^ intPos e * (N ^ intNeg e)⁻¹ := by
-      simp only [F]
-      rw [Finset.prod_mul_distrib, Finset.prod_mul_distrib, Finset.prod_inv_distrib,
-        Finset.prod_zpow, Finset.prod_zpow]
-      rfl
-    have hMk : mutMat B k i k = -e := by simp [mutMat, he]
-    have hsplit : ∏ j, mutA B k lam j ^ mutMat B k i j =
-        mutA B k lam k ^ mutMat B k i k * ((∏ j, F j) / F k) := by
-      rw [← Finset.mul_prod_erase Finset.univ _ (Finset.mem_univ k)]
-      congr 1
-      rw [eq_div_iff (by rw [hFk]; exact zpow_ne_zero _ (hlam k)),
-        ← Finset.mul_prod_erase Finset.univ F (Finset.mem_univ k), mul_comm]
-      congr 1
-      refine Finset.prod_congr rfl (fun j hj => hF j (Finset.ne_of_mem_erase hj))
-    show ∏ j, mutA B k lam j ^ mutMat B k i j = mutX B k (ensembleMap B lam) i
-    rw [hsplit, hFprod, hFk, hMk, hAk]
-    simp only [mutX, hi, if_false]
-    rw [hxk, ← he]
-    exact x394_key P N _ (lam k) hP hN (hlam k) e
+    apply Finset.prod_congr rfl
+    intro j _
+    by_cases hj : j = k
+    · subst j
+      simp [mutMat, diag h k]
+    · simp [mutMat, mutA, hj, zpow_neg]
+  · rw [x_off x hi hx]
+    have hA : mutA B k a k = ((1 + x k) * N) / a k := by
+      rw [mutA, if_pos (Eq.refl k), add_mul, one_mul, hP, add_comm]
+    have hf : ∀ j, (mutA B k a j) ^ mutMat B k i j =
+        a j ^ B i j * (a j ^ B k j) ^ intPos (B i k) *
+        (a j ^ intNeg (B k j)) ^ B i k *
+        (if j = k then ((1 + x k) * N) ^ (-B i k) else 1) := by
+      intro j
+      by_cases hj : j = k
+      · subst j
+        have hm : mutMat B k i k = -B i k := by simp [mutMat]
+        rw [hm, hA, div_zpow]
+        simp only [diag h k, intNeg, lt_irrefl, if_false, zpow_zero, one_zpow, mul_one,
+          if_pos (Eq.refl k), zpow_neg (a k), div_eq_mul_inv, inv_inv]
+        exact mul_comm _ _
+      · simp only [mutA, hj, if_false, off hi hj, zpow_add₀ (ha j), zpow_mul', mul_one]
+    simp only [ensembleMap, hf, Finset.prod_mul_distrib, Finset.prod_zpow,
+      Fintype.prod_ite_eq']
+    change x i * x k ^ intPos (B i k) * N ^ B i k * ((1 + x k) * N) ^ (-B i k) = _
+    rw [mul_zpow, ← mul_assoc, mul_right_comm (x i * x k ^ intPos (B i k)),
+      mul_assoc, ← zpow_add₀ hN, add_neg_cancel, zpow_zero, mul_one]
+    ring
 
-theorem x394_part3 {n : Nat} {K : Type} [Field K] (B : Fin n → Fin n → Int)
-    (v : Fin n → Int) (lam : Fin n → K)
-    (hv : ∀ j : Fin n, (∑ i : Fin n, v i * B i j) = 0) (hlam : ∀ j : Fin n, lam j ≠ 0) :
-    (∏ i : Fin n, (ensembleMap B lam i) ^ (v i)) = 1 := by
-  unfold ensembleMap
-  calc (∏ i : Fin n, (∏ j : Fin n, (lam j) ^ (B i j)) ^ (v i))
-      = ∏ i : Fin n, ∏ j : Fin n, (lam j) ^ (v i * B i j) := by
-        refine Finset.prod_congr rfl (fun i _ => ?_)
-        rw [← Finset.prod_zpow]
-        refine Finset.prod_congr rfl (fun j _ => ?_)
-        rw [← zpow_mul, mul_comm]
-    _ = ∏ j : Fin n, ∏ i : Fin n, (lam j) ^ (v i * B i j) := Finset.prod_comm
-    _ = ∏ j : Fin n, (lam j) ^ (∑ i : Fin n, v i * B i j) := by
-        refine Finset.prod_congr rfl (fun j _ => ?_)
-        rw [x394_zpow_sum _ (hlam j)]
-    _ = 1 := by simp [hv]
+lemma obstruction (B : Fin n → Fin n → ℤ) (v : Fin n → ℤ) (a : Fin n → K)
+    (h : ∀ j, (∑ i, v i * B i j) = 0) (ha : ∀ j, a j ≠ 0) :
+    (∏ i, (ensembleMap B a i) ^ (v i)) = 1 := by
+  simp only [ensembleMap, ← Finset.prod_zpow, ← zpow_mul']
+  rw [Finset.prod_comm]
+  calc
+    (∏ j, ∏ i, a j ^ (v i * B i j)) = ∏ _j : Fin n, (1 : K) := by
+      apply Finset.prod_congr rfl
+      intro j _
+      rw [prod_powers _ _ (ha j), h, zpow_zero]
+    _ = 1 := by simp
 
-theorem x394_part5 {n : Nat} {K : Type} [Field K] (B : Fin n → Fin n → Int)
-    (u : Fin n → Int) (t : K) (lam : Fin n → K)
-    (hu : ∀ i : Fin n, (∑ j : Fin n, B i j * u j) = 0) (ht : t ≠ 0) :
-    ensembleMap B (fun j => t ^ (u j) * lam j) = ensembleMap B lam := by
+lemma casimir (B : Fin n → Fin n → ℤ) (k : Fin n) (v : Fin n → ℤ) (x : Fin n → K)
+    (h : IsSkewSymm B) (hv : ∀ j, (∑ i, v i * B i j) = 0)
+    (hx : ∀ i, x i ≠ 0) (hq : 1 + x k ≠ 0) :
+    (∀ j, (∑ i, mutCasimir B k v i * mutMat B k i j) = 0) ∧
+    (∏ i, (mutX B k x i) ^ mutCasimir B k v i) = ∏ i, x i ^ v i := by
+  let S := ∑ i, v i * intPos (B i k)
+  have hd := diag h k
+  constructor
+  · intro j
+    by_cases hj : j = k
+    · subst j
+      rw [← neg_zero, ← hv k, ← Finset.sum_neg_distrib]
+      apply Finset.sum_congr rfl
+      intro i _
+      by_cases hi : i = k <;> simp [hi, mutMat, mutCasimir, hd]
+    · have hf : ∀ i, mutCasimir B k v i * mutMat B k i j =
+          v i * B i j + (v i * intPos (B i k)) * B k j +
+          (v i * B i k) * intNeg (B k j) - (if i = k then S * B k j else 0) := by
+        intro i
+        by_cases hi : i = k
+        · subst i
+          simp [mutMat, mutCasimir, hd, intPos, ← show (∑ i, v i * intPos (B i k)) = S from rfl]
+          ring
+        · simp only [mutCasimir, hi, if_false, off hi hj]
+          ring
+      simp only [hf, Finset.sum_sub_distrib, Finset.sum_add_distrib, ← Finset.sum_mul,
+        Fintype.sum_ite_eq', hv, zero_mul, add_zero, zero_add, S, sub_self]
+  · have hf : ∀ i, (mutX B k x i) ^ mutCasimir B k v i =
+        x i ^ v i * (1 + x k) ^ (-(v i * B i k)) * x k ^ (v i * intPos (B i k)) *
+        (if i = k then x k ^ (-S) else 1) := by
+      intro i
+      by_cases hi : i = k
+      · subst i
+        simpa [mutX, mutCasimir, inv_zpow', neg_add, hd, intPos, S, add_comm] using
+          (zpow_add₀ (hx k) (v k) (-S))
+      · rw [x_off x hi (hx k)]
+        simp only [mutCasimir, hi, if_false, mul_zpow, ← zpow_mul]
+        rw [show -B i k * v i = -(v i * B i k) by ring,
+          mul_comm (intPos (B i k)) (v i), mul_one]
+    simp only [hf, Finset.prod_mul_distrib, Fintype.prod_ite_eq',
+      prod_powers _ _ hq, prod_powers _ _ (hx k), Finset.sum_neg_distrib, hv, neg_zero,
+      zpow_zero, mul_one]
+    rw [mul_assoc, ← zpow_add₀ (hx k), show (∑ i, v i * intPos (B i k)) = S from rfl,
+      add_neg_cancel, zpow_zero, mul_one]
+
+lemma gauge (B : Fin n → Fin n → ℤ) (u : Fin n → ℤ) (t : K) (a : Fin n → K)
+    (h : ∀ i, (∑ j, B i j * u j) = 0) (ht : t ≠ 0) :
+    ensembleMap B (fun j => t ^ (u j) * a j) = ensembleMap B a := by
   funext i
-  unfold ensembleMap
-  simp only [mul_zpow, Finset.prod_mul_distrib]
-  have : ∏ j : Fin n, (t ^ u j) ^ B i j = 1 := by
-    rw [← zpow_zero t, ← hu i, x394_zpow_sum _ ht]
-    refine Finset.prod_congr rfl (fun j _ => ?_)
-    rw [← zpow_mul, mul_comm]
-  rw [this, one_mul]
+  simp only [ensembleMap, mul_zpow, ← zpow_mul', Finset.prod_mul_distrib,
+    prod_powers _ _ ht, h, zpow_zero, one_mul]
 
-theorem x394_part4a {n : Nat} (B : Fin n → Fin n → Int) (k : Fin n)
-    (v : Fin n → Int) (hB : IsSkewSymm B)
-    (hv : ∀ j : Fin n, (∑ i : Fin n, v i * B i j) = 0) :
-    ∀ j : Fin n, (∑ i : Fin n, mutCasimir B k v i * mutMat B k i j) = 0 := by
-  have hkk : B k k = 0 := by have := hB k k; omega
-  intro j
-  rw [← Finset.add_sum_erase _ _ (Finset.mem_univ k)]
-  have hSpn : (∑ i : Fin n, v i * intPos (B i k)) - (∑ i : Fin n, v i * intNeg (B i k)) = 0 := by
-    rw [← hv k, ← Finset.sum_sub_distrib]
-    refine Finset.sum_congr rfl (fun i _ => ?_)
-    have := x394_pos_sub_neg (B i k)
-    linear_combination (-(v i)) * this
-  by_cases hj : j = k
-  · subst hj
-    have h1 : ∀ i ∈ Finset.univ.erase j, mutCasimir B j v i * mutMat B j i j = -(v i * B i j) := by
-      intro i hi
-      have hi' : i ≠ j := Finset.ne_of_mem_erase hi
-      simp [mutCasimir, mutMat, hi']
-    rw [Finset.sum_congr rfl h1, Finset.sum_neg_distrib]
-    have h2 := Finset.add_sum_erase Finset.univ (fun i => v i * B i j) (Finset.mem_univ j)
-    rw [hv j, hkk, mul_zero, zero_add] at h2
-    rw [h2]
-    simp [mutMat, hkk]
-  · let T : Fin n → Int := fun i => v i * (B i j + intPos (B i k) * intPos (B k j) -
-      intNeg (B i k) * intNeg (B k j))
-    have h1 : ∀ i ∈ Finset.univ.erase k, mutCasimir B k v i * mutMat B k i j = T i := by
-      intro i hi
-      have hi' : i ≠ k := Finset.ne_of_mem_erase hi
-      simp [mutCasimir, mutMat, hi', hj, T]
-    rw [Finset.sum_congr rfl h1]
-    have h2 := Finset.add_sum_erase Finset.univ T (Finset.mem_univ k)
-    have h3 : ∑ i, T i = ∑ i, v i * B i j + (∑ i, v i * intPos (B i k)) * intPos (B k j) -
-        (∑ i, v i * intNeg (B i k)) * intNeg (B k j) := by
-      rw [Finset.sum_mul, Finset.sum_mul, ← Finset.sum_add_distrib, ← Finset.sum_sub_distrib]
-      refine Finset.sum_congr rfl (fun i _ => ?_)
-      simp only [T]; ring
-    have h4 : T k = v k * B k j := by simp [T, hkk, x394_pos_zero, x394_neg_zero]
-    have hpq := x394_pos_sub_neg (B k j)
-    have hS0 := hv j
-    have h5 : mutCasimir B k v k * mutMat B k k j =
-        (-v k + ∑ i, v i * intPos (B i k)) * (-B k j) := by simp [mutCasimir, mutMat]
-    rw [h5]
-    linear_combination (-(∑ i, v i * intPos (B i k))) * hpq + (intNeg (B k j)) * hSpn + hS0
-      + h2 + h3 - h4
+end OMA.P_mo_394542
 
-theorem x394_part4b {n : Nat} {K : Type} [Field K] (B : Fin n → Fin n → Int) (k : Fin n)
-    (v : Fin n → Int) (x : Fin n → K) (hB : IsSkewSymm B)
-    (hv : ∀ j : Fin n, (∑ i : Fin n, v i * B i j) = 0)
-    (hx : ∀ i : Fin n, x i ≠ 0) (hy : 1 + x k ≠ 0) :
-    (∏ i : Fin n, (mutX B k x i) ^ (mutCasimir B k v i)) = ∏ i : Fin n, (x i) ^ (v i) := by
-  have hkk : B k k = 0 := by have := hB k k; omega
-  have hX := hx k
-  have hmx : ∀ i, i ≠ k → mutX B k x i = x i * (1 + x k) ^ (-B i k) * x k ^ intPos (B i k) := by
-    intro i hi
-    simp only [mutX, hi, if_false]
-    split_ifs with hb
-    · have hp : intPos (B i k) = B i k := by unfold intPos; rw [if_pos hb]
-      rw [hp, show 1 + (x k)⁻¹ = (1 + x k) / x k by field_simp; ring, div_zpow, zpow_neg (x k) (B i k),
-        div_inv_eq_mul, mul_assoc]
-    · have hp : intPos (B i k) = 0 := by unfold intPos; rw [if_neg hb]
-      rw [hp, zpow_zero, mul_one]
-  let H : Fin n → K := fun i => (x i * (1 + x k) ^ (-B i k) * x k ^ intPos (B i k)) ^ v i
-  have hHk : H k = x k ^ v k := by simp [H, hkk, x394_pos_zero]
-  have hHprod : ∏ i, H i = (∏ i, x i ^ v i) * x k ^ (∑ i, v i * intPos (B i k)) := by
-    simp only [H, mul_zpow, Finset.prod_mul_distrib]
-    have e1 : ∏ i, ((1 + x k) ^ (-B i k)) ^ v i = (1 + x k) ^ (-(∑ i, v i * B i k)) := by
-      rw [← Finset.sum_neg_distrib, x394_zpow_sum _ hy]
-      refine Finset.prod_congr rfl (fun i _ => ?_)
-      rw [← zpow_mul]
-      congr 1
-      ring
-    rw [hv k, neg_zero, zpow_zero] at e1
-    have e2 : ∏ i, (x k ^ intPos (B i k)) ^ v i = x k ^ (∑ i, v i * intPos (B i k)) := by
-      rw [x394_zpow_sum _ hX]
-      refine Finset.prod_congr rfl (fun i _ => ?_)
-      rw [← zpow_mul, mul_comm]
-    rw [e1, e2, mul_one]
-  have hsplit : ∏ i, (mutX B k x i) ^ (mutCasimir B k v i) =
-      (mutX B k x k) ^ (mutCasimir B k v k) * ((∏ i, H i) / H k) := by
-    rw [← Finset.mul_prod_erase Finset.univ _ (Finset.mem_univ k)]
-    congr 1
-    rw [eq_div_iff (by rw [hHk]; exact zpow_ne_zero _ hX),
-      ← Finset.mul_prod_erase Finset.univ H (Finset.mem_univ k), mul_comm]
-    congr 1
-    refine Finset.prod_congr rfl (fun i hi => ?_)
-    have hi' : i ≠ k := Finset.ne_of_mem_erase hi
-    rw [hmx i hi']
-    simp [mutCasimir, hi', H]
-  rw [hsplit, hHprod, hHk]
-  simp only [mutX, mutCasimir, if_true]
-  rw [inv_zpow', neg_add, neg_neg, zpow_add₀ hX, zpow_neg]
-  field_simp
+open OMA.P_mo_394542
 
-theorem x394_all : type_of% @OMA.S_mo_394542.main := by
-  refine ⟨fun B k hB => x394_part1 B k hB, fun B k lam hB hlam => x394_part2 B k lam hB hlam,
-    fun B v lam hv hlam => x394_part3 B v lam hv hlam, ?_,
-    fun B u t lam hu ht => x394_part5 B u t lam hu ht⟩
-  intro n K _ B k v x hB hv hx hy
-  exact ⟨x394_part4a B k v hB hv, x394_part4b B k v x hB hv hx hy⟩
-
-end OMA.S_mo_394542
-
-theorem OMA.solution : type_of% @OMA.S_mo_394542.main := OMA.S_mo_394542.x394_all
+theorem OMA.solution : type_of% @OMA.S_mo_394542.main := by
+  exact ⟨matrix, equivariance, obstruction, casimir, gauge⟩
