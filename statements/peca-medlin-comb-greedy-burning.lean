@@ -28,8 +28,9 @@ which it succeeds.
 Conjecture 2: if `n ≤ m`, then `b(C_{n,m}) = min {T^(S)_greedy(n, m) : S = 1, 2, …, n}`.
 
 Conventions:
-- `n`, `m` are natural numbers with `1 ≤ n ≤ m` (the source takes `n`, `m` positive). The
-  statement is the conjectured equality itself, for every such pair.
+- `n`, `m` are natural numbers with `2 ≤ n ≤ m`. The source takes `n`, `m` positive, but at
+  `n = 1` its Algorithm 1 and its prose disagree (see the `n = 1` bullet below), so `n = 1` is
+  left out and the statement is the conjectured equality for every pair with `2 ≤ n ≤ m`.
 - Vertices of `C_{n,m}` are pairs `(j, i) : Fin n × Fin m`, 0-indexed: `(j, i)` is the source's
   `t_{j+1,i+1}`, so depth `i = 0` is the spine and `(j, 0)` is `s_{j+1}`. The edges are the tooth
   edges `(j, i) — (j, i + 1)` and the spine edges `(j, 0) — (j + 1, 0)`
@@ -72,11 +73,12 @@ Conventions:
   that `GreedyComb` is then the usual greedy burning of a path, with `⌈√m⌉` fires, but its
   Algorithm 1 lights `x_1` at `s_1`, and its formula
   `nM(T) = T^2 + (n - 2)T + 1 + r(n - r) - n(n - 1)` gives `M(T) = T^2 - T + 1` at `n = 1`. The
-  statement follows Algorithm 1 as written, and keeps the source's range `1 ≤ n`. Read this way,
-  the conjecture fails at `n = 1`, `m = 4`: `b(P_4) = 2`, while `GreedyComb(2; 1, 4; 1)` leaves
-  the leaf unburned, so the minimum over `S` is `3`.
+  statement follows Algorithm 1 as written. Read that way the equality would fail at `n = 1`,
+  `m = 4` (`b(P_4) = 2`, while `GreedyComb(2; 1, 4; 1)` leaves the leaf unburned, so the
+  minimum over `S` is `3`); read with the prose it is the known value `b(P_m) = ⌈√m⌉`. Because
+  of this inconsistency the statement starts at `n = 2`, where the two descriptions agree.
 - The minimum over `S = 1, …, n` is `⨅ S : Fin n`, a minimum over a nonempty finite set of
-  natural numbers since `1 ≤ n`.
+  natural numbers since `2 ≤ n`.
 
 Credit: @cenyejinxi
 -/
@@ -139,7 +141,7 @@ succeeds. -/
 noncomputable def greedyTime (n m : ℕ) (S : Fin n) : ℕ :=
   sInf {T : ℕ | n ≤ T ∧ GreedySucceeds n m T S}
 
-theorem main : ∀ n m : ℕ, 1 ≤ n → n ≤ m →
+theorem main : ∀ n m : ℕ, 2 ≤ n → n ≤ m →
     burningNumber (comb n m) = ⨅ S : Fin n, greedyTime n m S := by
   sorry
 
